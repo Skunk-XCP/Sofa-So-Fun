@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: sofa_so_fun
+      POSTGRES_USER: sofa
+      POSTGRES_PASSWORD: sofa_dev
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - sofa_data:/var/lib/postgresql/data
+volumes:
+  sofa_data:
