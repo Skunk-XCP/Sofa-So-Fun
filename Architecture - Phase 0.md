@@ -344,6 +344,8 @@ Priorité performance : routes chargées à la demande, assets versionnés et 
 
 ## 13. Stratégie de tests
 
+Les outils et contrôles de la phase 0, leurs périmètres, les vérifications locales et les critères avant commercialisation figurent dans la [stratégie de sécurité et assurance qualité](./docs/Strategie%20de%20securite%20et%20assurance%20qualite.md).
+
 | Niveau | Cas et critères |
 |---|---|
 | Vitest | Horloge injectée, machines à états, permissions et scores. Tests des bornes d’échéance, 3/10/15 min, égalités et droits expirés. Inventaire de quiz, boîte cachée, attaque unique, échanges atomiques, conflits d’inspection et invariants de génération de scénarios. Vérifier un seul propriétaire par objet à chaque étape. |

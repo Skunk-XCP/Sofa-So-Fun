@@ -1,0 +1,25 @@
+version: 2
+
+updates:
+  # Conserver la racine pour npm Workspaces tant que le lockfile reste partagé.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+
+  # Le compose.yaml à la racine définit l’image PostgreSQL de développement.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 1

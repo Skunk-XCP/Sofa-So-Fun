@@ -1,0 +1,17 @@
+title = "Sofa So Fun"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "database-uri-password"
+description = "Password in a database connection URI"
+regex = '''(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis(?:s)?|mssql)://[^:/@\s'"]+:([^/@\s'"]+)@[a-z0-9.\[\]:-]+'''
+secretGroup = 1
+
+[[rules.allowlists]]
+description = "Documented PostgreSQL fixture bound to loopback"
+condition = "AND"
+paths = ['''(^|[\\/])README\.md$''']
+regexTarget = "match"
+regexes = ['''^postgresql:[/][/]sofa:sofa_dev@127\.0\.0\.1:55432$''']
