@@ -364,22 +364,6 @@ export default function RoomLab({ path }: { path: string }) {
               <p>
                 Question {quiz.number} / {quiz.total}
               </p>
-              {tv && (
-                <p className={lab.quizPrompt} lang={quiz.locale}>
-                  {quiz.question}
-                </p>
-              )}
-              {tv &&
-                (quiz.correct ? (
-                  <p>
-                    Bonne réponse :{" "}
-                    <strong lang={quiz.locale}>{quiz.correct.label}</strong>
-                  </p>
-                ) : (
-                  <p>
-                    Réponses reçues : {quiz.answered} / {quiz.eligible}
-                  </p>
-                ))}
             </>
           )}
           {me && <p>Ton score : {scores.get(me.id) ?? 0}</p>}
@@ -483,6 +467,70 @@ export default function RoomLab({ path }: { path: string }) {
         }[state.reason]
       : null;
 
+  if (tv && match && quiz && match.phase !== "interrupted") {
+    const finished = match.phase === "finished";
+    return (
+      <main className={lab.tvQuizScreen}>
+        {finished ? (
+          <>
+            <h1>Classement final</h1>
+            <ol
+              className={lab.tvQuizRanking}
+              style={
+                {
+                  "--tv-player-count": Math.max(tvPlayers.length, 1),
+                } as CSSProperties
+              }
+            >
+              {tvPlayers.map((player) => (
+                <li key={player.id}>
+                  <span>{player.name}</span>
+                  <strong>{scores.get(player.id) ?? 0} pts</strong>
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : (
+          <>
+            <header>
+              <span>
+                Question {quiz.number} / {quiz.total}
+              </span>
+              <span>
+                {match.phase === "paused" ? "En pause" : ""}{" "}
+                {match.endsAt !== null
+                  ? seconds(match.endsAt)
+                  : Math.ceil(match.remaining / 1000)}{" "}
+                s
+              </span>
+            </header>
+            <h1 lang={quiz.locale}>{quiz.question}</h1>
+            <footer>
+              {quiz.correct ? (
+                <p>
+                  Bonne réponse :{" "}
+                  <strong lang={quiz.locale}>{quiz.correct.label}</strong>
+                </p>
+              ) : (
+                <p>
+                  Réponses reçues : {quiz.answered} / {quiz.eligible}
+                </p>
+              )}
+              {match.phase === "paused" && (
+                <p>
+                  {match.ready} joueurs prêts sur {match.required}
+                  {match.resumeAt !== null
+                    ? ` · Reprise dans ${seconds(match.resumeAt)} s`
+                    : ""}
+                </p>
+              )}
+            </footer>
+          </>
+        )}
+      </main>
+    );
+  }
+
   if (tv) {
     return (
       <main className={lab.tvScreen}>
@@ -512,9 +560,7 @@ export default function RoomLab({ path }: { path: string }) {
               </div>
             </div>
             <aside className={lab.tvSide}>
-              <h2>
-                {quiz ? "Classement" : "Participants"} ({room.players.length})
-              </h2>
+              <h2>Participants ({room.players.length})</h2>
               <ul
                 className={lab.tvPlayers}
                 style={
@@ -523,17 +569,9 @@ export default function RoomLab({ path }: { path: string }) {
                   } as CSSProperties
                 }
               >
-                {tvPlayers.map((player) => (
+                {room.players.map((player) => (
                   <li key={player.id}>
                     <span className={lab.tvName}>{player.name}</span>
-                    {quiz && (
-                      <strong
-                        className={lab.quizScore}
-                        aria-label={`${scores.get(player.id) ?? 0} points`}
-                      >
-                        {scores.get(player.id) ?? 0}
-                      </strong>
-                    )}
                     {player.host && <span className={lab.tvRole}>Hôte</span>}
                     {!player.available && (
                       <span className={lab.tvRole}>Absent</span>

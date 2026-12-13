@@ -27,6 +27,9 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
       .getAttribute("href");
     await tv.goto(tvLink!);
     await expect(tv.getByText("Écran associé")).toBeVisible();
+    await expect(
+      tv.getByRole("img", { name: "QR code d’invitation" }),
+    ).toBeInViewport({ ratio: 1 });
 
     await guest.goto(invite);
     await guest.getByLabel("Pseudo").fill("Jo Quiz");
@@ -41,11 +44,17 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
     await page.getByRole("button", { name: "Lancer la partie" }).click();
 
     await expect(
-      tv.getByText("How many arms does an octopus have?"),
+      tv.getByRole("heading", {
+        name: "How many arms does an octopus have?",
+        level: 1,
+      }),
     ).toBeInViewport({ ratio: 1 });
     await expect(
       tv.getByRole("img", { name: "QR code d’invitation" }),
-    ).toBeInViewport({ ratio: 1 });
+    ).toHaveCount(0);
+    await expect(tv.getByText("Écran associé")).toHaveCount(0);
+    await expect(tv.getByText("Code du salon")).toHaveCount(0);
+    await expect(tv.getByRole("list")).toHaveCount(0);
     await expect(tv.getByText("Eight", { exact: true })).toHaveCount(0);
     for (const controller of [page, guest]) {
       await expect(
@@ -71,7 +80,6 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
       timeout: 25_000,
     });
     await expect(guest.getByText("Ton score : 1")).toBeVisible();
-    await expect(tv.getByRole("listitem").first()).toContainText("Jo Quiz");
     await expect(
       tv.getByText("Which planet is nicknamed the Red Planet?"),
     ).toBeVisible({ timeout: 10_000 });
