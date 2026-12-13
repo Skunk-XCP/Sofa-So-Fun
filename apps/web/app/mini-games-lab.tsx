@@ -39,6 +39,7 @@ export default function MiniGamesLab() {
   const [settings, setSettings] = useState(() => defaults("memory"));
   const [attempts, setAttempts] = useState<Attempt[]>(readHistory);
   const [trial, setTrial] = useState<Trial>();
+  const [run, setRun] = useState(0);
   const [result, setResult] = useState<Attempt>();
   const [startsAt, setStartsAt] = useState<number>();
   const [reward, setReward] = useState<(typeof testItems)[number]>();
@@ -53,6 +54,7 @@ export default function MiniGamesLab() {
     : "—";
 
   function launch(next: Trial) {
+    setRun((number) => number + 1);
     setSettings(next.settings);
     setResult(undefined);
     setReward(undefined);
@@ -101,7 +103,13 @@ export default function MiniGamesLab() {
   if (trial) {
     const { Component, label } = miniGames[trial.game];
     return (
-      <main className={styles.main}>
+      <main
+        className={
+          trial.game === "shooter" && !result
+            ? `${styles.main} ${styles.arcade}`
+            : styles.main
+        }
+      >
         <div className={styles.top}>
           <h1>{label}</h1>
           {!result && (
@@ -159,14 +167,21 @@ export default function MiniGamesLab() {
               Retour au labo
             </button>
           </section>
-        ) : startsAt !== undefined ? (
-          <MiniGameCountdown startsAt={startsAt} onStart={begin} />
         ) : (
-          <Component
-            settings={trial.settings}
-            seed={trial.seed}
-            onFinish={finish}
-          />
+          <div className={styles.stage}>
+            <div className={styles.board} inert={startsAt !== undefined}>
+              <Component
+                key={run}
+                settings={trial.settings}
+                seed={trial.seed}
+                started={startsAt === undefined}
+                onFinish={finish}
+              />
+            </div>
+            {startsAt !== undefined && (
+              <MiniGameCountdown startsAt={startsAt} onStart={begin} />
+            )}
+          </div>
         )}
       </main>
     );

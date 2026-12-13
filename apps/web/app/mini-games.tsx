@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import type { ComponentType, CSSProperties } from "react";
+import type { ComponentType, CSSProperties, PointerEvent } from "react";
 import styles from "./mini-games.module.css";
+import { Shooter } from "./mini-game-shooter";
+import { randomNumber } from "./mini-game-random";
 
 type Result = { success: boolean; score: number };
 export type GameProps = {
   settings: Record<string, number>;
   seed: number;
+  started: boolean;
   onFinish: (result: Result) => void;
 };
 type Setting = [
@@ -45,30 +48,26 @@ export function MiniGameCountdown({
   }, [startsAt, onStart]);
   return (
     <div
-      className={styles.transition}
+      className={styles.countdownOverlay}
       role="status"
       aria-label="Départ du mini-jeu"
     >
       <p>Départ dans</p>
-      <strong className={styles.countdown}>{seconds}</strong>
+      <strong key={seconds} className={styles.countdown}>
+        {seconds}
+      </strong>
     </div>
   );
 }
 
-function randomNumber(seed: number) {
-  let state = seed;
-  return (max: number) => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return Math.floor((state / 4294967296) * max);
-  };
-}
-
-function useCountdown(duration: number, onTimeout: () => void) {
-  const deadline = useRef(performance.now() + duration * 1000);
+function useCountdown(duration: number, onTimeout: () => void, started = true) {
+  const deadline = useRef(Infinity);
   const [remaining, setRemaining] = useState(duration);
   const expire = useRef(onTimeout);
   expire.current = onTimeout;
   useEffect(() => {
+    if (!started) return;
+    deadline.current = performance.now() + duration * 1000;
     const timer = window.setInterval(() => {
       const ms = deadline.current - performance.now();
       setRemaining(Math.max(0, Math.ceil(ms / 1000)));
@@ -78,8 +77,11 @@ function useCountdown(duration: number, onTimeout: () => void) {
       }
     }, 75);
     return () => window.clearInterval(timer);
-  }, []);
-  return { remaining, expired: () => performance.now() >= deadline.current };
+  }, [duration, started]);
+  return {
+    remaining,
+    expired: () => !started || performance.now() >= deadline.current,
+  };
 }
 
 const palette = [
@@ -103,7 +105,7 @@ const colors = [
   "#5aefda",
 ];
 
-function Memory({ seed, settings, onFinish }: GameProps) {
+function Memory({ seed, settings, started, onFinish }: GameProps) {
   const { count, length, flash, seconds } = settings;
   const [sequence] = useState(() => {
     const random = randomNumber(seed);
@@ -111,15 +113,15 @@ function Memory({ seed, settings, onFinish }: GameProps) {
   });
   const [step, setStep] = useState(0);
   useEffect(() => {
-    if (step >= length * 2) return;
+    if (!started || step >= length * 2) return;
     const timer = window.setTimeout(
       () => setStep(step + 1),
       step % 2 === 0 ? flash : 150,
     );
     return () => window.clearTimeout(timer);
-  }, [step, length, flash]);
+  }, [step, length, flash, started]);
   const showing = step < length * 2;
-  const lit = showing && step % 2 === 0 ? sequence[step / 2] : -1;
+  const lit = started && showing && step % 2 === 0 ? sequence[step / 2] : -1;
   const [entered, setEntered] = useState(0);
   return (
     <div className={styles.play}>
@@ -184,7 +186,7 @@ function Clock({
   return children(remaining);
 }
 
-function Cups({ seed, settings, onFinish }: GameProps) {
+function Cups({ seed, settings, started, onFinish }: GameProps) {
   const { count, swaps, speed, seconds } = settings;
   const [moves] = useState(() => {
     const random = randomNumber(seed);
@@ -200,13 +202,13 @@ function Cups({ seed, settings, onFinish }: GameProps) {
   });
   const [step, setStep] = useState(0);
   useEffect(() => {
-    if (step > swaps) return;
+    if (!started || step > swaps) return;
     const timer = window.setTimeout(
       () => setStep(step + 1),
       step === 0 ? 1100 : speed,
     );
     return () => window.clearTimeout(timer);
-  }, [step, swaps, speed]);
+  }, [step, swaps, speed, started]);
   const guessing = step > swaps;
   return (
     <div className={styles.play}>
@@ -252,7 +254,7 @@ function Cups({ seed, settings, onFinish }: GameProps) {
                 data-move={movement || undefined}
                 style={{ animationDuration: `${speed * 0.82}ms` }}
               />
-              {step === 0 && id === moves.ball && (
+              {started && step === 0 && id === moves.ball && (
                 <span className={styles.ball} />
               )}
             </button>
@@ -263,17 +265,20 @@ function Cups({ seed, settings, onFinish }: GameProps) {
   );
 }
 
-function Tap({ seed, settings, onFinish }: GameProps) {
+function Tap({ seed, settings, started, onFinish }: GameProps) {
   const { seconds, speed, goal, decoys } = settings;
-  const [target, setTarget] = useState(0);
+  const [target, setTarget] = useState(-1);
   const [decoy, setDecoy] = useState(-1);
   const [points, setPoints] = useState(0);
   const targetRef = useRef(-1);
   const hit = useRef(false);
-  const { remaining, expired } = useCountdown(seconds, () =>
-    onFinish({ success: points >= goal, score: points }),
+  const { remaining, expired } = useCountdown(
+    seconds,
+    () => onFinish({ success: points >= goal, score: points }),
+    started,
   );
   useEffect(() => {
+    if (!started) return;
     const random = randomNumber(seed);
     targetRef.current = -1;
     function showTarget() {
@@ -287,7 +292,7 @@ function Tap({ seed, settings, onFinish }: GameProps) {
     showTarget();
     const timer = window.setInterval(showTarget, speed);
     return () => window.clearInterval(timer);
-  }, [seed, decoys, speed]);
+  }, [seed, decoys, speed, started]);
   return (
     <div className={styles.play}>
       <p>
@@ -338,7 +343,7 @@ function neighbors(index: number, size: number) {
   ].filter((position) => position >= 0 && position < size * size);
 }
 
-function Puzzle({ seed, settings, onFinish }: GameProps) {
+function Puzzle({ seed, settings, started, onFinish }: GameProps) {
   const { size, scramble, seconds } = settings;
   const [tiles, setTiles] = useState(() => {
     const random = randomNumber(seed);
@@ -364,238 +369,135 @@ function Puzzle({ seed, settings, onFinish }: GameProps) {
     return board;
   });
   const [moves, setMoves] = useState(0);
-  const { remaining, expired } = useCountdown(seconds, () =>
-    onFinish({ success: false, score: moves }),
+  const { remaining, expired } = useCountdown(
+    seconds,
+    () => onFinish({ success: false, score: moves }),
+    started,
   );
   const blank = tiles.indexOf(0);
+  const board = useRef<HTMLDivElement>(null);
+  const gesture = useRef<{
+    id: number;
+    tile: number;
+    x: number;
+    y: number;
+    travel: number;
+    dx: number;
+    dy: number;
+  } | null>(null);
+  const [slide, setSlide] = useState<{ tile: number; x: number; y: number }>();
+
+  function move(index: number) {
+    if (expired()) return;
+    const next = [...tiles];
+    [next[index], next[blank]] = [next[blank], next[index]];
+    if (next.every((value, position) => value === (position + 1) % next.length))
+      onFinish({ success: true, score: moves + 1 });
+    else {
+      setTiles(next);
+      setMoves(moves + 1);
+    }
+  }
+
+  function startSlide(event: PointerEvent<HTMLButtonElement>, index: number) {
+    if (expired() || gesture.current || event.button !== 0) return;
+    const destination = board.current
+      ?.querySelector('[data-empty="true"]')
+      ?.getBoundingClientRect();
+    if (!destination) return;
+    const tile = event.currentTarget.getBoundingClientRect();
+    const dx = Math.sign(destination.left - tile.left);
+    const dy = Math.sign(destination.top - tile.top);
+    const travel =
+      Math.abs(destination.left - tile.left) +
+      Math.abs(destination.top - tile.top);
+    gesture.current = {
+      id: event.pointerId,
+      tile: index,
+      x: event.clientX,
+      y: event.clientY,
+      dx,
+      dy,
+      travel,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function distance(
+    event: PointerEvent<HTMLButtonElement>,
+    active: NonNullable<typeof gesture.current>,
+  ) {
+    return (
+      (event.clientX - active.x) * active.dx +
+      (event.clientY - active.y) * active.dy
+    );
+  }
+
   return (
     <div className={styles.play}>
       <p>
         {moves} déplacements · {remaining} s
       </p>
       <div
-        className={styles.tiles}
+        ref={board}
+        className={`${styles.tiles} ${styles.puzzleBoard}`}
         style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}
       >
-        {tiles.map((tile, index) => (
-          <button
-            type="button"
-            key={tile}
-            aria-label={tile ? `Tuile ${tile}` : "Case vide"}
-            data-empty={tile === 0}
-            disabled={!tile || !neighbors(blank, size).includes(index)}
-            onClick={() => {
-              if (expired()) return;
-              const next = [...tiles];
-              [next[index], next[blank]] = [next[blank], next[index]];
-              if (
-                next.every(
-                  (value, position) => value === (position + 1) % next.length,
-                )
-              )
-                onFinish({ success: true, score: moves + 1 });
-              else {
-                setTiles(next);
-                setMoves(moves + 1);
+        {tiles.map((tile, index) => {
+          const canMove = tile !== 0 && neighbors(blank, size).includes(index);
+          const moving = slide?.tile === index ? slide : undefined;
+          return (
+            <button
+              type="button"
+              key={tile}
+              aria-label={tile ? `Tuile ${tile}` : "Case vide"}
+              data-empty={tile === 0}
+              data-moving={Boolean(moving)}
+              disabled={!started || !canMove}
+              style={
+                moving
+                  ? { transform: `translate(${moving.x}px, ${moving.y}px)` }
+                  : undefined
               }
-            }}
-          >
-            {tile || ""}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Shooter({ seed, settings, onFinish }: GameProps) {
-  const { seconds, lives, frequency, speed, fireRate, goal } = settings;
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const player = useRef(160);
-  const shotRequested = useRef(false);
-  const drag = useRef<number | null>(null);
-  const [hud, setHud] = useState({ hp: lives, score: 0, remaining: seconds });
-  useEffect(() => {
-    const context = canvas.current?.getContext("2d");
-    if (!context) return;
-    const ctx = context;
-    const random = randomNumber(seed);
-    const enemies: {
-      x: number;
-      y: number;
-      hp: number;
-      offensive: boolean;
-      fired: boolean;
-    }[] = [];
-    let incoming: { x: number; y: number }[] = [];
-    let protectedUntil = 0;
-    function impact(elapsed: number) {
-      if (elapsed < protectedUntil) return;
-      hp--;
-      protectedUntil = elapsed + 500;
-    }
-    let shots: { x: number; y: number }[] = [];
-    let hp = lives,
-      score = 0,
-      nextSpawn = 0,
-      nextShot = 0;
-    let frame = 0,
-      previous = performance.now();
-    const start = previous;
-    function draw(now: number) {
-      const elapsed = now - start;
-      const dt = Math.min(now - previous, 50) / 1000;
-      previous = now;
-      if (elapsed >= seconds * 1000 || hp <= 0) {
-        onFinish({ success: hp > 0 && score >= goal, score });
-        return;
-      }
-      if (elapsed >= nextSpawn) {
-        enemies.push({
-          x: 24 + random(272),
-          y: -16,
-          hp: random(3) === 0 ? 2 : 1,
-          offensive: random(3) === 0,
-          fired: false,
-        });
-        nextSpawn += frequency;
-      }
-      if (shotRequested.current && elapsed >= nextShot) {
-        shots.push({ x: player.current, y: 344 });
-        nextShot = elapsed + fireRate;
-      }
-      shotRequested.current = false;
-      ctx.fillStyle = "#141222";
-      ctx.fillRect(0, 0, 320, 380);
-      ctx.fillStyle = elapsed < protectedUntil ? "#d691ab" : "#a7eaff";
-      ctx.beginPath();
-      ctx.moveTo(player.current, 340);
-      ctx.lineTo(player.current - 16, 368);
-      ctx.lineTo(player.current + 16, 368);
-      ctx.closePath();
-      ctx.fill();
-      for (const shot of shots) {
-        shot.y -= dt * 500;
-        const enemy = enemies.find(
-          (candidate) =>
-            candidate.hp > 0 &&
-            Math.abs(shot.x - candidate.x) < 16 &&
-            Math.abs(shot.y - candidate.y) < 18,
-        );
-        if (enemy) {
-          if (--enemy.hp === 0) score++;
-          shot.y = -10;
-        }
-        ctx.fillStyle = "#e7ff83";
-        ctx.fillRect(shot.x - 2, shot.y, 4, 12);
-      }
-      shots = shots.filter((shot) => shot.y >= 0);
-      for (let index = enemies.length - 1; index >= 0; index--) {
-        const enemy = enemies[index];
-        enemy.y += dt * speed;
-        if (enemy.hp === 0 || enemy.y >= 395) {
-          enemies.splice(index, 1);
-        } else {
-          if (enemy.offensive && !enemy.fired && enemy.y > 105) {
-            incoming.push({ x: enemy.x, y: enemy.y + 10 });
-            enemy.fired = true;
-          }
-          if (
-            Math.abs(enemy.y - 355) < 14 &&
-            Math.abs(enemy.x - player.current) < 24
-          ) {
-            impact(elapsed);
-            enemies.splice(index, 1);
-            continue;
-          }
-          ctx.fillStyle =
-            enemy.hp === 2
-              ? "#ffc561"
-              : enemy.offensive
-                ? "#bc9aff"
-                : "#ff7797";
-          ctx.fillRect(enemy.x - 14, enemy.y - 10, 28, 20);
-          ctx.fillRect(enemy.x - 9, enemy.y - 16, 18, 30);
-        }
-      }
-      for (const shot of incoming) {
-        shot.y += dt * (speed + 100);
-        if (
-          Math.abs(shot.y - 355) < 12 &&
-          Math.abs(shot.x - player.current) < 17
-        ) {
-          impact(elapsed);
-          shot.y = 400;
-        }
-        ctx.fillStyle = "#ff91ae";
-        ctx.fillRect(shot.x - 3, shot.y, 6, 9);
-      }
-      incoming = incoming.filter((shot) => shot.y < 380);
-      const remaining = Math.ceil(seconds - elapsed / 1000);
-      setHud((current) =>
-        current.hp === hp &&
-        current.score === score &&
-        current.remaining === remaining
-          ? current
-          : { hp, score, remaining },
-      );
-      frame = requestAnimationFrame(draw);
-    }
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
-  }, [seed, seconds, lives, frequency, speed, fireRate, goal, onFinish]);
-  return (
-    <div className={styles.play}>
-      <p>
-        {Math.max(0, hud.hp)} PV · {hud.score} / {goal} détruits ·{" "}
-        {hud.remaining} s
-      </p>
-      <canvas
-        ref={canvas}
-        width={320}
-        height={380}
-        className={styles.canvas}
-        aria-label="Zone de déplacement du vaisseau"
-        onPointerDown={(event) => {
-          if (drag.current !== null) return;
-          drag.current = event.pointerId;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          const box = event.currentTarget.getBoundingClientRect();
-          player.current = Math.max(
-            16,
-            Math.min(304, ((event.clientX - box.left) * 320) / box.width),
+              onPointerDown={(event) => startSlide(event, index)}
+              onPointerMove={(event) => {
+                const active = gesture.current;
+                if (!active || active.id !== event.pointerId) return;
+                const offset = Math.min(
+                  active.travel,
+                  Math.max(0, distance(event, active)),
+                );
+                setSlide({
+                  tile: index,
+                  x: offset * active.dx,
+                  y: offset * active.dy,
+                });
+              }}
+              onPointerUp={(event) => {
+                const active = gesture.current;
+                if (!active || active.id !== event.pointerId) return;
+                gesture.current = null;
+                setSlide(undefined);
+                const shift = distance(event, active);
+                const tap =
+                  Math.hypot(
+                    event.clientX - active.x,
+                    event.clientY - active.y,
+                  ) < 8;
+                if (tap || shift >= active.travel * 0.32) move(index);
+              }}
+              onLostPointerCapture={(event) => {
+                if (gesture.current?.id !== event.pointerId) return;
+                gesture.current = null;
+                setSlide(undefined);
+              }}
+              onClick={(event) => {
+                if (event.detail === 0 && canMove) move(index);
+              }}
+            >
+              {tile || ""}
+            </button>
           );
-        }}
-        onPointerMove={(event) => {
-          if (drag.current !== event.pointerId) return;
-          const box = event.currentTarget.getBoundingClientRect();
-          player.current = Math.max(
-            16,
-            Math.min(304, ((event.clientX - box.left) * 320) / box.width),
-          );
-        }}
-        onLostPointerCapture={(event) => {
-          if (drag.current === event.pointerId) drag.current = null;
-        }}
-      >
-        Déplace le vaisseau horizontalement et utilise un bouton de tir.
-      </canvas>
-      <div className={styles.fire}>
-        {["gauche", "droite"].map((side) => (
-          <button
-            type="button"
-            key={side}
-            aria-label={`Tirer à ${side}`}
-            onPointerDown={() => {
-              shotRequested.current = true;
-            }}
-            onClick={(event) => {
-              if (event.detail === 0) shotRequested.current = true;
-            }}
-          >
-            Tirer
-          </button>
-        ))}
+        })}
       </div>
     </div>
   );
@@ -663,7 +565,7 @@ export const miniGames: Record<
     settings: {
       seconds: ["Durée (s)", 15, 5, 30],
       lives: ["Points de vie", 3, 1, 5],
-      frequency: ["Intervalle entre ennemis (ms)", 800, 350, 1500, 50],
+      frequency: ["Intervalle entre ennemis (ms)", 650, 350, 1500, 50],
       speed: ["Vitesse des ennemis", 110, 50, 220, 10],
       fireRate: ["Intervalle minimal entre tirs (ms)", 200, 100, 550, 50],
       goal: ["Ennemis à détruire", 6, 1, 18],

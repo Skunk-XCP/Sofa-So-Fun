@@ -15,13 +15,17 @@ test("le labo mobile rejoue une séquence de mémoire et conserve les résultats
   await page.getByText("Réglages", { exact: true }).click();
   await page.getByRole("slider", { name: "Longueur de la séquence" }).fill("3");
   await page.getByRole("button", { name: "Lancer l’essai" }).click();
+  await expect(page.locator('button[data-lit="false"]')).toHaveCount(5);
   const countdown = page.getByRole("status", { name: "Départ du mini-jeu" });
   for (const number of [3, 2, 1]) {
     await expect(countdown).toContainText(String(number));
-    await expect(page.getByRole("button", { name: "Corail" })).toHaveCount(0);
+    await expect(page.locator('[inert] button[data-lit="false"]')).toHaveCount(
+      5,
+    );
     await page.clock.runFor(1000);
   }
   await expect(countdown).toHaveCount(0);
+  await expect(page.locator("[inert]")).toHaveCount(0);
   const lit = page.locator('[data-lit="true"]');
   const sequence: string[] = [];
   for (let index = 0; index < 3; index++) {
@@ -106,7 +110,31 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
     .getByRole("button", { name: /^Tuile/ })
     .and(page.locator(":enabled"))
     .first();
-  await puzzleTile.tap();
+  const blank = page.locator('[data-empty="true"]');
+  const from = (await puzzleTile.boundingBox())!;
+  const to = (await blank.boundingBox())!;
+  const touch = await page.context().newCDPSession(page);
+  const x = from.x + from.width / 2;
+  const y = from.y + from.height / 2;
+  const targetX = to.x + to.width / 2;
+  const targetY = to.y + to.height / 2;
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: (x + targetX) / 2, y: (y + targetY) / 2 }],
+  });
+  await expect(page.locator('[data-moving="true"]')).toBeVisible();
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: targetX, y: targetY }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
   await expect(page.getByText(/1 déplacements/)).toBeVisible();
   await page.clock.runFor(15_000);
   await expect(page.getByRole("heading", { name: "Échec" })).toBeVisible();
@@ -117,8 +145,24 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
   await page.getByRole("button", { name: "Retour au labo" }).click();
   await select.selectOption("shooter");
   await start.click();
+  const canvas = page.locator("canvas");
+  await expect(canvas).toBeVisible();
+  await expect(
+    page.getByRole("status", { name: "Départ du mini-jeu" }),
+  ).toBeVisible();
+  const size = (await canvas.boundingBox())!;
+  expect(size.width).toBeGreaterThanOrEqual(380);
+  expect(size.height).toBeGreaterThan(730);
+  const preview = await canvas.evaluate((element) =>
+    (element as HTMLCanvasElement).toDataURL(),
+  );
   await page.clock.runFor(3000);
-  await expect(page.locator("canvas")).toBeVisible();
+  await page.clock.runFor(1000);
+  expect(
+    await canvas.evaluate((element) =>
+      (element as HTMLCanvasElement).toDataURL(),
+    ),
+  ).not.toBe(preview);
   await expect(
     page.getByRole("button", { name: "Tirer à gauche" }),
   ).toBeVisible();
