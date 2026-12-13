@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-test("Quiz Sabotage projette la question et révèle le score après la réponse", async ({
+test("Quiz Sabotage affiche les questions, le classement et le retour au salon", async ({
   browser,
   page,
 }) => {
+  test.setTimeout(110_000);
   const tvContext = await browser.newContext({
     viewport: { width: 854, height: 480 },
   });
@@ -137,8 +138,18 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
     await tv.clock.install();
     await tv.clock.runFor(1000);
     await expect(timer).toHaveAttribute("value", pausedValue!);
-    page.once("dialog", (dialog) => void dialog.accept());
-    await page.getByRole("button", { name: "Interrompre la partie" }).click();
+    await page.getByRole("button", { name: "Reprendre" }).click();
+    await guest.getByRole("button", { name: "Reprendre" }).click();
+    await expect(tv.getByText("En pause")).toHaveCount(0, { timeout: 10_000 });
+    await expect(
+      tv.getByRole("heading", { name: "Classement final" }),
+    ).toBeVisible({ timeout: 60_000 });
+    const firstPlace = tv.getByRole("listitem").first();
+    await expect(firstPlace).toContainText("Jo Quiz");
+    await expect(firstPlace).toContainText("1 pts");
+    await expect(
+      tv.getByRole("img", { name: "QR code d’invitation" }),
+    ).toHaveCount(0);
     await page.getByRole("button", { name: "Retour au salon" }).click();
     await expect(tv.getByText("En attente du lancement")).toBeVisible();
     await expect(
