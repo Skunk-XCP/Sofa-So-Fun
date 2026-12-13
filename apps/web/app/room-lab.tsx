@@ -124,6 +124,7 @@ export default function RoomLab({ path }: { path: string }) {
   const castContext = useRef<Awaited<ReturnType<typeof loadSender>>>(undefined);
   const [castReady, setCastReady] = useState(false);
   const [questionLocale, setQuestionLocale] = useState<QuizLocale>("fr");
+  const [dismissedQuiz, setDismissedQuiz] = useState<string>();
 
   function call(command: RoomCommand): Promise<RoomReply> {
     const socket = connection.current;
@@ -363,19 +364,22 @@ export default function RoomLab({ path }: { path: string }) {
               <p>
                 Question {quiz.number} / {quiz.total}
               </p>
-              <p className={lab.quizPrompt} lang={quiz.locale}>
-                {quiz.question}
-              </p>
-              {quiz.correct ? (
-                <p>
-                  Bonne réponse :{" "}
-                  <strong lang={quiz.locale}>{quiz.correct.label}</strong>
-                </p>
-              ) : (
-                <p>
-                  Réponses reçues : {quiz.answered} / {quiz.eligible}
+              {tv && (
+                <p className={lab.quizPrompt} lang={quiz.locale}>
+                  {quiz.question}
                 </p>
               )}
+              {tv &&
+                (quiz.correct ? (
+                  <p>
+                    Bonne réponse :{" "}
+                    <strong lang={quiz.locale}>{quiz.correct.label}</strong>
+                  </p>
+                ) : (
+                  <p>
+                    Réponses reçues : {quiz.answered} / {quiz.eligible}
+                  </p>
+                ))}
             </>
           )}
           {me && <p>Ton score : {scores.get(me.id) ?? 0}</p>}
@@ -542,6 +546,43 @@ export default function RoomLab({ path }: { path: string }) {
         ) : (
           !endedMessage && <p>En attente d’association par l’hôte.</p>
         )}
+      </main>
+    );
+  }
+
+  if (me && match && quiz && dismissedQuiz !== match.id) {
+    return (
+      <main className={lab.quizScreen}>
+        <section>
+          <h1>Quiz Sabotage</h1>
+          {notice && <p role="status">{notice}</p>}
+          {matchPanel}
+          {match.phase === "running" && (
+            <button
+              type="button"
+              disabled={!ready}
+              onClick={() => void send({ type: "pause", match: match.id })}
+            >
+              Mettre en pause
+            </button>
+          )}
+          {active && me.host && (
+            <button
+              type="button"
+              onClick={() => {
+                if (confirm("Interrompre la partie ?"))
+                  void send({ type: "stop", match: match.id, confirmed: true });
+              }}
+            >
+              Interrompre la partie
+            </button>
+          )}
+          {!active && (
+            <button type="button" onClick={() => setDismissedQuiz(match.id)}>
+              Retour au salon
+            </button>
+          )}
+        </section>
       </main>
     );
   }
@@ -770,7 +811,7 @@ export default function RoomLab({ path }: { path: string }) {
                 Devenir hôte
               </button>
             )}
-            {matchPanel}
+            {!quiz && matchPanel}
             {me && (
               <>
                 <button

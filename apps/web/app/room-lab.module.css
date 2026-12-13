@@ -243,3 +243,28 @@
 .tvScore .quizQuestion .quizPrompt {
   font-size: clamp(1.3rem, min(4vh, 3.2vw), 2.8rem);
 }
+
+.quizScreen {
+  min-height: 100dvh;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  padding: clamp(1rem, 5vw, 2rem);
+}
+.quizScreen section {
+  width: min(100%, 30rem);
+  display: grid;
+  gap: 1rem;
+}
+.quizScreen h1,
+.quizScreen h2 {
+  margin: 0;
+  line-height: 1.1;
+}
+.quizScreen h1 {
+  font-size: clamp(2rem, 9vw, 3.2rem);
+}
+.quizScreen .quizOptions button {
+  min-height: 3.5rem;
+  font-size: 1.15rem;
+}

@@ -7,7 +7,11 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
   const tvContext = await browser.newContext({
     viewport: { width: 854, height: 480 },
   });
-  const guestContext = await browser.newContext();
+  const guestContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
   try {
     const [tv, guest] = await Promise.all([
       tvContext.newPage(),
@@ -43,6 +47,19 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
       tv.getByRole("img", { name: "QR code d’invitation" }),
     ).toBeInViewport({ ratio: 1 });
     await expect(tv.getByText("Eight", { exact: true })).toHaveCount(0);
+    for (const controller of [page, guest]) {
+      await expect(
+        controller.getByRole("heading", { name: "Quiz Sabotage" }),
+      ).toBeVisible();
+      await expect(
+        controller.getByText("How many arms does an octopus have?"),
+      ).toHaveCount(0);
+      await expect(controller.getByText("Code du salon")).toHaveCount(0);
+      await expect(controller.getByText("Écran TV")).toHaveCount(0);
+      await expect(
+        controller.getByRole("button", { name: "Eight", exact: true }),
+      ).toBeInViewport();
+    }
     await guest.getByRole("button", { name: "Eight", exact: true }).click();
     await expect(guest.getByText("Réponse enregistrée.")).toBeVisible();
     await expect(
@@ -61,6 +78,12 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
     await expect(
       guest.getByRole("button", { name: "Mars", exact: true }),
     ).toBeEnabled();
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("button", { name: "Interrompre la partie" }).click();
+    await guest.getByRole("button", { name: "Retour au salon" }).click();
+    await expect(
+      guest.getByRole("heading", { name: "Rejoindre un salon" }),
+    ).toBeVisible();
   } finally {
     await Promise.all([tvContext.close(), guestContext.close()]);
   }
