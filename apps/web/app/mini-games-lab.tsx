@@ -1,5 +1,9 @@
 import { useCallback, useRef, useState } from "react";
-import { miniGames } from "./mini-games";
+import {
+  MiniGameCountdown,
+  miniGameCountdownMs,
+  miniGames,
+} from "./mini-games";
 import styles from "./mini-games.module.css";
 
 export const meta = () => [
@@ -10,6 +14,7 @@ export const meta = () => [
 type Trial = { game: string; settings: Record<string, number>; seed: number };
 type Attempt = Trial & { success: boolean; score: number; elapsed: number };
 const storageKey = "sofa.mini-games.attempts";
+const testItems = ["Perturbateur", "Bouclier", "50/50"] as const;
 
 function readHistory(): Attempt[] {
   try {
@@ -35,6 +40,8 @@ export default function MiniGamesLab() {
   const [attempts, setAttempts] = useState<Attempt[]>(readHistory);
   const [trial, setTrial] = useState<Trial>();
   const [result, setResult] = useState<Attempt>();
+  const [startsAt, setStartsAt] = useState<number>();
+  const [reward, setReward] = useState<(typeof testItems)[number]>();
   const playing = useRef<{ trial: Trial; start: number } | null>(null);
   const selected = miniGames[game];
   const history = attempts.filter((attempt) => attempt.game === game);
@@ -48,9 +55,24 @@ export default function MiniGamesLab() {
   function launch(next: Trial) {
     setSettings(next.settings);
     setResult(undefined);
-    playing.current = { trial: next, start: performance.now() };
+    setReward(undefined);
+    setStartsAt(Date.now() + miniGameCountdownMs);
     setTrial(next);
   }
+  const begin = useCallback(() => {
+    if (!trial || playing.current) return;
+    playing.current = { trial, start: performance.now() };
+    setStartsAt(undefined);
+  }, [trial]);
+
+  function leaveTrial() {
+    playing.current = null;
+    setStartsAt(undefined);
+    setTrial(undefined);
+    setResult(undefined);
+    setReward(undefined);
+  }
+
   const finish = useCallback(
     ({ success, score }: { success: boolean; score: number }) => {
       const active = playing.current;
@@ -62,7 +84,6 @@ export default function MiniGamesLab() {
         score,
         elapsed: (performance.now() - active.start) / 1000,
       };
-      setTrial(undefined);
       setResult(entry);
       setAttempts((previous) => {
         const updated = [entry, ...previous];
@@ -83,22 +104,70 @@ export default function MiniGamesLab() {
       <main className={styles.main}>
         <div className={styles.top}>
           <h1>{label}</h1>
-          <button
-            type="button"
-            className={styles.secondary}
-            onClick={() => {
-              playing.current = null;
-              setTrial(undefined);
-            }}
-          >
-            Quitter
-          </button>
+          {!result && (
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={leaveTrial}
+            >
+              Quitter
+            </button>
+          )}
         </div>
-        <Component
-          settings={trial.settings}
-          seed={trial.seed}
-          onFinish={finish}
-        />
+        {result ? (
+          <section
+            className={styles.transition}
+            aria-label="Résultat du mini-jeu"
+          >
+            <h2 className={styles.outcome} data-victory={result.success}>
+              {result.success ? "Victoire" : "Échec"}
+            </h2>
+            <p>
+              Score {result.score} · {result.elapsed.toFixed(1)} s
+            </p>
+            {result.success &&
+              (reward ? (
+                <p className={styles.reward} role="status">
+                  Objet récupéré <strong>{reward}</strong>
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.mysteryBox}
+                  onClick={() =>
+                    setReward(
+                      testItems[Math.floor(Math.random() * testItems.length)],
+                    )
+                  }
+                >
+                  <span className={styles.gift} aria-hidden="true" />
+                  Ouvrir la boîte mystère
+                </button>
+              ))}
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={() => launch(result)}
+            >
+              Rejouer le même essai
+            </button>
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={leaveTrial}
+            >
+              Retour au labo
+            </button>
+          </section>
+        ) : startsAt !== undefined ? (
+          <MiniGameCountdown startsAt={startsAt} onStart={begin} />
+        ) : (
+          <Component
+            settings={trial.settings}
+            seed={trial.seed}
+            onFinish={finish}
+          />
+        )}
       </main>
     );
   }
@@ -114,7 +183,6 @@ export default function MiniGamesLab() {
           onChange={(event) => {
             setGame(event.target.value);
             setSettings(defaults(event.target.value));
-            setResult(undefined);
           }}
         >
           {Object.entries(miniGames).map(([id, definition]) => (
@@ -124,12 +192,6 @@ export default function MiniGamesLab() {
           ))}
         </select>
         <p>{selected.instruction}</p>
-        {result && (
-          <p role="status" className={styles.result}>
-            {result.success ? "Réussi" : "Échoué"} · Score {result.score} ·{" "}
-            {result.elapsed.toFixed(1)} s
-          </p>
-        )}
         <button
           type="button"
           onClick={() =>
@@ -142,15 +204,6 @@ export default function MiniGamesLab() {
         >
           Lancer l’essai
         </button>
-        {result && (
-          <button
-            type="button"
-            className={styles.secondary}
-            onClick={() => launch(result)}
-          >
-            Rejouer le même essai
-          </button>
-        )}
         <details>
           <summary>Réglages</summary>
           <div className={styles.settings}>

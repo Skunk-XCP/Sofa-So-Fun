@@ -16,6 +16,45 @@ type Setting = [
   step?: number,
 ];
 
+export const miniGameCountdownMs = 3_000;
+
+export function MiniGameCountdown({
+  startsAt,
+  onStart,
+}: {
+  startsAt: number;
+  onStart: () => void;
+}) {
+  const [seconds, setSeconds] = useState(() =>
+    Math.max(1, Math.ceil((startsAt - Date.now()) / 1000)),
+  );
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    function tick() {
+      const remaining = startsAt - Date.now();
+      if (remaining <= 0) {
+        onStart();
+        return;
+      }
+      const next = Math.ceil(remaining / 1000);
+      setSeconds(next);
+      timer = setTimeout(tick, remaining - (next - 1) * 1000);
+    }
+    tick();
+    return () => clearTimeout(timer);
+  }, [startsAt, onStart]);
+  return (
+    <div
+      className={styles.transition}
+      role="status"
+      aria-label="Départ du mini-jeu"
+    >
+      <p>Départ dans</p>
+      <strong className={styles.countdown}>{seconds}</strong>
+    </div>
+  );
+}
+
 function randomNumber(seed: number) {
   let state = seed;
   return (max: number) => {

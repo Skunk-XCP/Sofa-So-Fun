@@ -15,6 +15,13 @@ test("le labo mobile rejoue une séquence de mémoire et conserve les résultats
   await page.getByText("Réglages", { exact: true }).click();
   await page.getByRole("slider", { name: "Longueur de la séquence" }).fill("3");
   await page.getByRole("button", { name: "Lancer l’essai" }).click();
+  const countdown = page.getByRole("status", { name: "Départ du mini-jeu" });
+  for (const number of [3, 2, 1]) {
+    await expect(countdown).toContainText(String(number));
+    await expect(page.getByRole("button", { name: "Corail" })).toHaveCount(0);
+    await page.clock.runFor(1000);
+  }
+  await expect(countdown).toHaveCount(0);
   const lit = page.locator('[data-lit="true"]');
   const sequence: string[] = [];
   for (let index = 0; index < 3; index++) {
@@ -24,12 +31,25 @@ test("le labo mobile rejoue une séquence de mémoire et conserve les résultats
   }
   for (const label of sequence)
     await page.getByRole("button", { name: label, exact: true }).tap();
-  await expect(page.getByRole("status")).toContainText("Réussi");
+  await expect(page.getByRole("heading", { name: "Victoire" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Mémoire circulaire" }),
+  ).toBeVisible();
+  const box = page.getByRole("button", { name: "Ouvrir la boîte mystère" });
+  await expect(box).toBeVisible();
+  await expect(page.getByText("Objet récupéré")).toHaveCount(0);
+  await box.tap();
+  await expect(page.getByRole("status")).toContainText(
+    /Perturbateur|Bouclier|50\/50/,
+  );
+  await expect(box).toHaveCount(0);
+  await page.getByRole("button", { name: "Retour au labo" }).click();
   await page.reload();
   await expect(
     page.getByText("1 essais · 1 réussis · 0 échoués"),
   ).toBeVisible();
   await page.getByRole("button", { name: "Rejouer", exact: true }).click();
+  await page.clock.runFor(3000);
   for (const label of sequence) {
     await expect(lit).toHaveAttribute("aria-label", label);
     await page.clock.runFor(850);
@@ -47,6 +67,7 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
 
   await select.selectOption("cups");
   await start.click();
+  await page.clock.runFor(3000);
   const ball = page.locator("button:has([class*=ball])");
   await expect(ball).toBeVisible();
   const index = await ball.evaluate((node) =>
@@ -54,12 +75,14 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
   );
   await page.clock.runFor(4350);
   await page.locator('[aria-label^="Gobelet"]').nth(index).tap();
-  await expect(page.getByRole("status")).toContainText("Réussi");
+  await expect(page.getByRole("heading", { name: "Victoire" })).toBeVisible();
+  await page.getByRole("button", { name: "Retour au labo" }).click();
 
   await select.selectOption("tap");
   await page.getByText("Réglages", { exact: true }).click();
   await page.getByRole("slider", { name: "Points à atteindre" }).fill("3");
   await start.click();
+  await page.clock.runFor(3000);
   const target = page.getByRole("button", { name: "Bonne cible" });
   for (let hit = 0; hit < 3; hit++) {
     await expect(target).toBeVisible();
@@ -71,12 +94,14 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
       await page.clock.runFor(650);
     }
   }
-  await expect(page.getByRole("status")).toContainText("Réussi");
+  await expect(page.getByRole("heading", { name: "Victoire" })).toBeVisible();
+  await page.getByRole("button", { name: "Retour au labo" }).click();
 
   await select.selectOption("puzzle");
   await page.getByText("Réglages", { exact: true }).click();
   await page.getByRole("slider", { name: "Déplacements de mélange" }).fill("2");
   await start.click();
+  await page.clock.runFor(3000);
   const puzzleTile = page
     .getByRole("button", { name: /^Tuile/ })
     .and(page.locator(":enabled"))
@@ -84,15 +109,23 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
   await puzzleTile.tap();
   await expect(page.getByText(/1 déplacements/)).toBeVisible();
   await page.clock.runFor(15_000);
-  await expect(page.getByRole("status")).toContainText("Échoué");
+  await expect(page.getByRole("heading", { name: "Échec" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Ouvrir la boîte mystère" }),
+  ).toHaveCount(0);
 
+  await page.getByRole("button", { name: "Retour au labo" }).click();
   await select.selectOption("shooter");
   await start.click();
+  await page.clock.runFor(3000);
   await expect(page.locator("canvas")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Tirer à gauche" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Tirer à droite" }).tap();
   await page.clock.runFor(15_100);
-  await expect(page.getByRole("status")).toContainText("Échoué");
+  await expect(page.getByRole("heading", { name: "Échec" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Ouvrir la boîte mystère" }),
+  ).toHaveCount(0);
 });
