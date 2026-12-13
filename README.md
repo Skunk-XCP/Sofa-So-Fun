@@ -26,13 +26,25 @@ Le serveur crée la table des résultats au démarrage et enregistre chaque manc
 ## Vérifier et démarrer la compilation
 
 ```powershell
+npm run lint
+npm run format:check
 npm test
+npm run build
 npx playwright install chromium
 npm run test:e2e
-npm run build
 npm start
 ```
 
-Après compilation, `npm start` sert les trois vues et Socket.IO sur le port 3001. La version de développement utilise le port 5173 pour les navigateurs et le port 3001 pour Node.js.
+Après compilation, `npm start` sert le HTML pré-rendu et Socket.IO sur le port 3001. La version de développement utilise le port 5173 pour les navigateurs et le port 3001 pour Node.js.
 
-React, Vite et TypeScript assurent les interfaces, avec CSS Modules, i18next (français et anglais) et Canvas 2D pour le chronomètre. Node.js, Socket.IO et Zod gèrent les salons, le classement et la validation des échanges. Vitest et Playwright couvrent la logique et le parcours multijoueur.
+React, Vite et TypeScript assurent les interfaces, avec CSS Modules, i18next (français et anglais) et Canvas 2D pour le chronomètre. Node.js 24, Fastify, Socket.IO et Zod gèrent les salons, le classement et la validation des échanges. Vitest et Playwright couvrent la logique et le parcours multijoueur.
+
+Définir `VITE_PUBLIC_ORIGIN` dans le terminal avant le build public pour générer les canoniques, les liens linguistiques et le sitemap. Les routes opérationnelles sont `/tv`, `/hote`, `/jouer` et `/admin`. Voir [l’architecture](./Architecture%20-%20Phase%200.md).
+
+La [recette Google Cast](./prototypes/cast/README.md) décrit le test du Player Pop depuis Chrome sur le Galaxy S23 Ultra.
+
+## Laboratoire multijoueur de phase 1
+
+Lancer `npm run dev` ou compiler puis lancer `npm run start:lab`. Ouvrir `/hote` pour créer un salon. Inviter les joueurs dans `/jouer` et associer `/tv` depuis la vue hôte. Le serveur de lancement ordinaire `npm start` garde le laboratoire désactivé.
+
+Voir la [recette matérielle de phase 1](./docs/Recette%20materielle%20-%20Phase%201.md) pour les vérifications propres au téléphone, au réseau et à Google Cast.

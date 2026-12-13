@@ -1,0 +1,25 @@
+{
+  "name": "@sofa/server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts --room-lab",
+    "start": "tsx src/server.ts",
+    "db:generate": "drizzle-kit generate",
+    "start:lab": "tsx src/server.ts --room-lab"
+  },
+  "dependencies": {
+    "@fastify/static": "^11",
+    "@sofa/shared": "0.1.0",
+    "drizzle-orm": "^0.45",
+    "fastify": "^5",
+    "pg": "^8.23.1",
+    "socket.io": "^4.8.4",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31"
+  }
+}

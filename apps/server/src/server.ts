@@ -1,0 +1,75 @@
+import Fastify from "fastify";
+import fastifyStatic from "@fastify/static";
+import { access } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { Server } from "socket.io";
+import type { ClientEvents, ServerEvents } from "@sofa/shared/protocol";
+import { operationalPaths, publicPaths } from "@sofa/shared/public-routes";
+import { attachMultiplayer } from "./multiplayer/rooms";
+import { resetScores, scoreTap } from "./games/tap";
+import { roundMs } from "@sofa/shared/tap-round";
+import { connectResults } from "./db/results";
+import { attachRoomEngine } from "./engine/socket";
+
+const app = Fastify({
+  logger: { redact: ["req.headers.authorization", "req.headers.cookie"] },
+});
+const io = new Server<ClientEvents, ServerEvents>(app.server);
+const lab =
+  process.argv.includes("--room-lab") && process.env.NODE_ENV !== "production";
+const stopEngine = attachRoomEngine(io.of("/rooms"), lab);
+const results = await connectResults(process.env.DATABASE_URL, app.log);
+const stopRooms = lab
+  ? attachMultiplayer(io, { roundMs, resetScores, scoreTap }, (room) => {
+      void results
+        ?.save(room)
+        .catch((err) => app.log.error({ err }, "Sauvegarde de la manche"));
+    })
+  : undefined;
+app.addHook("preClose", async () => {
+  stopEngine();
+  stopRooms?.();
+  io.disconnectSockets(true);
+  io.engine.close();
+});
+app.addHook("onClose", async () => results?.close());
+app.get("/api/status", async () => ({
+  database: results ? await results.health() : null,
+}));
+
+const client = fileURLToPath(
+  new URL("../../web/build/client/", import.meta.url),
+);
+if (
+  await access(client).then(
+    () => true,
+    () => false,
+  )
+) {
+  await app.register(fastifyStatic, { root: client, serve: false });
+  await app.register(fastifyStatic, {
+    root: fileURLToPath(
+      new URL("../../web/build/client/assets/", import.meta.url),
+    ),
+    prefix: "/assets/",
+    decorateReply: false,
+    index: false,
+  });
+  app.get("/sitemap.xml", (_request, reply) => reply.sendFile("sitemap.xml"));
+  for (const path of publicPaths) {
+    app.get(path, (_request, reply) =>
+      reply.sendFile(
+        path === "/" ? "index.html" : path.slice(1) + "/index.html",
+      ),
+    );
+    if (path !== "/")
+      app.get(path + "/", (_request, reply) => reply.redirect(path, 308));
+  }
+  for (const path of operationalPaths) {
+    app.get(path, (_request, reply) =>
+      reply.header("X-Robots-Tag", "noindex").sendFile("__spa-fallback.html"),
+    );
+  }
+}
+
+await app.listen({ port: 3001, host: "0.0.0.0" });

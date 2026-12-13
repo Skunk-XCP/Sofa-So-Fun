@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sofa So Fun · Test Google Cast</title>
+    <link rel="stylesheet" href="/cast.css" />
+    <script defer src="/sender.js"></script>
+    <script
+      defer
+      src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"
+    ></script>
+  </head>
+  <body>
+    <main>
+      <h1>Test Google Cast</h1>
+      <p>
+        Associez le Player Pop, puis envoyez successivement les écrans A et B.
+      </p>
+      <google-cast-launcher
+        aria-label="Associer un écran"
+      ></google-cast-launcher>
+      <p id="status" role="status">Recherche du service Google Cast…</p>
+      <div>
+        <button type="button" data-screen="a" disabled>Afficher A</button>
+        <button type="button" data-screen="b" disabled>Afficher B</button>
+      </div>
+    </main>
+  </body>
+</html>

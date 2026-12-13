@@ -1,0 +1,120 @@
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap");
+
+:global(*) {
+  box-sizing: border-box;
+}
+:global(body) {
+  margin: 0;
+  background: #161321;
+  color: #f7f3ff;
+  font:
+    1rem "Space Grotesk",
+    system-ui,
+    sans-serif;
+}
+:global(a) {
+  color: inherit;
+}
+:global(button),
+.primary {
+  border: 0;
+  background: #d9fb71;
+  color: #161321;
+  font: inherit;
+  font-weight: 700;
+  border-radius: 0.75rem;
+  padding: 0.8rem 1.15rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+:global(button:disabled) {
+  opacity: 0.48;
+  cursor: default;
+}
+:global(input),
+:global(select) {
+  background: #211d32;
+  color: inherit;
+  border: 1px solid #6e6488;
+  border-radius: 0.6rem;
+  padding: 0.7rem;
+  font: inherit;
+}
+.shell {
+  width: min(94%, 68rem);
+  margin: auto;
+}
+.shell header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1.25rem 0;
+}
+.brand {
+  font-size: 1.45rem;
+  font-weight: 700;
+  text-decoration: none;
+  margin-right: auto;
+}
+.shell nav,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+.shell section {
+  background: #211d32;
+  margin: 2rem 0;
+  padding: clamp(1.25rem, 5vw, 4rem);
+  border: 1px solid #433a5d;
+  border-radius: 1.5rem;
+}
+.shell h1 {
+  font-size: clamp(2.6rem, 8vw, 6rem);
+  line-height: 0.96;
+  max-width: 12ch;
+  margin: 0 0 2rem;
+}
+.shell h2 {
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  margin-top: 0;
+}
+.shell form,
+.shell label {
+  display: grid;
+  gap: 0.55rem;
+}
+.shell form {
+  max-width: 25rem;
+  gap: 1rem;
+}
+.code {
+  color: #d9fb71;
+  font-size: 1.65rem;
+  letter-spacing: 0.13em;
+}
+.shell ol {
+  padding-left: 1.3rem;
+  max-width: 36rem;
+}
+.shell li {
+  padding: 0.65rem 0.5rem;
+  border-bottom: 1px solid #433a5d;
+}
+.shell li strong {
+  float: right;
+}
+.shell canvas {
+  display: block;
+  width: min(100%, 600px);
+  border-radius: 0.4rem;
+}
+.tap {
+  display: block;
+  width: min(100%, 36rem);
+  min-height: 7rem;
+  font-size: 1.35rem;
+  touch-action: manipulation;
+}

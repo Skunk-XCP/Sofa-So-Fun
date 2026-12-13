@@ -2,7 +2,7 @@
 
 **12 décembre 2026 · Phase 0**
 
-Le dépôt contient un prototype React, Vite et TypeScript, un serveur Node.js/Express et Socket.IO, un PostgreSQL facultatif dans Compose et des tests Vitest et Playwright. La cible documentée envisage Fastify. Le premier scénario Playwright fait démarrer automatiquement le frontend et le backend et joue une manche en mémoire. Les contrôles de cette phase couvrent le prototype et préparent le socle technique décrit dans l’architecture et le cahier technique.
+Le dépôt contient un monorepo npm Workspaces, un frontend React Router pré-rendu, Fastify avec Socket.IO et PostgreSQL en option. Playwright démarre Fastify et teste le build de production, le parcours multijoueur et les réponses HTTP publiques.
 
 ## Inventaire et validation
 
@@ -13,7 +13,7 @@ Le dépôt contient un prototype React, Vite et TypeScript, un serveur Node.js/E
 | Gitleaks CLI | 8.30.1 · installé et testé avec succès | Binaire Windows x64 officiel SHA-256 vérifié, répertoire utilisateur et PATH. Binaire Linux x64 épinglé et vérifié dans la CI. | Fichiers suivis au dernier commit et deux commits disponibles analysés : 0 fuite détectée. Fixture fictive : jeton GitHub, jeton Stripe et URI de base détectés. |
 | Dependabot | Service GitHub · configuré localement, état distant à confirmer | npm, GitHub Actions et Compose à la racine. Planification hebdomadaire, limites 3/2/1 pour les mises à jour ordinaires. | YAML chargé localement. Aucun workflow distant visible avant ce changement. Les points d’accès GitHub aux réglages de sécurité ont répondu 401. Activation à vérifier par un administrateur. |
 | GitHub Actions | checkout 7.0.1 et setup-node 7.2.0, SHAs complets · configuré localement | Deux jobs Ubuntu 24.04, droits contents: read. Gitleaks, compilation et tests existants. | Workflow validé par actionlint 1.7.12. Exécution sur GitHub en attente de publication manuelle de la configuration. |
-| TypeScript et Vite | 7.0.2 / 8.4.2 · déjà présents et testés | Scripts du projet et lockfile. | npm ci en copie temporaire, puis npm run build. TypeScript et compilation réussis. npm 12 a signalé un script post-install d’esbuild bloqué, sans empêcher les contrôles. |
+| TypeScript et Vite | 6.0.3 / 8.4.2 · déjà présents et testés | Scripts du projet et lockfile. | npm ci en copie temporaire, puis npm run build. TypeScript et compilation réussis. npm 12 a signalé un script post-install d’esbuild bloqué, sans empêcher les contrôles. |
 | Vitest | 5.1.2 · déjà présent et testé | npm test. | 2 tests réussis. |
 | Playwright | 1.66.0 · déjà présent et testé | npm run test:e2e. Chromium existant réutilisé localement. Le workflow installe le seul navigateur utilisé, avec ses dépendances Linux. | 1 test multijoueur réussi après ajustement du délai global de 30 à 60 s. Le premier essai avait atteint la limite pendant l’attente de la fin de manche. Le test et ses assertions ont été conservés. |
 
@@ -69,7 +69,7 @@ Le dépôt GitHub est public et appartient à un compte personnel au moment de l
 
 Avec npm Workspaces, conserver la surveillance à la racine tant que le lockfile reste commun. Ajouter d’autres chemins uniquement si des manifestes deviennent autonomes. Compose surveille l’image de développement. Les mises à jour majeures de Vite, React, Socket.IO, des actions ou de PostgreSQL exigent l’approbation explicite du mainteneur avant fusion. Évaluer la compatibilité des navigateurs TV et les migrations de données. Le workflow ne fusionne aucune PR.
 
-CI proposée à chaque PR, à chaque push sur main et sur déclenchement manuel. npm run build enchaîne le contrôle TypeScript et Vite. Vitest et Playwright utilisent les scripts existants, sans accès à des secrets ni base distante. Le scénario actuel démarre Vite et Node et n’exige pas PostgreSQL. Introduire une base éphémère dans un futur job d’intégration quand les parcours persistent effectivement des données. Pour vérifier le workflow après publication, suivre **Actions → Qualité et sécurité** et vérifier les deux jobs. [Actions checkout](https://github.com/actions/checkout/releases/tag/v7.0.1) · [Actions setup-node](https://github.com/actions/setup-node/releases/tag/v7.2.0)
+La CI couvre chaque PR, chaque push sur main et les déclenchements manuels. Elle compile et type le frontend, vérifie ESLint et Prettier, exécute Vitest et Playwright, vérifie la configuration Compose et audite les dépendances de production et de développement. Elle construit les métadonnées SEO avec une origine fictive. Les tests fonctionnels de CI jouent une manche en mémoire. La recette locale avec PostgreSQL 17 a vérifié la conservation d’un résultat préexistant et l’enregistrement de la nouvelle manche. Pour vérifier le workflow après publication, suivre **Actions → Qualité et sécurité**.
 
 ## Outils différés
 

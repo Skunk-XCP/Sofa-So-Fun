@@ -1,0 +1,838 @@
+import {
+  createElement,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
+import { io, type Socket } from "socket.io-client";
+import QRCode from "qrcode";
+import type {
+  Privacy,
+  RoomCommand,
+  RoomReply,
+  Snapshot,
+} from "@sofa/shared/rooms";
+import {
+  connectCast,
+  loadSender,
+  pairFromLauncher,
+  receiveCast,
+} from "./room-cast";
+import styles from "./app.module.css";
+import lab from "./room-lab.module.css";
+
+const messages: Record<string, string> = {
+  acces_invalide: "Code de salon ou PIN invalide.",
+  admission_indisponible: "Admission indisponible pour le moment.",
+  pseudo_pris: "Ce pseudo est déjà utilisé dans le salon.",
+  attendre: "Trop de tentatives. Réessayez plus tard.",
+  session_invalide: "Cette session a expiré.",
+  conditions_lancement:
+    "Le salon a changé ou les conditions de lancement ne sont pas réunies.",
+  action_interdite: "Cette action est indisponible.",
+  association_invalide: "Ce lien TV est expiré ou a déjà été utilisé.",
+};
+
+function Invite({ link }: { link: string }) {
+  const [qr, setQR] = useState("");
+  useEffect(() => {
+    let current = true;
+    void QRCode.toDataURL(link, { width: 400 }).then((data) => {
+      if (current) setQR(data);
+    });
+    return () => {
+      current = false;
+    };
+  }, [link]);
+  return qr ? (
+    <img
+      className={lab.tvQr}
+      src={qr}
+      width={400}
+      height={400}
+      alt="QR code d’invitation"
+    />
+  ) : null;
+}
+function formPrivacy(data: FormData): Privacy {
+  const mode = data.get("privacy");
+  return mode === "pin" || mode === "both"
+    ? { mode, pin: String(data.get("pin") ?? "") }
+    : { mode: "approval" };
+}
+function PrivacyFields({
+  initial = "approval",
+}: {
+  initial?: Privacy["mode"];
+}) {
+  const [mode, setMode] = useState(initial);
+  return (
+    <>
+      <label>
+        Confidentialité
+        <select
+          name="privacy"
+          value={mode}
+          onChange={(e) => setMode(e.target.value as Privacy["mode"])}
+        >
+          <option value="approval">Approbation</option>
+          <option value="pin">PIN</option>
+          <option value="both">PIN et approbation</option>
+        </select>
+      </label>
+      {mode !== "approval" && (
+        <label>
+          PIN du salon
+          <input name="pin" inputMode="numeric" pattern="[0-9]{4}" required />
+        </label>
+      )}
+    </>
+  );
+}
+
+export default function RoomLab({ path }: { path: string }) {
+  const tv = path === "/tv";
+  const hostPage = path === "/hote";
+  const castReceiver =
+    tv && new URLSearchParams(location.search).get("cast") === "1";
+  const key = tv ? "sofa.tv-session" : "sofa.player-session";
+  const inviteQuery = new URLSearchParams(location.search).get("invite");
+  const castId = import.meta.env.VITE_CAST_RECEIVER_ID as string | undefined;
+  const [state, setState] = useState<Snapshot>();
+  const [ready, setReady] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [tvLink, setTVLink] = useState("");
+  const [clock, setClock] = useState(Date.now);
+  const offset = useRef(0);
+  const connection = useRef<Socket | null>(null);
+  const sequence = useRef(0);
+  const credential = useRef<string | null>(null);
+  const replaced = useRef(false);
+  function clearCredential() {
+    if (credential.current && localStorage.getItem(key) === credential.current)
+      localStorage.removeItem(key);
+    credential.current = null;
+  }
+  const castContext = useRef<Awaited<ReturnType<typeof loadSender>>>(undefined);
+  const [castReady, setCastReady] = useState(false);
+
+  function call(command: RoomCommand): Promise<RoomReply> {
+    const socket = connection.current;
+    if (!socket?.connected)
+      return Promise.resolve({ ok: false, error: "connexion" });
+    return new Promise((resolve) => {
+      socket
+        .timeout(4000)
+        .emit(
+          "room:command",
+          { id: ++sequence.current, command },
+          (error: Error | null, reply?: RoomReply) => {
+            resolve(
+              !error && reply ? reply : { ok: false, error: "connexion" },
+            );
+          },
+        );
+    });
+  }
+  async function send(command: RoomCommand) {
+    const reply = await call(command);
+    if (reply.ok) {
+      if (reply.token) {
+        credential.current = reply.token;
+        replaced.current = false;
+        localStorage.setItem(key, reply.token);
+      }
+      setNotice("");
+    } else {
+      setNotice(
+        (messages[reply.error] ??
+          (reply.error === "connexion"
+            ? "Connexion interrompue."
+            : "Demande refusée.")) +
+          (reply.retryAt
+            ? ` Réessayer à ${new Date(reply.retryAt).toLocaleTimeString()}.`
+            : ""),
+      );
+    }
+    return reply;
+  }
+  useEffect(() => {
+    const socket = io("/rooms", {
+      auth: { attempt: localStorage.getItem("sofa.invite-attempt") },
+    });
+    connection.current = socket;
+    let pendingPair = tv
+      ? new URLSearchParams(location.hash.slice(1)).get("pair")
+      : null;
+    const clockTimer = setInterval(() => setClock(Date.now()), 250);
+    const visibility = () => {
+      if (!tv && credential.current)
+        void call({ type: "visible", visible: !document.hidden });
+    };
+    socket.on("room:hello", async (attempt: string) => {
+      localStorage.setItem("sofa.invite-attempt", attempt);
+      socket.auth = { attempt };
+      if (pendingPair) {
+        const value = pendingPair;
+        pendingPair = null;
+        history.replaceState(null, "", location.pathname + location.search);
+        clearCredential();
+        await send({ type: "pair", token: value });
+      } else {
+        const saved = replaced.current ? null : localStorage.getItem(key);
+        if (saved) {
+          credential.current = saved;
+          const reply = await call({ type: "restore", token: saved });
+          if (!reply.ok && reply.error === "session_invalide") {
+            clearCredential();
+            setState(undefined);
+          }
+        }
+      }
+      setReady(true);
+      visibility();
+    });
+    socket.on("room:snapshot", (snapshot: Snapshot) => {
+      if (snapshot.kind === "tv" || snapshot.kind === "player")
+        offset.current = snapshot.room.serverNow - Date.now();
+      if (snapshot.kind === "ended") {
+        if (snapshot.reason === "replaced") {
+          replaced.current = true;
+          credential.current = null;
+        } else clearCredential();
+      }
+      setState(snapshot);
+    });
+    socket.on("disconnect", () => {
+      setReady(false);
+      setNotice("Connexion interrompue. Reconnexion en cours…");
+    });
+    socket.on("connect", () => setNotice(""));
+    socket.on("connect_error", () =>
+      setNotice("Le laboratoire multijoueur est indisponible."),
+    );
+    document.addEventListener("visibilitychange", visibility);
+    const cleanup = castReceiver
+      ? receiveCast(
+          (token) => {
+            if (socket.connected) void send({ type: "pair", token });
+            else pendingPair = token;
+          },
+          () => setNotice("Récepteur Google Cast indisponible."),
+        )
+      : undefined;
+    return () => {
+      cleanup?.();
+      clearInterval(clockTimer);
+      socket.disconnect();
+      connection.current = null;
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, [tv, key, castReceiver]);
+  useEffect(() => {
+    if (!castId || tv) return;
+    let mounted = true;
+    void loadSender(castId).then(
+      (context) => {
+        if (mounted) {
+          castContext.current = context;
+          setCastReady(true);
+        }
+      },
+      () => {},
+    );
+    return () => {
+      mounted = false;
+    };
+  }, [castId, tv]);
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const name = String(data.get("name") ?? "");
+    const pin = String(data.get("pin") ?? "");
+    if (hostPage)
+      void send({ type: "create", name, privacy: formPrivacy(data) });
+    else
+      void send({
+        type: "join",
+        name,
+        pin,
+        ...(inviteQuery
+          ? { invite: inviteQuery }
+          : { code: String(data.get("code") ?? "") }),
+      });
+  }
+  async function pairing() {
+    const reply = await send({ type: "pairing" });
+    if (!reply.ok || !reply.pairing)
+      throw new Error("Association indisponible.");
+    return reply.pairing;
+  }
+
+  const room =
+    state?.kind === "player" || state?.kind === "tv" ? state.room : undefined;
+  const me = state?.kind === "player" ? state.self : undefined;
+  const androidCast = /Android/i.test(navigator.userAgent);
+  const isHost = Boolean(me?.host);
+  useEffect(() => {
+    if (!androidCast || !castReady || !isHost || !castContext.current) return;
+    return pairFromLauncher(castContext.current, pairing, (error) =>
+      setNotice(
+        error instanceof Error ? error.message : "Association Cast impossible.",
+      ),
+    );
+  }, [androidCast, castReady, isHost]);
+  const match = room?.match;
+  const active = match?.phase === "running" || match?.phase === "paused";
+  useEffect(() => {
+    if ((!tv && !active) || !room || !navigator.wakeLock) return;
+    let activeEffect = true;
+    let lock: WakeLockSentinel | undefined;
+    let requesting = false;
+    async function stayAwake() {
+      if (
+        !activeEffect ||
+        document.hidden ||
+        (lock && !lock.released) ||
+        requesting
+      )
+        return;
+      requesting = true;
+      try {
+        const requested = await navigator.wakeLock.request("screen");
+        if (activeEffect) lock = requested;
+        else await requested.release();
+      } catch {
+        // Availability depends on the system and the browser context.
+      } finally {
+        requesting = false;
+      }
+    }
+    void stayAwake();
+    document.addEventListener("visibilitychange", stayAwake);
+    return () => {
+      activeEffect = false;
+      document.removeEventListener("visibilitychange", stayAwake);
+      if (lock) void lock.release().catch(() => {});
+    };
+  }, [tv, active, Boolean(room)]);
+  const invite = room
+    ? new URL("/jouer?invite=" + room.invite, location.origin).href
+    : "";
+  const seconds = (deadline: number) =>
+    Math.max(0, Math.ceil((deadline - (clock + offset.current)) / 1000));
+
+  const matchPanel = match && (
+    <div className={tv ? lab.tvScore : undefined}>
+      <h2>
+        {
+          {
+            running: "Partie en cours",
+            paused: "Partie en pause",
+            finished: "Partie terminée",
+            interrupted: "Partie interrompue",
+          }[match.phase]
+        }
+      </h2>
+      <p>
+        Signaux reçus :{" "}
+        {typeof match.view.score === "number" ? match.view.score : 0}
+      </p>
+      {active && (
+        <p>
+          Temps restant :{" "}
+          {match.endsAt !== null
+            ? seconds(match.endsAt)
+            : Math.ceil(match.remaining / 1000)}{" "}
+          s
+        </p>
+      )}
+      {match.phase === "paused" && (
+        <p>
+          {match.ready} joueurs prêts sur {match.required}
+          {match.resumeAt !== null
+            ? ` · Reprise dans ${seconds(match.resumeAt)} s`
+            : ""}
+        </p>
+      )}
+      {me && match.phase === "paused" && (
+        <button
+          type="button"
+          onClick={() =>
+            void send({
+              type: "ready",
+              match: match.id,
+              epoch: match.epoch,
+              ready: !me.ready,
+            })
+          }
+        >
+          {me.ready ? "Annuler ma confirmation" : "Reprendre"}
+        </button>
+      )}
+      {me && match.phase === "running" && (
+        <button
+          type="button"
+          disabled={me.view?.contributed === true || !ready}
+          onClick={() =>
+            void send({
+              type: "action",
+              match: match.id,
+              epoch: match.epoch,
+              action: "signal",
+            })
+          }
+        >
+          Envoyer un signal
+        </button>
+      )}
+    </div>
+  );
+
+  const endedMessage =
+    state?.kind === "ended"
+      ? {
+          closed: "Salon fermé.",
+          refused: "Admission refusée.",
+          removed: "Session terminée.",
+          replaced: "Cette session a été ouverte dans un autre onglet.",
+        }[state.reason]
+      : null;
+
+  if (tv) {
+    return (
+      <main className={lab.tvScreen}>
+        <header className={lab.tvHeader}>
+          <div>
+            <h1>Écran TV</h1>
+            {room && <p>{room.tv ? "Écran associé" : "Écran en attente"}</p>}
+          </div>
+        </header>
+        {(notice || endedMessage) && (
+          <p className={lab.tvNotice} role="status">
+            {notice || endedMessage}
+          </p>
+        )}
+        {room ? (
+          <div className={lab.tvGrid}>
+            <div className={lab.tvMain}>
+              {matchPanel ?? <h2>En attente du lancement</h2>}
+              {room.idleAt !== null && (
+                <p>Salon inactif. Fermeture dans {seconds(room.idleAt)} s.</p>
+              )}
+              <div className={lab.tvInvite}>
+                <Invite link={invite} />
+                <p className={lab.tvCode}>
+                  Code du salon <strong>{room.code}</strong>
+                </p>
+              </div>
+            </div>
+            <aside className={lab.tvSide}>
+              <h2>Participants ({room.players.length})</h2>
+              <ul
+                className={lab.tvPlayers}
+                style={
+                  {
+                    "--tv-player-count": Math.max(room.players.length, 1),
+                  } as CSSProperties
+                }
+              >
+                {room.players.map((player) => (
+                  <li key={player.id}>
+                    <span className={lab.tvName}>{player.name}</span>
+                    {player.host && <span className={lab.tvRole}>Hôte</span>}
+                    {!player.available && (
+                      <span className={lab.tvRole}>Absent</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          </div>
+        ) : (
+          !endedMessage && <p>En attente d’association par l’hôte.</p>
+        )}
+      </main>
+    );
+  }
+
+  return (
+    <main className={styles.shell}>
+      {!castReceiver && (
+        <header>
+          <a className={styles.brand} href="/">
+            Sofa So Fun
+          </a>
+          <nav>
+            <a href="/hote">Hôte</a>
+            <a href="/jouer">Joueur</a>
+            <a href="/tv">Écran TV</a>
+          </nav>
+        </header>
+      )}
+      <section className={lab.roomPanel}>
+        <h1>
+          {tv
+            ? "Écran TV"
+            : hostPage
+              ? "Salon de l’hôte"
+              : "Rejoindre un salon"}
+        </h1>
+        {notice && <p role="status">{notice}</p>}
+        {state?.kind === "ended" && (
+          <p role="status">
+            {
+              {
+                closed: "Salon fermé.",
+                refused: "Admission refusée.",
+                removed: "Session terminée.",
+                replaced: "Cette session a été ouverte dans un autre onglet.",
+              }[state.reason]
+            }
+          </p>
+        )}
+        {state?.kind === "pending" && (
+          <p role="status">En attente d’approbation</p>
+        )}
+        {!room &&
+          state?.kind !== "pending" &&
+          (tv ? (
+            <p>En attente d’association par l’hôte.</p>
+          ) : (
+            <form onSubmit={submit}>
+              <label>
+                Pseudo
+                <input name="name" required maxLength={24} />
+              </label>
+              {hostPage ? (
+                <PrivacyFields />
+              ) : (
+                <>
+                  {!inviteQuery && (
+                    <label>
+                      Code du salon
+                      <input
+                        name="code"
+                        inputMode="numeric"
+                        pattern="[0-9]{6}"
+                        required
+                      />
+                    </label>
+                  )}
+                  <label>
+                    PIN si demandé
+                    <input name="pin" inputMode="numeric" pattern="[0-9]{4}" />
+                  </label>
+                </>
+              )}
+              <button disabled={!ready}>
+                {hostPage ? "Créer un salon" : "Rejoindre"}
+              </button>
+            </form>
+          ))}
+        {room && (
+          <>
+            {me && match?.phase === "running" && (
+              <button
+                type="button"
+                className={lab.pause}
+                aria-label="Mettre en pause"
+                disabled={!ready}
+                onClick={() => void send({ type: "pause", match: match.id })}
+              >
+                Ⅱ
+              </button>
+            )}
+            <p>
+              Code du salon <strong className={styles.code}>{room.code}</strong>
+            </p>
+            <div className={lab.tvPanel}>
+              <h2>Écran TV</h2>
+              <p>{room.tv ? "Écran associé" : "Écran en attente"}</p>
+              {me?.host && (
+                <div className={lab.tvControls}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void pairing().then(
+                        (token) =>
+                          setTVLink(
+                            new URL("/tv#pair=" + token, location.origin).href,
+                          ),
+                        () => {},
+                      )
+                    }
+                  >
+                    Associer l’écran TV
+                  </button>
+                  {tvLink && !room.tv && (
+                    <div className={lab.tvLink}>
+                      <label>
+                        Lien TV
+                        <input
+                          readOnly
+                          value={tvLink}
+                          onFocus={(event) => event.currentTarget.select()}
+                        />
+                      </label>
+                      <p>
+                        Copie le lien et ouvre-le sur le PC dans les deux
+                        minutes.
+                      </p>
+                      <a href={tvLink} target="_blank" rel="noreferrer">
+                        Ouvrir l’écran associé
+                      </a>
+                    </div>
+                  )}
+                  {castReady && androidCast && (
+                    <div className={lab.castLauncher}>
+                      {createElement("google-cast-launcher", {
+                        className: lab.castIcon,
+                        "aria-label": "Diffuser sur Google Cast",
+                      })}
+                      <span>Diffuser sur Google Cast</span>
+                    </div>
+                  )}
+                  {castReady && !androidCast && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (castContext.current)
+                          void connectCast(castContext.current, pairing).catch(
+                            (error: unknown) =>
+                              setNotice(
+                                error instanceof Error
+                                  ? error.message
+                                  : "Association Cast impossible.",
+                              ),
+                          );
+                      }}
+                    >
+                      Diffuser sur Google Cast
+                    </button>
+                  )}
+                  {room.tv && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTVLink("");
+                        void send({ type: "unpair" });
+                      }}
+                    >
+                      Dissocier la TV
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            <h2>Participants</h2>
+            <ul>
+              {room.players.map((p) => (
+                <li key={p.id}>
+                  {p.name}
+                  {p.host ? " · Hôte" : ""}
+                  {!p.available ? " · Absent" : ""}
+                  {me?.host && p.id !== me.id && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={!p.available || !ready}
+                        onClick={() =>
+                          void send({ type: "offer", player: p.id })
+                        }
+                      >
+                        Proposer le rôle à {p.name}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (
+                            confirm(
+                              "Ce retrait peut interrompre la partie. Continuer ?",
+                            )
+                          )
+                            void send({
+                              type: "remove",
+                              player: p.id,
+                              confirmed: true,
+                            });
+                        }}
+                      >
+                        Retirer {p.name}
+                      </button>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {room.idleAt !== null && (
+              <p role="status">
+                Salon inactif. Fermeture dans {seconds(room.idleAt)} s.
+              </p>
+            )}
+            {me?.offer && (
+              <button
+                type="button"
+                onClick={() =>
+                  void send({ type: "acceptHost", offer: me.offer! })
+                }
+              >
+                Devenir hôte
+              </button>
+            )}
+            {matchPanel}
+            {me && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void send({ type: "touch" })}
+                >
+                  Maintenir le salon ouvert
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Ton départ peut interrompre la partie. Quitter ?",
+                      )
+                    )
+                      void send({ type: "leave", confirmed: true });
+                  }}
+                >
+                  Quitter le salon
+                </button>
+              </>
+            )}
+            {me?.host && (
+              <>
+                <h2 className={lab.admin}>Administration du salon</h2>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void send({
+                      type: "settings",
+                      privacy: formPrivacy(new FormData(e.currentTarget)),
+                    });
+                  }}
+                >
+                  <PrivacyFields key={room.privacy} initial={room.privacy} />
+                  <button>Appliquer la confidentialité</button>
+                </form>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void send({ type: "lock", locked: !room.locked })
+                  }
+                >
+                  {room.locked ? "Déverrouiller" : "Verrouiller"} les admissions
+                </button>
+                <h3>Demandes d’admission</h3>
+                {me.host.pending.map((p) => (
+                  <p key={p.id}>
+                    {p.name}{" "}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void send({
+                          type: "admit",
+                          player: p.id,
+                          approve: true,
+                        })
+                      }
+                    >
+                      Accepter {p.name}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void send({
+                          type: "admit",
+                          player: p.id,
+                          approve: false,
+                        })
+                      }
+                    >
+                      Refuser {p.name}
+                    </button>
+                  </p>
+                ))}
+                <label>
+                  Lien d’invitation
+                  <input
+                    readOnly
+                    value={invite}
+                    onFocus={(event) => event.currentTarget.select()}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const operation = navigator.share
+                      ? navigator.share({ url: invite })
+                      : navigator.clipboard?.writeText(invite);
+                    void operation?.catch(() => {});
+                  }}
+                >
+                  Partager ou copier le lien
+                </button>
+                <label>
+                  Jeu
+                  <select
+                    value={room.game}
+                    disabled={active}
+                    onChange={(e) =>
+                      void send({ type: "select", game: e.target.value })
+                    }
+                  >
+                    {me.host.games.map((game) => (
+                      <option key={game.id} value={game.id}>
+                        {game.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  disabled={active || !room.tv || !ready}
+                  onClick={() =>
+                    void send({ type: "start", revision: room.revision })
+                  }
+                >
+                  Lancer la partie
+                </button>
+                {match && active && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirm("Interrompre la partie ?"))
+                        void send({
+                          type: "stop",
+                          match: match.id,
+                          confirmed: true,
+                        });
+                    }}
+                  >
+                    Interrompre la partie
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirm("Fermer définitivement ce salon ?"))
+                      void send({ type: "close", confirmed: true });
+                  }}
+                >
+                  Fermer le salon
+                </button>
+              </>
+            )}
+          </>
+        )}
+      </section>
+    </main>
+  );
+}

@@ -7,3 +7,6 @@ dist/
 !.env.template
 test-results/
 playwright-report/
+
+**/build/
+**/.react-router/

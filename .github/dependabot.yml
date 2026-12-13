@@ -1,7 +1,7 @@
 version: 2
 
 updates:
-  # Conserver la racine pour npm Workspaces tant que le lockfile reste partagé.
+  # Le lockfile de la racine couvre apps/* et packages/* via npm Workspaces.
   - package-ecosystem: npm
     directory: /
     schedule:

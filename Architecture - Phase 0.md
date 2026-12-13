@@ -1,8 +1,52 @@
-# Sofa So Fun — Proposition d’architecture, phase 0
+# Sofa So Fun — Architecture technique, phase 0
 
-**11 décembre 2026 · Pour validation**
+**12 décembre 2026**
 
-Sofa So Fun réunit un écran collectif et des contrôleurs web sur smartphone. La proposition retient un monolithe Node.js modulaire, un frontend React/Vite et PostgreSQL pour les données durables. Le premier enjeu technique est de prouver que l’hôte peut piloter son salon depuis son téléphone pendant qu’un écran indépendant fonctionne sur le téléviseur. Les jeux partagent la gestion des salons, des sessions et du temps. Chacun définit ses règles, ses contenus, ses projections et ses ressources.
+## Décisions et état du socle
+
+- Quiz Sabotage est l’unique priorité. Murder Party reste annoncé dans le catalogue FR/EN. Son cahier de gameplay est une référence pour une phase ultérieure.
+- Le monorepo npm Workspaces contient `apps/web` pour React Router Framework Mode, Vite, CSS Modules, i18next et Canvas 2D, `apps/server` pour Fastify, Pino, Socket.IO et PostgreSQL, et `packages/shared` pour Zod et le registre des routes. Un seul lockfile fixe les versions.
+- Node.js 24 LTS, React 19, React Router 8, Vite 8, Fastify 5, Socket.IO 4, Zod 4, Drizzle ORM 0.45 et PostgreSQL 17 sous Compose forment le socle. TypeScript 6.0 est retenu pour respecter la plage du parseur TypeScript ESLint 8 utilisé avec ESLint 10.
+- Le module salons coordonne la connexion, les délais, la diffusion et l’état actif en mémoire. Les règles du score sont isolées dans le module de jeu du prototype. Les routes TV, hôte, joueur et administration sont distinctes et réutilisent les composants de démonstration. La TV peut toujours créer un salon. Les futures projections par audience et la TV en lecture seule seront traitées avec le moteur de production.
+- Drizzle écrit les résultats et pg vérifie la connexion. L’initialisation idempotente conserve la compatibilité avec la table historique. La migration SQL versionnée sert de référence pour une base vierge. Sur une base existante, établir la référence initiale après vérification du schéma avant toute exécution de la migration. Les points de restauration sont différés.
+- Fastify sert le HTML public FR/EN pré-rendu et retourne un véritable 404 sur les chemins inconnus. Les interfaces opérationnelles et les annonces courtes portent noindex. L’origine publique fournie au build rend les canoniques, alternates et sitemap disponibles. Les visuels sociaux et la recette des transitions du salon restent à réaliser avec le contenu publiable.
+- Stripe Checkout reste prévu pour les paiements. Comptes, SDK commerciaux, Redis, microservices, Kubernetes et 3D temps réel sont hors du socle actuel.
+
+## Faisabilité des compléments
+
+| Technologie | Preuve et décision |
+|---|---|
+| Better Auth | Via un Fastify temporaire en loopback, création d’un utilisateur synthétique sur l’adaptateur mémoire puis lecture de session par cookie. Compatibilité HTTP confirmée. Adoption à confirmer à la phase comptes avec PostgreSQL, validation des origines, cookies HTTPS et invalidation de session. [Intégration Fastify](https://www.better-auth.com/docs/integrations/fastify) |
+| GSAP et ScrollTrigger | Test Chromium isolé. Le défilement a piloté une transformation jusqu’à mi-parcours sans modifier l’URL. Tester un export Blender représentatif sur les appareils cibles et le mouvement réduit avant adoption. [ScrollTrigger](https://gsap.com/docs/v3/Plugins/ScrollTrigger/) |
+| Google Cast | Le SDK officiel CAF Web Receiver se charge dans Chromium et expose son API. L’architecture peut accueillir un Web Sender et un Custom Web Receiver dédié à la lecture. Transmettre uniquement une capacité de visionnage opaque et garder le contrôle du salon chez l’hôte. L’essai réel nécessite un appareil compatible, un récepteur HTTPS et un enregistrement de test. [Web Receiver](https://developers.google.com/cast/docs/web_receiver) · [Enregistrement](https://developers.google.com/cast/docs/registration) |
+
+## Clôture de la phase 0
+
+Le socle est validé. Le prototype Cast isolé utilise le récepteur média Google pour valider la découverte du Player Pop et le passage entre deux médias depuis le Galaxy S23 Ultra. Recette matérielle validée le 12 décembre 2026 par le testeur. Le Galaxy S23 Ultra a envoyé successivement les écrans A et B au Player Pop avec la [procédure Cast](./prototypes/cast/README.md). Un récepteur personnalisé et la projection temps réel seront étudiés après ce résultat.
+
+Les quatre entrées modérées de npm audit correspondaient à un avis unique (GHSA-67mh-4wv8-2f99) remonté via esbuild, core-utils, esm-loader et Drizzle Kit. La règle npm cible uniquement esbuild sous core-utils et fixe la version stable 0.25.12, déjà utilisée par Drizzle Kit 0.31.11. Le graphe d’audit ne contient plus ces alertes. Retirer cette règle lorsqu’une version stable et compatible de Drizzle Kit supprimera la chaîne obsolète. [Avis esbuild](https://github.com/advisories/GHSA-67mh-4wv8-2f99)
+
+## Implémentation de phase 1
+
+Le laboratoire est activé explicitement par npm run dev ou npm run start:lab. Le serveur refuse le namespace de phase 1 sans le drapeau local ou avec NODE_ENV=production. Les comptes, paiements et règles de Quiz Sabotage et Murder Party restent hors périmètre.
+
+- Le processus Fastify héberge le namespace Socket.IO des salons. Le moteur traite chaque commande de façon synchrone avant diffusion. Chaque commande transporte un numéro croissant par connexion. Les actions de jeu et confirmations ciblent une partie et une génération. Le serveur applique ses propres échéances, avec une horloge injectable dans les tests. Les résultats restent en mémoire, avec récupération de session pendant la vie du salon dans le même profil navigateur, même après fermeture et réouverture. Seul le dernier contrôleur lié à la session garde ses permissions.
+- Les codes cryptographiques à six chiffres, les invitations opaques et les sessions sont distincts. Trois échecs bloquent la tentative individuelle pendant 30 s. Un plafond par adresse limite la rotation automatisée des identifiants. Le verrouillage vise les nouvelles admissions. Le PIN et la file d’approbation ne figurent pas dans la TV. Les jetons de joueur et de TV sont indépendants. L’association TV est à usage unique et disponible deux minutes. Une nouvelle association révoque l’ancienne capacité.
+- La fenêtre de récupération de l’hôte est de trois minutes après déconnexion. Les transferts volontaires exigent une confirmation par le joueur désigné. La reprise collective suit le compte à rebours provisoire de trois secondes. L’avertissement arrive après dix minutes et la fermeture après quinze minutes d’inactivité applicable. Les battements techniques ne comptent pas comme activité. Les données de salon sont désindexées du moteur et les capacités révoquées à la fermeture.
+- Le registre serveur instancie et épingle la version de la partie. Il sépare les règles, les participants nécessaires et les projections publiques et privées. Le jeu Signal collectif ne contient qu’une action par participant. La page TV et le Custom Web Receiver utilisent la même projection. Le SDK Cast transmet uniquement la capacité d’association, puis le récepteur rejoint Socket.IO en lecture seule.
+- La revue défensive ciblée s’appuie sur Security Audit et sur la lecture des frontières suivantes. Les contrôles de rôle sont effectués sur l’identité liée à la connexion, les cibles d’administration sont résolues dans le salon courant, le transfert et la consommation de capacité s’exécutent dans une mutation synchrone, et les secrets sont retirés des projections. Le banc local vérifie ces invariants avec des identités fictives. La durabilité après redémarrage, la limitation distribuée et le déploiement public restent à qualifier.
+
+La [recette matérielle de phase 1](./docs/Recette%20materielle%20-%20Phase%201.md) couvre les vérifications réelles sur le PC Windows, les deux smartphones et le Player Pop. Les tests Playwright couvrent la projection, les admissions et la reconnexion avec des contextes indépendants. Les tests à horloge contrôlée couvrent les échéances sans attente réelle.
+
+### Résultat de la phase 1
+
+La recette locale a validé le multijoueur entre PC et Galaxy S23 Ultra, la déconnexion Wi-Fi, la reconnexion et le décompte de reprise. Le Player Pop a affiché le code de salon et le score en direct avec le récepteur Cast personnalisé. Son lancement depuis le PC et depuis Chrome sur le Samsung a été vérifié en environnement de recette. La vue TV paysage regroupe QR et code dans le panneau gauche et réserve le panneau droit à la liste des participants. Le domaine de production et le comportement de la diffusion après veille restent distincts de cette validation locale. Voir la [recette matérielle](./docs/Recette%20materielle%20-%20Phase%201.md).
+
+Le premier incrément de Quiz Sabotage doit réutiliser les salons, le registre et les états de pause et de reprise. Il portera sur la boucle question, réponse, correction et score avec un jeu de questions de recette. Les règles de sabotage, les achats et les comptes viendront dans des incréments propres.
+
+## Références de conception
+
+Les exigences et scénarios suivants décrivent la cible de production et le contexte historique. Les décisions ci-dessus s’appliquent en priorité.
 
 ## 1. Inventaire et limites des sources
 
@@ -52,7 +96,7 @@ Socle proposé après validation. Node.js **24 LTS**, branche proposée à parti
 | i18next et react-i18next | Traductions et chargement des espaces de noms par route et par jeu. | Socle multilingue dès la première version. Coût principal des contenus traduits. |
 | Canvas 2D et Pointer Events | Boucle graphique et entrées des mini-jeux. Privilégier le DOM accessible pour le quiz, la mémoire et les menus. | À la première épreuve graphique. API natives. Phaser et autres moteurs n’apportent pas de bénéfice démontré au périmètre. |
 | Node.js, Socket.IO et son client, Zod | Exécution, transport bidirectionnel et validation stricte aux frontières. La validation métier reste côté serveur. | Socle. Coût d’exploitation du serveur. |
-| Fastify et Pino | API, cycle HTTP, hooks et journaux structurés. Proposition de monter Socket.IO sur le même serveur HTTP. Vérifier ensemble arrêt propre, proxy, cookies et corps brut des futurs webhooks. Express reste un repli si l’intégration présente un coût significatif. | Socle. Pino via Fastify. Le coût récurrent dépend de l’export et de la rétention des journaux. [Journalisation Fastify](https://fastify.dev/docs/latest/Reference/Logging/) |
+| Fastify et Pino | API, cycle HTTP, hooks et journaux structurés. Proposition de monter Socket.IO sur le même serveur HTTP. Vérifier ensemble arrêt propre, proxy, cookies et corps brut des futurs webhooks. Fastify est retenu. | Socle. Pino via Fastify. Le coût récurrent dépend de l’export et de la rétention des journaux. [Journalisation Fastify](https://fastify.dev/docs/latest/Reference/Logging/) |
 | PostgreSQL, pg, Drizzle ORM et Drizzle Kit | Requêtes typées et migrations SQL relues, versionnées et exécutées avant déploiement. Garder les invariants dans la base et les transactions métiers. | Dès les premières données durables. Dépendances d’exécution et de migration distinctes. Coût de la base et de ses sauvegardes. [Migrations Drizzle](https://orm.drizzle.team/docs/migrations) |
 | Better Auth ou fournisseur géré | Better Auth est le candidat pour sessions en base et contrôle du déploiement. Vérifier intégration Fastify, réinitialisation, vérification d’adresse, invalidation serveur et second facteur admin. Un fournisseur géré réduit l’exploitation mais introduit coûts par usage, dépendance et contraintes d’export. | À l’arrivée des comptes, avant bêta commerciale. Comparer temps de maintenance, coût d’e-mails et exigences de confidentialité. [Sessions Better Auth](https://better-auth.com/docs/concepts/session-management) |
 | Stripe Checkout et SDK serveur | Page de paiement hébergée et validation asynchrone serveur. Dépendances aux webhooks, au modèle de remboursement et aux moyens de paiement retenus. | Après comptes et droits gratuits. Frais par transaction selon pays et moyens. Tarifs à vérifier lors du choix commercial. [Webhooks Stripe](https://docs.stripe.com/webhooks) · [Tarifs Stripe France](https://stripe.com/fr/pricing) |
@@ -313,7 +357,7 @@ Après validation de l’architecture, prévoir trois essais techniques ciblés�
 
 **Cadrage SEO.** Quiz Sabotage est commercialisé en premier. Murder Party est annoncé dès le lancement et ouvre à la commercialisation sur la même URL. Chaque jeu public dispose d’une route localisée au sein du salon. Le défilement garde le chemin courant. L’activation de l’objet navigue côté client et un accès direct cadre immédiatement l’objet. La flèche de retour mène au meuble TV, quel que soit le point d’entrée.
 
-**Rendu proposé.** Conserver React et Vite et prérendre les routes publiques au build. Qualifier React Router Framework Mode. Le salon constitue le layout commun et les cartes du présentateur ou le dossier fournissent le HTML public. Le registre produit aussi navigation, métadonnées, canonical, hreflang, sitemap et statuts éditoriaux. Le frontal distingue les réponses publiques exactes, le repli des routes opérationnelles connues et les vraies réponses 404. La spécification, les mots-clés par marché et la recette figurent dans le [Cahier des charges SEO et navigation immersive](./Cahier%20des%20charges%20SEO%20et%20navigation%20immersive.md).
+**Rendu proposé.** Conserver React et Vite et prérendre les routes publiques au build. React Router Framework Mode génère le HTML public au build. Le salon constitue le layout commun et les cartes du présentateur ou le dossier fournissent le HTML public. Le registre produit aussi navigation, métadonnées, canonical, hreflang, sitemap et statuts éditoriaux. Le frontal distingue les réponses publiques exactes, le repli des routes opérationnelles connues et les vraies réponses 404. La spécification, les mots-clés par marché et la recette figurent dans le [Cahier des charges SEO et navigation immersive](./Cahier%20des%20charges%20SEO%20et%20navigation%20immersive.md).
 
 
 - **Traductions UI.** FR et EN, espaces de noms plateforme, compte, erreurs, notifications et jeu. Composants utilisent des clés et formats Intl. Le serveur émet des codes et paramètres. Les traductions s’appliquent après autorisation de la projection. Une préférence utilisateur s’applique aux menus, une langue de référence au salon et à la TV.
@@ -358,7 +402,7 @@ Les outils et contrôles de la phase 0, leurs périmètres, les vérifications l
 
 | Priorité | Sujet et statut | Résolution proposée / preuve attendue |
 |---|---|---|
-| Bloquant pour validation finale | La fin du cahier gameplay M à partir du §14.3 reste à vérifier. Le cahier technique T a été intégré intégralement. | Réconcilier la traçabilité des règles spécifiques avec la version complète de M. |
+| Chantier Murder Party | La fin du cahier gameplay M à partir du §14.3 reste à vérifier. | Réconcilier les règles lors de la reprise du jeu. |
 | Prioritaire | Le prototype E fait de la TV l’hôte, utilise le LAN, un code hexadécimal et une session liée au socket. M et T exigent des rôles et un cycle distincts, le code numérique et la reprise. | Référence d’architecture : smartphone hôte, Internet HTTPS, code numérique, TV en lecture seule et identité stable. Sélectionner la réutilisation ponctuelle du prototype après approbation. |
 | Prioritaire | Inactivité et exceptions définies dans T §13. | Tester fin de partie inactive, phase orale, pause avec joueurs présents et fermeture après 15 min de déconnexion complète. |
 | Prioritaire | Reprise collective requise par T §11, compte à rebours de 3 s proposé. | Valider le compte à rebours et les délais de détection. Tester retraits de confirmation, interruptions simultanées et transfert concurrent. |
@@ -371,23 +415,18 @@ Les outils et contrôles de la phase 0, leurs périmètres, les vérifications l
 
 Décisions d’architecture proposées à consigner après validation : monolithe single-instance et un écrivain par salon, projections publiques et privées explicites, identité invitée indépendante, droits distincts du paiement et de l’hôte, public statique et interfaces de jeu Vite, écran TV associé par capacité de lecture seule. La section de traçabilité et les tests justifient chacune de ces décisions.
 
-## 15. Ordre de développement après accord
+## 15. Feuille de route
 
-1. **Dès le prochain jalon.** Après accord, qualifier le premier jalon technique de T §27 sur un jeu neutre : hôte sur smartphone, appairage TV, admission par code et QR, plusieurs téléphones, synchronisation, pause et reprise, reconnexion, transfert et contrôles d’accès. Faire les essais matériels avant de développer un moteur de jeu complet.
-2. **Socle.** Établir le protocole, l’admission, l’appairage, les permissions, le retour de session, les pauses, les échéances et le transfert. Prouver l’isolation des audiences avec un jeu neutre.
-3. **Contenus et première boucle.** Ajouter une version de contenu, un jeu pilote et un premier parcours bout en bout. Le lancement commercial priorise Quiz Sabotage. Murder Party est annoncé dès le lancement sur sa future URL de commercialisation.
-4. **Jeux.** Développer une enquête minimale incluant un chemin alternatif et un échange, puis les phases avancées. Développer le quiz de base, les attaques et le remplacement atomique, puis les épreuves. Tester l’ajout d’un deuxième jeu sans modifier admission et droits.
-5. **Comptes et accès gratuit.** Mettre en place les sessions commerciales, droits testeurs, audit et contenu localisé versionné. Définir la politique de persistance des parties et valider restauration et supervision.
-6. **Publication et offre.** Générer les pages publiques localisées, qualifier les appareils cibles et formaliser les secours. Intégrer Checkout et ses webhooks après validation des droits, des règles commerciales et de la politique passe/incident. Ouvrir la bêta puis les paiements selon les preuves obtenues.
+| Jalon | Travaux et conditions |
+|---|---|
+| Clôture de la phase 0 | Socle et recette Cast A/B validés sur le Player Pop depuis le Galaxy S23 Ultra. |
+| Moteur multijoueur | Qualifier avec un jeu neutre l’appairage en lecture seule, l’hôte sur téléphone, l’admission par code et QR, les projections par audience, la pause, la reprise et le transfert. |
+| Quiz Sabotage | Développer en premier, après accord, les contenus localisés, les règles et la première boucle de jeu. Maintenir Murder Party au catalogue avec le statut prochainement disponible. |
+| Intégration des ressources Blender | Reprendre la validation de GSAP et ScrollTrigger avec un rendu représentatif, un parcours clavier, le mouvement réduit et les budgets de performance sur mobile et TV. |
+| Comptes utilisateurs | Reprendre la validation de Better Auth avec PostgreSQL, cookies HTTPS, invalidation de session et configuration des origines. Intégrer les droits avant Checkout. |
+| Préparation du déploiement | Configurer le domaine HTTPS définitif et sa valeur VITE_PUBLIC_ORIGIN. Valider HTTPS/WSS, canonicals, alternates, sitemap et indexation. Qualifier les conditions de diffusion du récepteur personnalisé s’il est retenu. |
+| Murder Party | Reprendre la conception du gameplay dans un chantier ultérieur et compléter son cahier des charges à ce moment. |
 
-## 16. Critères pour autoriser l’initialisation
+## 16. Clôture de la phase 0
 
-- Texte technique v1.0 intégré. Obtenir le cahier de gameplay complet ou faire accepter explicitement la portée de ses sections encore manquantes.
-- Séparation TV, joueur, hôte et admin acceptée, avec cycle salon/partie, stratégie pause/reprise et premiers contrats publics/privés relus.
-- Accord sur les grandes dépendances, le principe d’un seul backend modulaire, la persistance du premier jalon et les règles de passage à un stockage partagé.
-- Accord sur les langues de lancement, le registre extensible de locales et la politique de publication et de repli.
-- Accord sur le modèle de droit, le transfert d’hôte et le traitement de l’expiration d’un pass. Prix et autres règles reportées recensés.
-- Matrice théorique TV et mobiles revue, appareils prioritaires et critères de recette définis. Les essais exécutables sont prévus après validation.
-- Accord sur le premier jalon, le statut du prototype existant et l’emplacement du futur dépôt. Les critères de tests et de sortie du socle sont identifiés.
-
-**Point d’arrêt de phase 0.** Cette proposition est soumise à validation avant l’initialisation du dépôt, l’installation de dépendances et la réalisation des essais ou des jeux.
+Le socle et la recette Cast A/B sur le matériel cible sont validés. La projection temps réel du jeu et les validations de GSAP, de Better Auth et du domaine HTTPS relèvent des jalons indiqués dans la feuille de route.

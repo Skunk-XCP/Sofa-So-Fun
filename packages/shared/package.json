@@ -1,0 +1,17 @@
+{
+  "name": "@sofa/shared",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {},
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {},
+  "exports": {
+    "./protocol": "./src/protocol.ts",
+    "./public-routes": "./src/public-routes.ts",
+    "./tap-round": "./src/tap-round.ts",
+    "./rooms": "./src/rooms.ts"
+  }
+}

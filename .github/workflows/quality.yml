@@ -18,6 +18,8 @@ jobs:
     name: Compilation et tests
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      VITE_PUBLIC_ORIGIN: https://sofa.example
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,8 +29,12 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
       - run: npm run build
       - run: npm test
+      - run: npm audit
+      - run: docker compose config --quiet
       - run: npx --no-install playwright install --with-deps chromium
       - run: npm run test:e2e
 

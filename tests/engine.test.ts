@@ -1,0 +1,347 @@
+import { describe, expect, it } from "vitest";
+import {
+  timings,
+  type RoomCommand,
+  type RoomReply,
+  type Snapshot,
+} from "@sofa/shared/rooms";
+import { createRoomEngine } from "../apps/server/src/engine/rooms";
+
+function fixture() {
+  let now = 1_000_000;
+  const engine = createRoomEngine(() => now);
+  let number = 0;
+  function actor(address = "lan") {
+    let latest: Snapshot | undefined;
+    const peer = {
+      address,
+      send: (snapshot: Snapshot) => {
+        latest = snapshot;
+      },
+    };
+    const attempt = "actor-" + ++number;
+    return {
+      submit: (command: RoomCommand) => engine.command(peer, command, attempt),
+      disconnect: () => engine.disconnect(peer),
+      get snapshot() {
+        return latest;
+      },
+      get room() {
+        if (latest?.kind !== "player" && latest?.kind !== "tv")
+          throw Error("missing room");
+        return latest.room;
+      },
+      get self() {
+        if (latest?.kind !== "player") throw Error("missing player");
+        return latest.self;
+      },
+    };
+  }
+  const jump = (ms: number) => {
+    now += ms;
+    engine.tick();
+  };
+  const get = (reply: RoomReply, key: "token" | "pairing") => {
+    if (!reply.ok || !reply[key]) throw Error("missing credential");
+    return reply[key];
+  };
+  const host = actor();
+  const hostToken = get(
+    host.submit({
+      type: "create",
+      name: "Hôte",
+      privacy: { mode: "pin", pin: "0007" },
+    }),
+    "token",
+  );
+  const join = (p: ReturnType<typeof actor>, name: string) =>
+    get(
+      p.submit({ type: "join", code: host.room.code, pin: "0007", name }),
+      "token",
+    );
+  const pair = (p: ReturnType<typeof actor>) => {
+    const pairing = get(host.submit({ type: "pairing" }), "pairing");
+    return {
+      pairing,
+      token: get(p.submit({ type: "pair", token: pairing }), "token"),
+    };
+  };
+  function match() {
+    const m = host.room.match;
+    if (!m) throw Error("missing match");
+    return m;
+  }
+  return { actor, jump, host, hostToken, get, join, pair, match };
+}
+
+describe("moteur multijoueur", () => {
+  it("applique le blocage de 30 secondes au troisième échec et préserve le réseau partagé", () => {
+    const { host, actor, jump } = fixture();
+    const guest = actor();
+    const wrong = {
+      type: "join",
+      code: host.room.code,
+      name: "Jo",
+      pin: "0001",
+    } as const;
+    expect(guest.submit(wrong).ok).toBe(false);
+    jump(7000);
+    expect(guest.submit(wrong).ok).toBe(false);
+    const blocked = guest.submit(wrong);
+    expect(blocked).toMatchObject({ ok: false, retryAt: 1_037_000 });
+    const correct = { ...wrong, pin: "0007" };
+    expect(actor().submit({ ...correct, name: "Zoé" }).ok).toBe(true);
+    jump(timings.pinBlock - 1);
+    expect(guest.submit(correct).ok).toBe(false);
+    jump(1);
+    expect(guest.submit(correct).ok).toBe(true);
+  });
+
+  it("isole l’admission, le PIN, les capacités et les projections entre salons", () => {
+    const { actor, host, pair } = fixture();
+    host.submit({ type: "settings", privacy: { mode: "both", pin: "0007" } });
+    const outsider = actor(),
+      candidate = actor(),
+      tv = actor();
+    outsider.submit({
+      type: "create",
+      name: "Autre hôte",
+      privacy: { mode: "approval" },
+    });
+    const { pairing } = pair(tv);
+    expect(actor().submit({ type: "pair", token: pairing }).ok).toBe(false);
+    candidate.submit({
+      type: "join",
+      invite: host.room.invite,
+      pin: "0007",
+      name: "Jo",
+    });
+    expect(candidate.snapshot).toEqual({ kind: "pending" });
+    const approval = host.self.host!.pending[0];
+    expect(
+      outsider.submit({ type: "admit", player: approval.id, approve: true }).ok,
+    ).toBe(false);
+    expect(
+      tv.submit({ type: "admit", player: approval.id, approve: true }).ok,
+    ).toBe(false);
+    expect(JSON.stringify(tv.snapshot)).not.toMatch(/0007|pending|contributed/);
+    expect(
+      host.submit({ type: "admit", player: approval.id, approve: true }).ok,
+    ).toBe(true);
+    expect(candidate.self.host).toBeUndefined();
+    expect(
+      actor().submit({
+        type: "join",
+        code: host.room.code,
+        pin: "0007",
+        name: "  ＪＯ  ",
+      }).ok,
+    ).toBe(false);
+    expect(host.submit({ type: "close", confirmed: true }).ok).toBe(true);
+    expect(candidate.snapshot).toEqual({ kind: "ended", reason: "closed" });
+    expect(tv.snapshot).toEqual({ kind: "ended", reason: "closed" });
+    expect(outsider.room.players).toHaveLength(1);
+  });
+
+  it("gèle le temps, annule le compte à rebours, restaure l’identité et rejette les actions obsolètes", () => {
+    const { actor, host, pair, join, jump, match } = fixture();
+    const p = actor(),
+      tv = actor();
+    const session = join(p, "Jo");
+    const id = p.self.id;
+    const { token: tvToken } = pair(tv);
+    expect(
+      host.submit({ type: "start", revision: host.room.revision }).ok,
+    ).toBe(true);
+    const original = match();
+    expect(
+      p.submit({
+        type: "action",
+        match: original.id,
+        epoch: original.epoch,
+        action: "signal",
+      }).ok,
+    ).toBe(true);
+    expect(host.self.view?.contributed).toBe(false);
+    expect(tv.room.match?.view.score).toBe(1);
+    expect(JSON.stringify(tv.snapshot)).not.toContain("contributed");
+    jump(12_000);
+    p.disconnect();
+    const paused = match();
+    expect(paused).toMatchObject({ phase: "paused", remaining: 48_000 });
+    host.submit({ type: "lock", locked: true });
+    const next = actor();
+    expect(next.submit({ type: "restore", token: session }).ok).toBe(true);
+    expect(next.self.id).toBe(id);
+    expect(next.self.view?.contributed).toBe(true);
+    const confirm = (ready: boolean) =>
+      ({
+        type: "ready",
+        match: paused.id,
+        epoch: paused.epoch,
+        ready,
+      }) as const;
+    host.submit(confirm(true));
+    next.submit(confirm(true));
+    jump(timings.resume - 1);
+    expect(match().phase).toBe("paused");
+    next.submit(confirm(false));
+    jump(1);
+    expect(match().resumeAt).toBeNull();
+    tv.disconnect();
+    next.submit(confirm(true));
+    expect(match().resumeAt).toBeNull();
+    const newTV = actor();
+    newTV.submit({ type: "restore", token: tvToken });
+    jump(timings.resume);
+    expect(match().phase).toBe("running");
+    expect(
+      next.submit({
+        type: "action",
+        match: original.id,
+        epoch: original.epoch,
+        action: "signal",
+      }).ok,
+    ).toBe(false);
+    jump(47_999);
+    expect(match().phase).toBe("running");
+    jump(1);
+    expect(match().phase).toBe("finished");
+    expect(
+      host.submit({ type: "start", revision: host.room.revision }).ok,
+    ).toBe(true);
+    expect(match().id).not.toBe(original.id);
+  });
+
+  it("assure un transfert atomique après trois minutes et le retour de l’ancien hôte", () => {
+    const { actor, host, hostToken, join, jump } = fixture();
+    const p = actor(),
+      q = actor();
+    join(p, "Jo");
+    join(q, "Sam");
+    host.disconnect();
+    jump(timings.hostRecovery - 1);
+    expect(p.self.offer).toBeUndefined();
+    jump(1);
+    const offer = p.self.offer!;
+    expect(p.submit({ type: "acceptHost", offer }).ok).toBe(true);
+    expect(q.submit({ type: "acceptHost", offer }).ok).toBe(false);
+    const old = actor();
+    old.submit({ type: "restore", token: hostToken });
+    expect(old.self.host).toBeUndefined();
+    p.submit({ type: "offer", player: old.self.id });
+    expect(old.submit({ type: "acceptHost", offer: old.self.offer! }).ok).toBe(
+      true,
+    );
+    expect(old.room.players.filter((x) => x.host)).toHaveLength(1);
+    expect(p.self.host).toBeUndefined();
+  });
+
+  it("avertit à dix minutes, réinitialise au maintien et ferme quinze minutes après la dernière connexion", () => {
+    const { actor, host, join, jump } = fixture();
+    const p = actor();
+    join(p, "Jo");
+    const invite = host.room.invite;
+    jump(timings.idleWarning - 1);
+    expect(p.room.idleAt).toBeNull();
+    jump(1);
+    expect(p.room.idleAt).not.toBeNull();
+    p.submit({ type: "touch" });
+    expect(p.room.idleAt).toBeNull();
+    jump(timings.idleWarning);
+    expect(p.room.idleAt).not.toBeNull();
+    host.disconnect();
+    p.disconnect();
+    jump(timings.idleClose - 1);
+    expect(
+      actor().submit({ type: "join", invite, pin: "0007", name: "Sam" }).ok,
+    ).toBe(true);
+  });
+
+  it("ferme à quinze minutes et ne ferme pas une partie en pause avec des joueurs connectés", () => {
+    const { actor, host, join, pair, jump, match } = fixture();
+    const p = actor(),
+      tv = actor();
+    join(p, "Jo");
+    pair(tv);
+    host.submit({ type: "start", revision: host.room.revision });
+    p.submit({ type: "pause", match: match().id });
+    jump(timings.idleClose * 2);
+    expect(match().phase).toBe("paused");
+    host.submit({ type: "stop", match: match().id, confirmed: true });
+    jump(timings.idleClose - 1);
+    expect(p.room.idleAt).not.toBeNull();
+    jump(1);
+    expect(p.snapshot).toEqual({ kind: "ended", reason: "closed" });
+  });
+  it("révoque le contrôleur précédent et les jetons à la fermeture", () => {
+    const { actor, host, join, pair, jump } = fixture();
+    const guest = actor(),
+      duplicate = actor(),
+      tv = actor();
+    const session = join(guest, "Jo");
+    const id = guest.self.id;
+    const invitation = host.room.invite;
+    const { token } = pair(tv);
+    expect(duplicate.submit({ type: "restore", token: session }).ok).toBe(true);
+    expect(duplicate.self.id).toBe(id);
+    expect(guest.snapshot).toEqual({ kind: "ended", reason: "replaced" });
+    expect(guest.submit({ type: "touch" }).ok).toBe(false);
+    guest.disconnect();
+    expect(duplicate.room.players.find((p) => p.id === id)?.available).toBe(
+      true,
+    );
+    host.disconnect();
+    duplicate.disconnect();
+    tv.disconnect();
+    jump(timings.idleClose);
+    expect(actor().submit({ type: "restore", token: session }).ok).toBe(false);
+    expect(actor().submit({ type: "restore", token }).ok).toBe(false);
+    expect(
+      actor().submit({
+        type: "join",
+        invite: invitation,
+        pin: "0007",
+        name: "Sam",
+      }).ok,
+    ).toBe(false);
+  });
+
+  it("révoque une demande refusée et limite les nouvelles demandes", () => {
+    const { actor, host, get, jump } = fixture();
+    host.submit({ type: "settings", privacy: { mode: "approval" } });
+    const p = actor();
+    const request = { type: "join", code: host.room.code, name: "Jo" } as const;
+    const token = get(p.submit(request), "token");
+    const id = host.self.host!.pending[0].id;
+    host.submit({ type: "admit", player: id, approve: false });
+    expect(p.snapshot).toEqual({ kind: "ended", reason: "refused" });
+    expect(actor().submit({ type: "restore", token }).ok).toBe(false);
+    expect(p.submit(request).ok).toBe(false);
+    jump(timings.pinBlock);
+    expect(p.submit(request).ok).toBe(true);
+  });
+
+  it("transfère un écran Cast connecté vers un autre salon avec un jeton neuf", () => {
+    const { actor, host, get, pair } = fixture();
+    const tv = actor();
+    const otherHost = actor();
+    const original = pair(tv);
+    otherHost.submit({
+      type: "create",
+      name: "Autre hôte",
+      privacy: { mode: "approval" },
+    });
+    const newPair = get(otherHost.submit({ type: "pairing" }), "pairing");
+    expect(host.submit({ type: "pair", token: newPair }).ok).toBe(false);
+    expect(tv.submit({ type: "pair", token: original.pairing }).ok).toBe(false);
+    expect(host.room.tv).toBe(true);
+    expect(tv.submit({ type: "pair", token: newPair }).ok).toBe(true);
+    expect(host.room.tv).toBe(false);
+    expect(otherHost.room.tv).toBe(true);
+    expect(tv.room.code).toBe(otherHost.room.code);
+    expect(actor().submit({ type: "restore", token: original.token }).ok).toBe(
+      false,
+    );
+  });
+});
