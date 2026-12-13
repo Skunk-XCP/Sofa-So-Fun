@@ -637,6 +637,14 @@ export function createRoomEngine(clock = Date.now, registry = games) {
               return playerOnly;
             finish(match, "interrupted");
             break;
+          case "returnToLobby":
+            if (
+              match?.id !== c.match ||
+              (match.phase !== "finished" && match.phase !== "interrupted")
+            )
+              return playerOnly;
+            room.match = null;
+            break;
           case "close":
             close(room);
             return success;

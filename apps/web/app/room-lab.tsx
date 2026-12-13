@@ -274,6 +274,41 @@ export default function RoomLab({ path }: { path: string }) {
           : { code: String(data.get("code") ?? "") }),
       });
   }
+  async function shareLink(url: string) {
+    if (navigator.share) {
+      try {
+        await navigator.share({ url });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
+      }
+    }
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const input = document.createElement("textarea");
+        const focused = document.activeElement;
+        input.value = url;
+        input.readOnly = true;
+        input.style.position = "fixed";
+        input.style.opacity = "0";
+        document.body.append(input);
+        input.select();
+        try {
+          if (!document.execCommand("copy")) throw new Error();
+        } finally {
+          input.remove();
+          if (focused instanceof HTMLElement) focused.focus();
+        }
+      }
+      setNotice("Lien copié.");
+    } catch {
+      setNotice("Impossible de copier le lien depuis ce navigateur.");
+    }
+  }
+
   async function pairing() {
     const reply = await send({ type: "pairing" });
     if (!reply.ok || !reply.pairing)
@@ -510,14 +545,16 @@ export default function RoomLab({ path }: { path: string }) {
               </span>
               {match.phase === "paused" && <span>En pause</span>}
             </header>
-            <h1 lang={quiz.locale}>{quiz.question}</h1>
+            {quiz.correct ? (
+              <div className={lab.tvQuizReveal}>
+                <p>La réponse est</p>
+                <h1 lang={quiz.locale}>{quiz.correct.label}</h1>
+              </div>
+            ) : (
+              <h1 lang={quiz.locale}>{quiz.question}</h1>
+            )}
             <footer>
-              {quiz.correct ? (
-                <p>
-                  Bonne réponse :{" "}
-                  <strong lang={quiz.locale}>{quiz.correct.label}</strong>
-                </p>
-              ) : (
+              {!quiz.correct && (
                 <p>
                   Réponses reçues : {quiz.answered} / {quiz.eligible}
                 </p>
@@ -631,7 +668,14 @@ export default function RoomLab({ path }: { path: string }) {
             </button>
           )}
           {!active && (
-            <button type="button" onClick={() => setDismissedQuiz(match.id)}>
+            <button
+              type="button"
+              onClick={() => {
+                if (me.host)
+                  void send({ type: "returnToLobby", match: match.id });
+                else setDismissedQuiz(match.id);
+              }}
+            >
               Retour au salon
             </button>
           )}
@@ -730,6 +774,11 @@ export default function RoomLab({ path }: { path: string }) {
             <p>
               Code du salon <strong className={styles.code}>{room.code}</strong>
             </p>
+            {me?.host && (
+              <button type="button" onClick={() => void shareLink(invite)}>
+                Partager le lien d’invitation
+              </button>
+            )}
             <div className={lab.tvPanel}>
               <h2>Écran TV</h2>
               <p>{room.tv ? "Écran associé" : "Écran en attente"}</p>
@@ -751,18 +800,12 @@ export default function RoomLab({ path }: { path: string }) {
                   </button>
                   {tvLink && !room.tv && (
                     <div className={lab.tvLink}>
-                      <label>
-                        Lien TV
-                        <input
-                          readOnly
-                          value={tvLink}
-                          onFocus={(event) => event.currentTarget.select()}
-                        />
-                      </label>
-                      <p>
-                        Copie le lien et ouvre-le sur le PC dans les deux
-                        minutes.
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void shareLink(tvLink)}
+                      >
+                        Partager le lien TV
+                      </button>
                       <a href={tvLink} target="_blank" rel="noreferrer">
                         Ouvrir l’écran associé
                       </a>
@@ -941,25 +984,6 @@ export default function RoomLab({ path }: { path: string }) {
                     </button>
                   </p>
                 ))}
-                <label>
-                  Lien d’invitation
-                  <input
-                    readOnly
-                    value={invite}
-                    onFocus={(event) => event.currentTarget.select()}
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const operation = navigator.share
-                      ? navigator.share({ url: invite })
-                      : navigator.clipboard?.writeText(invite);
-                    void operation?.catch(() => {});
-                  }}
-                >
-                  Partager ou copier le lien
-                </button>
                 <label>
                   Jeu
                   <select

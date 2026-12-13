@@ -360,6 +360,8 @@ describe("moteur multijoueur", () => {
     ).toBe(true);
 
     const first = match();
+    const returnToLobby = { type: "returnToLobby", match: first.id } as const;
+    expect(host.submit(returnToLobby).ok).toBe(false);
     const answer = {
       type: "action",
       match: first.id,
@@ -426,5 +428,10 @@ describe("moteur multijoueur", () => {
       phase: "finished",
       view: { ranking: [{ score: 1 }, { score: 0 }] },
     });
+    expect(returning.submit(returnToLobby).ok).toBe(false);
+    expect(host.submit(returnToLobby).ok).toBe(true);
+    expect(tv.room.match).toBeNull();
+    expect(returning.room.match).toBeNull();
+    expect(tv.room.tv).toBe(true);
   });
 });

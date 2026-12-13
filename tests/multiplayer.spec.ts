@@ -19,7 +19,18 @@ test("hôte, deux joueurs et TV suivent les admissions et la partie", async ({
     await page.goto("/hote");
     await page.getByLabel("Pseudo").fill("Alice");
     await page.getByRole("button", { name: "Créer un salon" }).click();
-    const invite = await page.getByLabel("Lien d’invitation").inputValue();
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "share", {
+        value: async ({ url }: ShareData) =>
+          sessionStorage.setItem("shared-invitation", url ?? ""),
+      });
+    });
+    await page
+      .getByRole("button", { name: "Partager le lien d’invitation" })
+      .click();
+    const invite = await page.evaluate(() =>
+      sessionStorage.getItem("shared-invitation")!,
+    );
     const code = await page
       .locator("strong")
       .filter({ hasText: /^\d{6}$/ })

@@ -20,7 +20,18 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
     await page.goto("/hote");
     await page.getByLabel("Pseudo").fill("Alice Quiz");
     await page.getByRole("button", { name: "Créer un salon" }).click();
-    const invite = await page.getByLabel("Lien d’invitation").inputValue();
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "share", {
+        value: async ({ url }: ShareData) =>
+          sessionStorage.setItem("shared-invitation", url ?? ""),
+      });
+    });
+    await page
+      .getByRole("button", { name: "Partager le lien d’invitation" })
+      .click();
+    const invite = await page.evaluate(() =>
+      sessionStorage.getItem("shared-invitation")!,
+    );
     await page.getByRole("button", { name: "Associer l’écran TV" }).click();
     const tvLink = await page
       .getByRole("link", { name: "Ouvrir l’écran associé" })
@@ -54,6 +65,7 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
     ).toHaveCount(0);
     const timer = tv.getByRole("progressbar", { name: "Temps restant" });
     await expect(timer).toBeInViewport({ ratio: 1 });
+    await expect(timer).toHaveCSS("direction", "rtl");
     await expect(timer).toHaveAttribute("max", "20000");
     const initial = Number(await timer.getAttribute("value"));
     await expect
@@ -83,9 +95,15 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
     ).toBeDisabled();
     await expect(tv.getByText("Réponses reçues : 1 / 2")).toBeVisible();
 
-    await expect(tv.getByText("Bonne réponse : Eight")).toBeVisible({
+    await expect(
+      tv.getByRole("heading", { name: "Eight", level: 1 }),
+    ).toBeVisible({
       timeout: 25_000,
     });
+    await expect(tv.getByText("La réponse est")).toBeVisible();
+    await expect(
+      tv.getByText("How many arms does an octopus have?"),
+    ).toHaveCount(0);
     await expect(guest.getByText("Ton score : 1")).toBeVisible();
     await expect(
       tv.getByText("Which planet is nicknamed the Red Planet?"),
@@ -101,7 +119,11 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
     await expect(timer).toHaveAttribute("value", pausedValue!);
     page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("button", { name: "Interrompre la partie" }).click();
-    await guest.getByRole("button", { name: "Retour au salon" }).click();
+    await page.getByRole("button", { name: "Retour au salon" }).click();
+    await expect(tv.getByText("En attente du lancement")).toBeVisible();
+    await expect(
+      tv.getByRole("img", { name: "QR code d’invitation" }),
+    ).toBeVisible();
     await expect(
       guest.getByRole("heading", { name: "Rejoindre un salon" }),
     ).toBeVisible();

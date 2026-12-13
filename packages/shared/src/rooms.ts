@@ -74,6 +74,7 @@ export const roomCommand = z.discriminatedUnion("type", [
     confirmed: z.literal(true),
     match: target,
   }),
+  z.object({ type: z.literal("returnToLobby"), match: target }),
   z.object({ type: z.literal("close"), confirmed: z.literal(true) }),
 ]);
 export type RoomCommand = z.infer<typeof roomCommand>;

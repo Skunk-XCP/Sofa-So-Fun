@@ -48,11 +48,6 @@
   justify-items: start;
   gap: 0.65rem;
 }
-.tvLink label,
-.tvLink input {
-  width: 100%;
-  min-width: 0;
-}
 .admin {
   padding-top: 1rem;
   border-top: 1px solid #433a5d;
@@ -330,4 +325,17 @@
   width: 100%;
   height: clamp(0.5rem, 1.8vh, 1.25rem);
   accent-color: #d9fb71;
+  direction: rtl;
+}
+
+.tvQuizReveal {
+  align-self: center;
+  justify-self: center;
+}
+.tvQuizReveal p {
+  margin: 0 0 0.35em;
+  font-size: clamp(1.25rem, 5vh, 3.5rem);
+}
+.tvQuizReveal h1 {
+  color: #d9fb71;
 }
