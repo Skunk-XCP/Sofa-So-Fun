@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { PointerEvent } from "react";
+import type { CSSProperties } from "react";
 import type { GameProps } from "./mini-games";
 import { randomNumber } from "./mini-game-random";
 import styles from "./mini-games.module.css";
@@ -46,7 +46,8 @@ export function Shooter({ seed, settings, started, onFinish }: GameProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const position = useRef(width / 2);
   const shotRequested = useRef(false);
-  const drag = useRef<number | null>(null);
+  const drag = useRef<{ id: number; x: number } | null>(null);
+  const [steering, setSteering] = useState(50);
   const [hud, setHud] = useState({ hp: lives, score: 0, remaining: seconds });
 
   useEffect(() => {
@@ -272,9 +273,9 @@ export function Shooter({ seed, settings, started, onFinish }: GameProps) {
     onFinish,
   ]);
 
-  function steer(event: PointerEvent<HTMLCanvasElement>) {
-    const box = event.currentTarget.getBoundingClientRect();
-    position.current = clampX(((event.clientX - box.left) * width) / box.width);
+  function movePilot(x: number) {
+    position.current = clampX(x);
+    setSteering(Math.round(((position.current - 22) * 100) / (width - 44)));
   }
 
   return (
@@ -284,19 +285,7 @@ export function Shooter({ seed, settings, started, onFinish }: GameProps) {
         width={width}
         height={height}
         className={styles.canvas}
-        aria-label="Zone de déplacement du vaisseau"
-        onPointerDown={(event) => {
-          if (!started || drag.current !== null) return;
-          drag.current = event.pointerId;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          steer(event);
-        }}
-        onPointerMove={(event) => {
-          if (drag.current === event.pointerId) steer(event);
-        }}
-        onLostPointerCapture={(event) => {
-          if (drag.current === event.pointerId) drag.current = null;
-        }}
+        aria-label="Terrain du shoot’em up"
       />
       <dl className={styles.flightHud}>
         <div>
@@ -314,22 +303,82 @@ export function Shooter({ seed, settings, started, onFinish }: GameProps) {
           <dd>{hud.remaining} s</dd>
         </div>
       </dl>
-      <div className={styles.fire}>
-        {["gauche", "droite"].map((side) => (
-          <button
-            type="button"
-            key={side}
-            aria-label={`Tirer à ${side}`}
-            onPointerDown={() => {
-              shotRequested.current = true;
-            }}
-            onClick={(event) => {
-              if (event.detail === 0) shotRequested.current = true;
-            }}
-          >
-            Tirer
-          </button>
-        ))}
+      <div className={styles.flightControls}>
+        <button
+          type="button"
+          aria-label="Tirer à gauche"
+          disabled={!started}
+          onPointerDown={() => {
+            shotRequested.current = true;
+          }}
+          onClick={(event) => {
+            if (event.detail === 0) shotRequested.current = true;
+          }}
+        >
+          Tirer
+        </button>
+        <div
+          className={styles.steeringPad}
+          role="slider"
+          aria-label="Déplacer le vaisseau"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={steering}
+          aria-orientation="horizontal"
+          aria-disabled={!started}
+          tabIndex={started ? 0 : -1}
+          style={{ "--steering": `${steering}%` } as CSSProperties}
+          onPointerDown={(event) => {
+            if (!started || event.button !== 0 || drag.current) return;
+            drag.current = { id: event.pointerId, x: event.clientX };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            const active = drag.current;
+            if (active?.id !== event.pointerId) return;
+            const padWidth = event.currentTarget.getBoundingClientRect().width;
+            movePilot(
+              position.current +
+                ((event.clientX - active.x) * (width - 44)) / padWidth,
+            );
+            active.x = event.clientX;
+          }}
+          onLostPointerCapture={(event) => {
+            if (drag.current?.id === event.pointerId) drag.current = null;
+          }}
+          onKeyDown={(event) => {
+            if (!started) return;
+            const delta = {
+              ArrowLeft: -16,
+              ArrowDown: -16,
+              ArrowRight: 16,
+              ArrowUp: 16,
+            }[event.key];
+            if (delta !== undefined) movePilot(position.current + delta);
+            else if (event.key === "Home") movePilot(0);
+            else if (event.key === "End") movePilot(width);
+            else return;
+            event.preventDefault();
+          }}
+        >
+          <span className={styles.steeringTrack} aria-hidden="true">
+            <span />
+          </span>
+          <span aria-hidden="true">‹ Glisser ›</span>
+        </div>
+        <button
+          type="button"
+          aria-label="Tirer à droite"
+          disabled={!started}
+          onPointerDown={() => {
+            shotRequested.current = true;
+          }}
+          onClick={(event) => {
+            if (event.detail === 0) shotRequested.current = true;
+          }}
+        >
+          Tirer
+        </button>
       </div>
     </div>
   );

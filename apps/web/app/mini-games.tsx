@@ -3,6 +3,7 @@ import type { ComponentType, CSSProperties, PointerEvent } from "react";
 import styles from "./mini-games.module.css";
 import { Shooter } from "./mini-game-shooter";
 import { randomNumber } from "./mini-game-random";
+import { shuffleCups } from "./mini-game-cups";
 
 type Result = { success: boolean; score: number };
 export type GameProps = {
@@ -197,28 +198,18 @@ function Clock({
 
 function Cups({ seed, settings, started, onFinish }: GameProps) {
   const { count, swaps, speed, seconds } = settings;
-  const [moves] = useState(() => {
-    const random = randomNumber(seed);
-    const frames = [Array.from({ length: count }, (_, id) => id)];
-    for (let index = 0; index < swaps; index++) {
-      const next = [...frames[index]];
-      const first = random(count - 1);
-      const second = first + 1;
-      [next[first], next[second]] = [next[second], next[first]];
-      frames.push(next);
-    }
-    return { frames, ball: random(count) };
-  });
+  const [moves] = useState(() => shuffleCups(seed, count, swaps));
+  const lastMove = moves.frames.length - 1;
   const [step, setStep] = useState(0);
   useEffect(() => {
-    if (!started || step > swaps) return;
+    if (!started || step > lastMove) return;
     const timer = window.setTimeout(
       () => setStep(step + 1),
       step === 0 ? 1100 : speed,
     );
     return () => window.clearTimeout(timer);
-  }, [step, swaps, speed, started]);
-  const guessing = step > swaps;
+  }, [step, lastMove, speed, started]);
+  const guessing = step > lastMove;
   const [choice, setChoice] = useState<{ cup: number | null }>();
   useEffect(() => {
     if (!choice) return;
@@ -260,9 +251,9 @@ function Cups({ seed, settings, started, onFinish }: GameProps) {
       </div>
       <div className={styles.cups}>
         {moves.frames[0].map((id) => {
-          const slot = moves.frames[Math.min(step, swaps)].indexOf(id);
+          const slot = moves.frames[Math.min(step, lastMove)].indexOf(id);
           const movement =
-            step > 0 && step <= swaps
+            step > 0 && step <= lastMove
               ? slot - moves.frames[step - 1].indexOf(id)
               : 0;
           const ballVisible =
@@ -582,7 +573,7 @@ export const miniGames: Record<
     Component: Cups,
     settings: {
       count: ["Gobelets", 3, 3, 5],
-      swaps: ["Permutations", 7, 2, 14],
+      swaps: ["Permutations", 7, 5, 14],
       speed: ["Durée d’une permutation (ms)", 440, 220, 900, 20],
       seconds: ["Temps de réponse (s)", 5, 2, 10],
     },
@@ -612,7 +603,7 @@ export const miniGames: Record<
   shooter: {
     label: "Shoot’em up",
     instruction:
-      "Fais glisser le doigt pour déplacer le vaisseau. Tire de l’autre main et évite les ennemis et leurs tirs.",
+      "Glisse sur le pavé du bas pour déplacer le vaisseau. Utilise l’un des deux boutons pour tirer.",
     Component: Shooter,
     settings: {
       seconds: ["Durée (s)", 15, 5, 30],

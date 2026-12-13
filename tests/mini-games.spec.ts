@@ -75,11 +75,13 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
   await page.clock.runFor(3000);
   const ball = page.locator('button:has([aria-label="Balle dorée"])');
   await expect(ball).toBeVisible();
+  const initialSlot = await ball.getAttribute("aria-label");
   const index = await ball.evaluate((node) =>
     Array.from(node.parentElement!.children).indexOf(node),
   );
   await page.clock.runFor(4350);
   const cups = page.locator('[aria-label^="Gobelet"]');
+  await expect(cups.nth(index)).not.toHaveAttribute("aria-label", initialSlot!);
   await cups.nth(index).tap();
   await expect(cups.nth(index)).toHaveAttribute("data-raised", "true");
   await expect(ball).toBeVisible();
@@ -198,7 +200,7 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
   ).toBeVisible();
   const size = (await canvas.boundingBox())!;
   expect(size.width).toBeGreaterThanOrEqual(380);
-  expect(size.height).toBeGreaterThan(730);
+  expect(size.height).toBeGreaterThan(650);
   const preview = await canvas.evaluate((element) =>
     (element as HTMLCanvasElement).toDataURL(),
   );
@@ -212,7 +214,36 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
   await expect(
     page.getByRole("button", { name: "Tirer à gauche" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Tirer à droite" }).tap();
+  const pad = page.getByRole("slider", { name: "Déplacer le vaisseau" });
+  const control = (await pad.boundingBox())!;
+  expect(control.y).toBeGreaterThanOrEqual(size.y + size.height);
+  const startX = control.x + control.width * 0.27;
+  const controlY = control.y + control.height / 2;
+  const fireButton = page.getByRole("button", { name: "Tirer à droite" });
+  const fire = (await fireButton.boundingBox())!;
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: startX, y: controlY, id: 1 }],
+  });
+  await expect(pad).toHaveAttribute("aria-valuenow", "50");
+  const steered = { x: startX + control.width * 0.25, y: controlY, id: 1 };
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [steered],
+  });
+  await expect(pad).toHaveAttribute("aria-valuenow", "75");
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [
+      steered,
+      { x: fire.x + fire.width / 2, y: fire.y + fire.height / 2, id: 2 },
+    ],
+  });
+  await expect(pad).toHaveAttribute("aria-valuenow", "75");
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
   await page.clock.runFor(15_100);
   await expect(page.getByRole("heading", { name: "Échec" })).toBeVisible();
   await expect(canvas).toBeVisible();
