@@ -12,6 +12,7 @@
     "./protocol": "./src/protocol.ts",
     "./public-routes": "./src/public-routes.ts",
     "./tap-round": "./src/tap-round.ts",
-    "./rooms": "./src/rooms.ts"
+    "./rooms": "./src/rooms.ts",
+    "./quiz": "./src/quiz.ts"
   }
 }

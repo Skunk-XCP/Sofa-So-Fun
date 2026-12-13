@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { quizLocale } from "./quiz";
 
 export const timings = {
   pinBlock: 30_000,
@@ -45,6 +46,7 @@ export const roomCommand = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("start"),
     revision: z.number().int().nonnegative(),
+    locale: quizLocale.optional(),
   }),
   z.object({ type: z.literal("pause"), match: target }),
   z.object({

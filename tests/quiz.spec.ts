@@ -1,0 +1,67 @@
+import { expect, test } from "@playwright/test";
+
+test("Quiz Sabotage projette la question et révèle le score après la réponse", async ({
+  browser,
+  page,
+}) => {
+  const tvContext = await browser.newContext({
+    viewport: { width: 854, height: 480 },
+  });
+  const guestContext = await browser.newContext();
+  try {
+    const [tv, guest] = await Promise.all([
+      tvContext.newPage(),
+      guestContext.newPage(),
+    ]);
+    await page.goto("/hote");
+    await page.getByLabel("Pseudo").fill("Alice Quiz");
+    await page.getByRole("button", { name: "Créer un salon" }).click();
+    const invite = await page.getByLabel("Lien d’invitation").inputValue();
+    await page.getByRole("button", { name: "Associer l’écran TV" }).click();
+    const tvLink = await page
+      .getByRole("link", { name: "Ouvrir l’écran associé" })
+      .getAttribute("href");
+    await tv.goto(tvLink!);
+    await expect(tv.getByText("Écran associé")).toBeVisible();
+
+    await guest.goto(invite);
+    await guest.getByLabel("Pseudo").fill("Jo Quiz");
+    await guest.getByRole("button", { name: "Rejoindre" }).click();
+    await page.getByRole("button", { name: "Accepter Jo Quiz" }).click();
+    await page
+      .getByRole("combobox", { name: "Jeu", exact: true })
+      .selectOption("quiz-sabotage");
+    await page
+      .getByRole("combobox", { name: "Langue des questions" })
+      .selectOption("en");
+    await page.getByRole("button", { name: "Lancer la partie" }).click();
+
+    await expect(
+      tv.getByText("How many arms does an octopus have?"),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(
+      tv.getByRole("img", { name: "QR code d’invitation" }),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(tv.getByText("Eight", { exact: true })).toHaveCount(0);
+    await guest.getByRole("button", { name: "Eight", exact: true }).click();
+    await expect(guest.getByText("Réponse enregistrée.")).toBeVisible();
+    await expect(
+      guest.getByRole("button", { name: "Six", exact: true }),
+    ).toBeDisabled();
+    await expect(tv.getByText("Réponses reçues : 1 / 2")).toBeVisible();
+
+    await expect(tv.getByText("Bonne réponse : Eight")).toBeVisible({
+      timeout: 25_000,
+    });
+    await expect(guest.getByText("Ton score : 1")).toBeVisible();
+    await expect(tv.getByRole("listitem").first()).toContainText("Jo Quiz");
+    await expect(
+      tv.getByText("Which planet is nicknamed the Red Planet?"),
+    ).toBeVisible({ timeout: 10_000 });
+    await expect(
+      guest.getByRole("button", { name: "Mars", exact: true }),
+    ).toBeEnabled();
+  } finally {
+    await Promise.all([tvContext.close(), guestContext.close()]);
+  }
+});

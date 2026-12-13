@@ -169,12 +169,21 @@ export function createRoomEngine(clock = Date.now, registry = games) {
     if (!match) return true;
     if (match.phase === "running") {
       if (match.endsAt !== null && now >= match.endsAt) {
-        finish(match, "finished");
-        room.idleSince = now;
-      } else if (
-        !room.tv?.peer ||
-        !available(room.players.get(room.host)) ||
-        match.game.required().some((id) => !available(room.players.get(id)))
+        const duration = match.game.onDeadline?.() ?? null;
+        if (duration === null) {
+          finish(match, "finished");
+          room.idleSince = now;
+        } else {
+          match.remaining = duration;
+          match.endsAt = now + duration;
+          match.epoch++;
+        }
+      }
+      if (
+        match.phase === "running" &&
+        (!room.tv?.peer ||
+          !available(room.players.get(room.host)) ||
+          match.game.required().some((id) => !available(room.players.get(id))))
       )
         pause(match, now);
     }
@@ -193,6 +202,7 @@ export function createRoomEngine(clock = Date.now, registry = games) {
   }
   function advance(room: Room, now: number) {
     const phase = room.match?.phase;
+    const epoch = room.match?.epoch;
     const countdown = room.match?.resumeAt;
     const offer = room.offer?.id;
     if (!settle(room, now)) return false;
@@ -200,6 +210,7 @@ export function createRoomEngine(clock = Date.now, registry = games) {
       room.idleSince !== null && now >= room.idleSince + timings.idleWarning;
     if (
       phase !== room.match?.phase ||
+      epoch !== room.match?.epoch ||
       countdown !== room.match?.resumeAt ||
       offer !== room.offer?.id ||
       room.warning !== warning
@@ -593,7 +604,10 @@ export function createRoomEngine(clock = Date.now, registry = games) {
               return fail("conditions_lancement");
             room.match = {
               id: randomUUID(),
-              game: game.create(players.map(({ id }) => id)),
+              game: game.create(
+                players.map(({ id }) => id),
+                c.locale ?? "fr",
+              ),
               definition: { id: game.id, version: game.version },
               phase: "running",
               endsAt: now + game.duration,

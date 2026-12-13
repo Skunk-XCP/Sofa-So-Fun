@@ -28,7 +28,7 @@ Les quatre entrées modérées de npm audit correspondaient à un avis unique (G
 
 ## Implémentation de phase 1
 
-Le laboratoire est activé explicitement par npm run dev ou npm run start:lab. Le serveur refuse le namespace de phase 1 sans le drapeau local ou avec NODE_ENV=production. Les comptes, paiements et règles de Quiz Sabotage et Murder Party restent hors périmètre.
+Le laboratoire est activé explicitement par npm run dev ou npm run start:lab. Le serveur refuse le namespace de phase 1 sans le drapeau local ou avec NODE_ENV=production. Les comptes, paiements et règles de Murder Party restent hors périmètre.
 
 - Le processus Fastify héberge le namespace Socket.IO des salons. Le moteur traite chaque commande de façon synchrone avant diffusion. Chaque commande transporte un numéro croissant par connexion. Les actions de jeu et confirmations ciblent une partie et une génération. Le serveur applique ses propres échéances, avec une horloge injectable dans les tests. Les résultats restent en mémoire, avec récupération de session pendant la vie du salon dans le même profil navigateur, même après fermeture et réouverture. Seul le dernier contrôleur lié à la session garde ses permissions.
 - Les codes cryptographiques à six chiffres, les invitations opaques et les sessions sont distincts. Trois échecs bloquent la tentative individuelle pendant 30 s. Un plafond par adresse limite la rotation automatisée des identifiants. Le verrouillage vise les nouvelles admissions. Le PIN et la file d’approbation ne figurent pas dans la TV. Les jetons de joueur et de TV sont indépendants. L’association TV est à usage unique et disponible deux minutes. Une nouvelle association révoque l’ancienne capacité.
@@ -42,7 +42,7 @@ La [recette matérielle de phase 1](./docs/Recette%20materielle%20-%20Phase%201.
 
 La recette locale a validé le multijoueur entre PC et Galaxy S23 Ultra, la déconnexion Wi-Fi, la reconnexion et le décompte de reprise. Le Player Pop a affiché le code de salon et le score en direct avec le récepteur Cast personnalisé. Son lancement depuis le PC et depuis Chrome sur le Samsung a été vérifié en environnement de recette. La vue TV paysage regroupe QR et code dans le panneau gauche et réserve le panneau droit à la liste des participants. Le domaine de production et le comportement de la diffusion après veille restent distincts de cette validation locale. Voir la [recette matérielle](./docs/Recette%20materielle%20-%20Phase%201.md).
 
-Le premier incrément de Quiz Sabotage doit réutiliser les salons, le registre et les états de pause et de reprise. Il portera sur la boucle question, réponse, correction et score avec un jeu de questions de recette. Les règles de sabotage, les achats et les comptes viendront dans des incréments propres.
+Le premier incrément de Quiz Sabotage réutilise les salons, le registre et les états de pause et de reprise. Il joue trois questions de recette en français ou en anglais, avec 20 secondes de réponse et 6 secondes de correction par question. Le serveur accepte un seul choix valide par joueur, garde les choix individuels privés et attribue un point par bonne réponse. Les règles de sabotage, les achats et les comptes viendront dans des incréments propres.
 
 ## Références de conception
 

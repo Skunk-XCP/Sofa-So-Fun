@@ -20,6 +20,12 @@ import {
   pairFromLauncher,
   receiveCast,
 } from "./room-cast";
+import {
+  quizId,
+  quizPrivateView,
+  quizPublicView,
+  type QuizLocale,
+} from "@sofa/shared/quiz";
 import styles from "./app.module.css";
 import lab from "./room-lab.module.css";
 
@@ -117,6 +123,7 @@ export default function RoomLab({ path }: { path: string }) {
   }
   const castContext = useRef<Awaited<ReturnType<typeof loadSender>>>(undefined);
   const [castReady, setCastReady] = useState(false);
+  const [questionLocale, setQuestionLocale] = useState<QuizLocale>("fr");
 
   function call(command: RoomCommand): Promise<RoomReply> {
     const socket = connection.current;
@@ -325,6 +332,18 @@ export default function RoomLab({ path }: { path: string }) {
   const seconds = (deadline: number) =>
     Math.max(0, Math.ceil((deadline - (clock + offset.current)) / 1000));
 
+  const isQuiz = match?.game.id === quizId;
+  const quiz = isQuiz ? quizPublicView.safeParse(match.view).data : undefined;
+  const privateQuiz = isQuiz
+    ? quizPrivateView.safeParse(me?.view).data
+    : undefined;
+  const scores = new Map(
+    quiz?.ranking.map(({ player, score }) => [player, score]),
+  );
+  const tvPlayers = [...(room?.players ?? [])].sort(
+    (a, b) => (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0),
+  );
+
   const matchPanel = match && (
     <div className={tv ? lab.tvScore : undefined}>
       <h2>
@@ -337,10 +356,68 @@ export default function RoomLab({ path }: { path: string }) {
           }[match.phase]
         }
       </h2>
-      <p>
-        Signaux reçus :{" "}
-        {typeof match.view.score === "number" ? match.view.score : 0}
-      </p>
+      {quiz ? (
+        <div className={lab.quizQuestion}>
+          {match.phase !== "finished" && match.phase !== "interrupted" && (
+            <>
+              <p>
+                Question {quiz.number} / {quiz.total}
+              </p>
+              <p className={lab.quizPrompt} lang={quiz.locale}>
+                {quiz.question}
+              </p>
+              {quiz.correct ? (
+                <p>
+                  Bonne réponse :{" "}
+                  <strong lang={quiz.locale}>{quiz.correct.label}</strong>
+                </p>
+              ) : (
+                <p>
+                  Réponses reçues : {quiz.answered} / {quiz.eligible}
+                </p>
+              )}
+            </>
+          )}
+          {me && <p>Ton score : {scores.get(me.id) ?? 0}</p>}
+          {me && privateQuiz && active && quiz.stage === "question" && (
+            <div className={lab.quizOptions} aria-label="Choix de réponse">
+              {privateQuiz.options.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  lang={quiz.locale}
+                  disabled={
+                    match.phase !== "running" ||
+                    !ready ||
+                    privateQuiz.selected !== null
+                  }
+                  aria-pressed={privateQuiz.selected === id}
+                  onClick={() =>
+                    void send({
+                      type: "action",
+                      match: match.id,
+                      epoch: match.epoch,
+                      action: id,
+                    })
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+              {privateQuiz.selected !== null && (
+                <p role="status">Réponse enregistrée.</p>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
+        match.game.id === "demo" && (
+          <p>
+            Signaux reçus :{" "}
+            {typeof match.view.score === "number" ? match.view.score : 0}
+          </p>
+        )
+      )}
       {active && (
         <p>
           Temps restant :{" "}
@@ -373,7 +450,7 @@ export default function RoomLab({ path }: { path: string }) {
           {me.ready ? "Annuler ma confirmation" : "Reprendre"}
         </button>
       )}
-      {me && match.phase === "running" && (
+      {me && match.game.id === "demo" && match.phase === "running" && (
         <button
           type="button"
           disabled={me.view?.contributed === true || !ready}
@@ -431,7 +508,9 @@ export default function RoomLab({ path }: { path: string }) {
               </div>
             </div>
             <aside className={lab.tvSide}>
-              <h2>Participants ({room.players.length})</h2>
+              <h2>
+                {quiz ? "Classement" : "Participants"} ({room.players.length})
+              </h2>
               <ul
                 className={lab.tvPlayers}
                 style={
@@ -440,9 +519,17 @@ export default function RoomLab({ path }: { path: string }) {
                   } as CSSProperties
                 }
               >
-                {room.players.map((player) => (
+                {tvPlayers.map((player) => (
                   <li key={player.id}>
                     <span className={lab.tvName}>{player.name}</span>
+                    {quiz && (
+                      <strong
+                        className={lab.quizScore}
+                        aria-label={`${scores.get(player.id) ?? 0} points`}
+                      >
+                        {scores.get(player.id) ?? 0}
+                      </strong>
+                    )}
                     {player.host && <span className={lab.tvRole}>Hôte</span>}
                     {!player.available && (
                       <span className={lab.tvRole}>Absent</span>
@@ -795,11 +882,30 @@ export default function RoomLab({ path }: { path: string }) {
                     ))}
                   </select>
                 </label>
+                {room.game === quizId && (
+                  <label>
+                    Langue des questions
+                    <select
+                      value={questionLocale}
+                      disabled={active}
+                      onChange={(event) =>
+                        setQuestionLocale(event.target.value as QuizLocale)
+                      }
+                    >
+                      <option value="fr">Français</option>
+                      <option value="en">English</option>
+                    </select>
+                  </label>
+                )}
                 <button
                   type="button"
                   disabled={active || !room.tv || !ready}
                   onClick={() =>
-                    void send({ type: "start", revision: room.revision })
+                    void send({
+                      type: "start",
+                      revision: room.revision,
+                      locale: questionLocale,
+                    })
                   }
                 >
                   Lancer la partie

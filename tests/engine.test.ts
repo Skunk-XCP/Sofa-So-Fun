@@ -344,4 +344,87 @@ describe("moteur multijoueur", () => {
       false,
     );
   });
+
+  it("arbitre les questions du quiz, préserve le chrono et révèle le score une seule fois", () => {
+    const { actor, host, join, pair, jump, match } = fixture();
+    const player = actor();
+    const tv = actor();
+    const playerToken = join(player, "Jo Quiz");
+    pair(tv);
+    expect(host.submit({ type: "select", game: "quiz-sabotage" }).ok).toBe(
+      true,
+    );
+    expect(
+      host.submit({ type: "start", revision: host.room.revision, locale: "en" })
+        .ok,
+    ).toBe(true);
+
+    const first = match();
+    const answer = {
+      type: "action",
+      match: first.id,
+      epoch: first.epoch,
+      action: "octopus:1",
+    } as const;
+    expect(first.view).toMatchObject({
+      locale: "en",
+      stage: "question",
+      number: 1,
+    });
+    expect(tv.room.match?.view).not.toHaveProperty("correct");
+    expect(tv.room.match?.view).not.toHaveProperty("options");
+    expect(host.self.view?.selected).toBeNull();
+    expect(player.submit({ ...answer, action: "octopus:99" }).ok).toBe(false);
+    expect(player.submit(answer).ok).toBe(true);
+    expect(player.submit({ ...answer, action: "octopus:0" }).ok).toBe(false);
+    expect(host.self.view?.selected).toBeNull();
+    expect(player.self.view?.selected).toBe("octopus:1");
+    expect(tv.submit(answer).ok).toBe(false);
+
+    jump(5_000);
+    player.disconnect();
+    expect(match()).toMatchObject({ phase: "paused", remaining: 15_000 });
+    jump(90_000);
+    const returning = actor();
+    expect(returning.submit({ type: "restore", token: playerToken }).ok).toBe(
+      true,
+    );
+    expect(returning.self.view?.selected).toBe("octopus:1");
+    const ready = {
+      type: "ready",
+      match: first.id,
+      epoch: match().epoch,
+      ready: true,
+    } as const;
+    host.submit(ready);
+    returning.submit(ready);
+    jump(timings.resume + 14_999);
+    expect(match().view).not.toHaveProperty("correct");
+    jump(1);
+    expect(match().view).toMatchObject({
+      stage: "reveal",
+      correct: { label: "Eight" },
+      ranking: [
+        { player: returning.self.id, score: 1 },
+        { player: host.self.id, score: 0 },
+      ],
+    });
+    expect(host.submit({ ...answer, epoch: match().epoch }).ok).toBe(false);
+
+    jump(6_000);
+    expect(match().view).toMatchObject({ stage: "question", number: 2 });
+    expect(match().view).not.toHaveProperty("correct");
+    expect(host.submit(answer).ok).toBe(false);
+    expect(returning.self.view?.selected).toBeNull();
+    jump(20_000);
+    expect(match().view).toMatchObject({ stage: "reveal", number: 2 });
+    jump(6_000);
+    jump(20_000);
+    expect(match().view).toMatchObject({ stage: "reveal", number: 3 });
+    jump(6_000);
+    expect(match()).toMatchObject({
+      phase: "finished",
+      view: { ranking: [{ score: 1 }, { score: 0 }] },
+    });
+  });
 });

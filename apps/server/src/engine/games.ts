@@ -1,9 +1,12 @@
 import type { GameData } from "@sofa/shared/rooms";
+import type { QuizLocale } from "@sofa/shared/quiz";
+import { quizSabotage } from "./quiz";
 
 export type GameInstance = {
   required: () => readonly string[];
   action: (player: string, command: string) => boolean;
   onLeave: (player: string) => boolean;
+  onDeadline?: () => number | null;
   expectsInteraction: () => boolean;
   canContinue?: () => boolean;
   lateEntry?: { available: () => boolean; add: (player: string) => void };
@@ -17,7 +20,7 @@ export type GameDefinition = {
   min: number;
   max: number;
   duration: number;
-  create: (players: string[]) => GameInstance;
+  create: (players: string[], locale: QuizLocale) => GameInstance;
 };
 
 const demonstration: GameDefinition = {
@@ -55,4 +58,5 @@ const demonstration: GameDefinition = {
 
 export const games: ReadonlyMap<string, GameDefinition> = new Map([
   [demonstration.id, demonstration],
+  [quizSabotage.id, quizSabotage],
 ]);
