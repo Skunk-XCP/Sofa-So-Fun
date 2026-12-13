@@ -105,9 +105,9 @@ export default function MiniGamesLab() {
     return (
       <main
         className={
-          trial.game === "shooter" && !result
-            ? `${styles.main} ${styles.arcade}`
-            : styles.main
+          trial.game === "shooter"
+            ? `${styles.main} ${styles.gameScreen} ${styles.arcade}`
+            : `${styles.main} ${styles.gameScreen}`
         }
       >
         <div className={styles.top}>
@@ -122,67 +122,72 @@ export default function MiniGamesLab() {
             </button>
           )}
         </div>
-        {result ? (
-          <section
-            className={styles.transition}
-            aria-label="Résultat du mini-jeu"
+        <div className={styles.stage}>
+          <div
+            className={styles.board}
+            inert={startsAt !== undefined || Boolean(result)}
           >
-            <h2 className={styles.outcome} data-victory={result.success}>
-              {result.success ? "Victoire" : "Échec"}
-            </h2>
-            <p>
-              Score {result.score} · {result.elapsed.toFixed(1)} s
-            </p>
-            {result.success &&
-              (reward ? (
-                <p className={styles.reward} role="status">
-                  Objet récupéré <strong>{reward}</strong>
-                </p>
-              ) : (
+            <Component
+              key={run}
+              settings={trial.settings}
+              seed={trial.seed}
+              started={startsAt === undefined}
+              finished={Boolean(result)}
+              onFinish={finish}
+            />
+          </div>
+          {startsAt !== undefined && (
+            <MiniGameCountdown startsAt={startsAt} onStart={begin} />
+          )}
+          {result && (
+            <section
+              className={styles.resultSheet}
+              aria-label="Résultat du mini-jeu"
+            >
+              <h2 className={styles.outcome} data-victory={result.success}>
+                {result.success ? "Victoire" : "Échec"}
+              </h2>
+              <p>
+                Score {result.score} · {result.elapsed.toFixed(1)} s
+              </p>
+              {result.success &&
+                (reward ? (
+                  <p className={styles.reward} role="status">
+                    Objet récupéré <strong>{reward}</strong>
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.mysteryBox}
+                    onClick={() =>
+                      setReward(
+                        testItems[Math.floor(Math.random() * testItems.length)],
+                      )
+                    }
+                  >
+                    <span className={styles.gift} aria-hidden="true" />
+                    Ouvrir la boîte mystère
+                  </button>
+                ))}
+              <div className={styles.resultActions}>
                 <button
                   type="button"
-                  className={styles.mysteryBox}
-                  onClick={() =>
-                    setReward(
-                      testItems[Math.floor(Math.random() * testItems.length)],
-                    )
-                  }
+                  className={styles.secondary}
+                  onClick={() => launch(result)}
                 >
-                  <span className={styles.gift} aria-hidden="true" />
-                  Ouvrir la boîte mystère
+                  Rejouer le même essai
                 </button>
-              ))}
-            <button
-              type="button"
-              className={styles.secondary}
-              onClick={() => launch(result)}
-            >
-              Rejouer le même essai
-            </button>
-            <button
-              type="button"
-              className={styles.secondary}
-              onClick={leaveTrial}
-            >
-              Retour au labo
-            </button>
-          </section>
-        ) : (
-          <div className={styles.stage}>
-            <div className={styles.board} inert={startsAt !== undefined}>
-              <Component
-                key={run}
-                settings={trial.settings}
-                seed={trial.seed}
-                started={startsAt === undefined}
-                onFinish={finish}
-              />
-            </div>
-            {startsAt !== undefined && (
-              <MiniGameCountdown startsAt={startsAt} onStart={begin} />
-            )}
-          </div>
-        )}
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  onClick={leaveTrial}
+                >
+                  Retour au labo
+                </button>
+              </div>
+            </section>
+          )}
+        </div>
       </main>
     );
   }

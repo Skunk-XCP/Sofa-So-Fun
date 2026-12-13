@@ -147,34 +147,6 @@
   inset: 44% 15% auto;
   pointer-events: none;
 }
-.cups {
-  position: relative;
-  width: 100%;
-  height: 7rem;
-}
-.main .cup {
-  position: absolute;
-  top: 0;
-  transform: translateX(-50%);
-  min-height: 6rem;
-  padding: 0.5rem 0;
-  background: transparent;
-  transition-property: left;
-}
-.cupShape {
-  display: block;
-  height: 4.5rem;
-  background: #ffa776;
-  clip-path: polygon(20% 5%, 80% 5%, 99% 100%, 1% 100%);
-}
-.ball {
-  display: block;
-  width: 1.1rem;
-  height: 1.1rem;
-  margin: 0.2rem auto 0;
-  border-radius: 50%;
-  background: #e8ff80;
-}
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -199,54 +171,27 @@
 .tiles button:disabled:not([data-empty="true"]) {
   opacity: 0.65;
 }
-.cupShape[data-move="1"] {
-  animation: cup-up ease-in-out;
-}
-.cupShape[data-move="-1"] {
-  animation: cup-down ease-in-out;
-}
-@keyframes cup-up {
-  50% {
-    transform: translateY(-0.65rem);
-  }
-}
-@keyframes cup-down {
-  50% {
-    transform: translateY(0.65rem);
-  }
-}
-
-.transition {
-  min-height: min(65dvh, 30rem);
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 1rem;
-  padding: clamp(1rem, 5vw, 2rem);
-  text-align: center;
-}
 .countdown,
-.transition .outcome {
+.resultSheet .outcome {
   margin: 0;
-  font-size: clamp(3rem, 16vw, 7rem);
+  font-size: clamp(2.6rem, 13vw, 6rem);
   font-weight: 850;
   line-height: 1;
   color: #def878;
   font-variant-numeric: tabular-nums;
 }
-.transition .outcome[data-victory="false"] {
+.resultSheet .outcome[data-victory="false"] {
   color: #ff9aaf;
 }
 .main .mysteryBox {
   display: grid;
   justify-items: center;
   gap: 0.6rem;
-  padding: 1rem;
-  margin-block: 0.35rem;
+  padding: 0.45rem 0.85rem;
 }
 .gift {
-  width: 3.75rem;
-  height: 3.1rem;
+  width: 2.85rem;
+  height: 2.25rem;
   border-radius: 0.45rem;
   border-top: 0.52rem solid #b872ff;
   background: linear-gradient(90deg, #553485 41%, #f6a0f4 41% 59%, #553485 59%);
@@ -410,4 +355,358 @@
 .main .fire button:active {
   background: #8dfaff;
   color: #0b1030;
+}
+
+.main.gameScreen {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 100dvh;
+  padding: 0;
+}
+.gameScreen button {
+  -webkit-tap-highlight-color: transparent;
+}
+.gameScreen > .top {
+  min-height: 3.2rem;
+  padding: 0.35rem 0.8rem;
+  border-bottom: 1px solid #ffffff24;
+  background: #171126;
+}
+.gameScreen h1 {
+  margin: 0;
+  font-size: clamp(1.05rem, 5vw, 1.7rem);
+}
+.gameScreen .board {
+  height: 100%;
+}
+.gameScreen .play {
+  box-sizing: border-box;
+  height: 100%;
+  margin: 0;
+  padding: 1.2rem 0.9rem;
+  border: 0;
+  border-radius: 0;
+  min-height: min(67dvh, 27rem);
+  align-content: start;
+}
+.gameScreen .play > p,
+.cupPrompt p {
+  justify-self: center;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid #ffffff39;
+  border-radius: 2rem;
+  background: #120e25ce;
+  color: #fff3da;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.gameScreen .memoryPlay {
+  background: radial-gradient(ellipse at 50% 50%, #51346c, #19152d 74%);
+}
+.gameScreen .tapPlay {
+  background: radial-gradient(ellipse at 50% 48%, #224f63, #102634 77%);
+}
+.gameScreen .puzzlePlay {
+  background: radial-gradient(ellipse at 50% 44%, #684241, #2c1729 78%);
+}
+.memoryPlay .circle {
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #22182d 18%,
+    #22182d 23%,
+    #9573bb56 24%,
+    #281b3b 25%,
+    #241b3d 56%,
+    #aa85d445 57%,
+    #241b3d 58%,
+    transparent 70%
+  );
+}
+.main .color {
+  background:
+    radial-gradient(circle at 42% 23%, #fff8f0af, transparent 34%), var(--color);
+  box-shadow:
+    inset 0 -0.5rem #18142555,
+    0 0.35rem #110c24;
+  transition:
+    filter 120ms,
+    box-shadow 120ms;
+}
+.main .color[data-touched="true"] {
+  outline: 2px solid #fffae8;
+  box-shadow:
+    0 0 1.15rem var(--color),
+    inset 0 -0.25rem #18142555;
+}
+.main .tapPlay .tiles {
+  padding: 0.55rem;
+  box-sizing: border-box;
+  background: #0b1821;
+  border: 1px solid #62afbe75;
+  border-radius: 1.2rem;
+}
+.main .tapPlay .tiles button {
+  background: linear-gradient(152deg, #27546a, #172b41);
+  border: 1px solid #66bed33d;
+  box-shadow: inset 0 -0.35rem #0813226b;
+}
+.main .tapPlay .tiles button[data-target="good"] {
+  background: radial-gradient(circle at 50% 35%, #f8ffc8, #b8ef56 70%);
+  box-shadow:
+    0 0 0.85rem #b8ef5680,
+    inset 0 -0.35rem #508a256e;
+}
+.main .tapPlay .tiles button[data-target="bad"] {
+  background: radial-gradient(circle at 50% 35%, #ffbad1, #ff638e 70%);
+  box-shadow:
+    0 0 0.65rem #ff638e80,
+    inset 0 -0.35rem #8524487d;
+}
+.main .tapPlay .tiles button[data-hit="true"] {
+  box-shadow: inset 0 0 0 3px #f7fff0;
+}
+.main .puzzleBoard {
+  background: #2b182f;
+  border-color: #e3a77884;
+  box-shadow: 0 0.48rem #1c1022;
+}
+.main .puzzleBoard button:not([data-empty="true"]) {
+  background: linear-gradient(150deg, #ffe1a0, #df9369);
+  box-shadow:
+    inset 0 2px #fff3cfb2,
+    0 3px #7f425b;
+}
+.gameScreen .resultSheet {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  padding: 0.9rem 0.7rem max(0.9rem, env(safe-area-inset-bottom));
+  border-top: 1px solid #e8cbe169;
+  border-radius: 1.1rem 1.1rem 0 0;
+  color: #fcf1ec;
+  background:
+    radial-gradient(ellipse at 50% 0, #83506870, transparent 70%),
+    linear-gradient(170deg, #372545f7, #181226f9);
+  box-shadow: 0 -0.65rem 2rem #10091c99;
+  text-align: center;
+  animation: result-arrival 260ms ease-out both;
+}
+.resultActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+@keyframes result-arrival {
+  from {
+    transform: translateY(0.8rem);
+    opacity: 0;
+  }
+}
+.cupStage {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  min-height: 100%;
+  overflow: hidden;
+  padding-top: min(7vh, 3rem);
+  background: radial-gradient(
+    ellipse at 50% 18%,
+    #f3a05f,
+    #a65268 34%,
+    #52234e 66%,
+    #21162f
+  );
+}
+.cupBackdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      105deg,
+      #260a3a22 0 9%,
+      #ffce8b18 9% 9.5%,
+      transparent 9.5% 21%
+    ),
+    radial-gradient(ellipse at 50% 66%, #fbd4a347 0 18%, transparent 68%);
+  border-inline: min(2.5vw, 1.25rem) solid #421d41;
+  box-shadow: inset 0 0 3rem #32143396;
+}
+.cupPrompt {
+  display: grid;
+  position: relative;
+  padding: 0 0.5rem;
+  z-index: 2;
+  text-align: center;
+}
+.cupPrompt strong {
+  margin-inline-start: 0.45em;
+  color: #ffd283;
+}
+.cups {
+  position: relative;
+  width: min(96%, 34rem);
+  height: clamp(10.5rem, 33dvh, 16rem);
+  margin: 0 auto;
+}
+.cups::before {
+  content: "";
+  position: absolute;
+  inset: 52% 0 5%;
+  border: clamp(0.35rem, 1.2vw, 0.7rem) solid #e4a957;
+  border-radius: 45% 45% 31% 31% / 46% 46% 25% 25%;
+  background: radial-gradient(ellipse, #39888d, #205d72 65%, #184656), #225269;
+  box-shadow:
+    inset 0 0 0 2px #ffdc8d9c,
+    inset 0 0.5rem 1rem #12253786,
+    0 0.7rem #823e53,
+    0 1.8rem 1.3rem #260f35b9;
+}
+.main .cup {
+  position: absolute;
+  top: 24%;
+  bottom: 21%;
+  transform: translateX(-50%);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transition-property: left;
+  transition-timing-function: ease-in-out;
+}
+.main .cup:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.cupMotion,
+.cupShape {
+  position: absolute;
+  inset: 0 0 10%;
+}
+.cupMotion[data-move="1"] {
+  animation: cup-front var(--swap-ms) ease-in-out;
+}
+.cupMotion[data-move="-1"] {
+  animation: cup-back var(--swap-ms) ease-in-out;
+}
+@keyframes cup-front {
+  50% {
+    transform: translateY(18%) scale(1.05);
+  }
+}
+@keyframes cup-back {
+  50% {
+    transform: translateY(-18%) scale(0.91);
+  }
+}
+.cupShape {
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 35% 12%, #ffccb984 0%, transparent 43%),
+    linear-gradient(
+      95deg,
+      #742247,
+      #f25462 22%,
+      #fc7c6f 44%,
+      #b33155 76%,
+      #621c4a
+    );
+  clip-path: polygon(
+    20% 5%,
+    30% 0,
+    70% 0,
+    80% 5%,
+    99% 86%,
+    98% 95%,
+    85% 99%,
+    15% 99%,
+    2% 95%,
+    1% 86%
+  );
+  transition: transform 420ms cubic-bezier(0.19, 0.89, 0.31, 1.24);
+  transform-origin: 50% 95%;
+}
+.cupShape::before {
+  content: "";
+  position: absolute;
+  inset: 1% 20% auto;
+  height: 12%;
+  border-radius: 50%;
+  background: linear-gradient(#ffc8a7, #c9536c);
+  box-shadow: 0 2px #a83050;
+}
+.cupShape::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 3%;
+  height: 13%;
+  border-radius: 0 0 48% 48% / 0 0 40% 40%;
+  background: linear-gradient(
+    90deg,
+    #ad5e4d,
+    #ffd484 32%,
+    #fff0ae 49%,
+    #be794c 83%,
+    #864341
+  );
+  box-shadow: 0 -2px #ffa679ad;
+}
+.cupShape span {
+  position: absolute;
+  inset: 20% auto 25% 27%;
+  width: 10%;
+  border-radius: 50%;
+  transform: rotate(9deg);
+  background: linear-gradient(#fff0db8c, #fff0db00);
+}
+.cup[data-raised="true"] .cupShape {
+  transform: translateY(-64%) rotate(-21deg);
+}
+.cup[data-delayed="true"] .cupShape {
+  transition-delay: 250ms;
+}
+.cupShadow {
+  position: absolute;
+  inset: auto 1% 3%;
+  height: 17%;
+  border-radius: 50%;
+  background: #0b253780;
+  filter: blur(3px);
+}
+.ball {
+  position: absolute;
+  inset: auto 0 7%;
+  width: clamp(1rem, 6vw, 2rem);
+  aspect-ratio: 1;
+  margin: auto;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 33% 29%,
+    #fffbc9 0 8%,
+    #ffdd66 26%,
+    #ffad2d 57%,
+    #a95437 85%
+  );
+  box-shadow:
+    0 0 1rem #ffd46b82,
+    0 0.15rem 0.3rem #301a32a0;
+}
+.cup[data-delayed="true"] .ball {
+  animation: result-arrival 240ms 370ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gameScreen .resultSheet,
+  .cupMotion[data-move],
+  .cup[data-delayed="true"] .ball {
+    animation: none;
+  }
+  .cupShape,
+  .cup[data-delayed="true"] .cupShape {
+    transition: none;
+  }
 }

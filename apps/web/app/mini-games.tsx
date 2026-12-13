@@ -9,6 +9,7 @@ export type GameProps = {
   settings: Record<string, number>;
   seed: number;
   started: boolean;
+  finished: boolean;
   onFinish: (result: Result) => void;
 };
 type Setting = [
@@ -105,7 +106,7 @@ const colors = [
   "#5aefda",
 ];
 
-function Memory({ seed, settings, started, onFinish }: GameProps) {
+function Memory({ seed, settings, started, finished, onFinish }: GameProps) {
   const { count, length, flash, seconds } = settings;
   const [sequence] = useState(() => {
     const random = randomNumber(seed);
@@ -123,13 +124,15 @@ function Memory({ seed, settings, started, onFinish }: GameProps) {
   const showing = step < length * 2;
   const lit = started && showing && step % 2 === 0 ? sequence[step / 2] : -1;
   const [entered, setEntered] = useState(0);
+  const [touched, setTouched] = useState<number>();
   return (
-    <div className={styles.play}>
+    <div className={`${styles.play} ${styles.memoryPlay}`}>
       {showing ? (
         <p>Observe la séquence</p>
       ) : (
         <Clock
           duration={seconds}
+          running={!finished}
           onTimeout={() => onFinish({ success: false, score: entered })}
         >
           {(remaining) => <p>Reproduis la séquence · {remaining} s</p>}
@@ -144,6 +147,7 @@ function Memory({ seed, settings, started, onFinish }: GameProps) {
               key={name}
               className={styles.color}
               data-lit={lit === index}
+              data-touched={touched === index}
               style={
                 {
                   "--x": `${50 + 34 * Math.cos(angle)}%`,
@@ -151,14 +155,17 @@ function Memory({ seed, settings, started, onFinish }: GameProps) {
                   "--color": colors[index],
                 } as CSSProperties
               }
-              disabled={showing}
+              disabled={showing || finished}
               aria-label={name}
               onClick={() => {
+                setTouched(index);
                 if (sequence[entered] !== index)
                   onFinish({ success: false, score: entered });
-                else if (entered + 1 === length)
-                  onFinish({ success: true, score: length });
-                else setEntered(entered + 1);
+                else {
+                  setEntered(entered + 1);
+                  if (entered + 1 === length)
+                    onFinish({ success: true, score: length });
+                }
               }}
             >
               {index + 1}
@@ -175,14 +182,16 @@ function Memory({ seed, settings, started, onFinish }: GameProps) {
 
 function Clock({
   duration,
+  running,
   onTimeout,
   children,
 }: {
   duration: number;
+  running: boolean;
   onTimeout: () => void;
   children: (remaining: number) => React.ReactNode;
 }) {
-  const { remaining } = useCountdown(duration, onTimeout);
+  const { remaining } = useCountdown(duration, onTimeout, running);
   return children(remaining);
 }
 
@@ -210,18 +219,45 @@ function Cups({ seed, settings, started, onFinish }: GameProps) {
     return () => window.clearTimeout(timer);
   }, [step, swaps, speed, started]);
   const guessing = step > swaps;
+  const [choice, setChoice] = useState<{ cup: number | null }>();
+  useEffect(() => {
+    if (!choice) return;
+    const success = choice.cup === moves.ball;
+    const timer = window.setTimeout(
+      () => onFinish({ success, score: Number(success) }),
+      success ? 520 : 820,
+    );
+    return () => window.clearTimeout(timer);
+  }, [choice, moves.ball, onFinish]);
+
   return (
-    <div className={styles.play}>
-      {guessing ? (
-        <Clock
-          duration={seconds}
-          onTimeout={() => onFinish({ success: false, score: 0 })}
-        >
-          {(remaining) => <p>Où est la balle ? · {remaining} s</p>}
-        </Clock>
-      ) : (
-        <p>{step === 0 ? "Repère la balle" : "Suis le gobelet"}</p>
-      )}
+    <div className={styles.cupStage}>
+      <div className={styles.cupBackdrop} aria-hidden="true" />
+      <div className={styles.cupPrompt}>
+        {guessing ? (
+          <Clock
+            duration={seconds}
+            running={!choice}
+            onTimeout={() => setChoice({ cup: null })}
+          >
+            {(remaining) =>
+              choice ? (
+                <p>
+                  {choice.cup === moves.ball
+                    ? "Balle trouvée !"
+                    : "La balle était ici"}
+                </p>
+              ) : (
+                <p>
+                  Où est la balle ? <strong>{remaining} s</strong>
+                </p>
+              )
+            }
+          </Clock>
+        ) : (
+          <p>{step === 0 ? "Repère la balle" : "Suis le gobelet"}</p>
+        )}
+      </div>
       <div className={styles.cups}>
         {moves.frames[0].map((id) => {
           const slot = moves.frames[Math.min(step, swaps)].indexOf(id);
@@ -229,34 +265,51 @@ function Cups({ seed, settings, started, onFinish }: GameProps) {
             step > 0 && step <= swaps
               ? slot - moves.frames[step - 1].indexOf(id)
               : 0;
+          const ballVisible =
+            id === moves.ball && ((started && step === 0) || Boolean(choice));
+          const raised = ballVisible || choice?.cup === id;
+          const delayed = Boolean(
+            choice && choice.cup !== null && choice.cup !== id && ballVisible,
+          );
           return (
             <button
               type="button"
               key={id}
-              disabled={!guessing}
+              disabled={!guessing || Boolean(choice)}
               aria-label={`Gobelet ${slot + 1}`}
               className={styles.cup}
-              style={{
-                left: `${((slot + 0.5) * 100) / count}%`,
-                width: `${80 / count}%`,
-                transitionDuration: `${speed * 0.82}ms`,
-              }}
-              onClick={() =>
-                onFinish({
-                  success: id === moves.ball,
-                  score: Number(id === moves.ball),
-                })
+              data-raised={raised}
+              data-delayed={delayed}
+              style={
+                {
+                  left: `${((slot + 0.5) * 100) / count}%`,
+                  width: `${88 / count}%`,
+                  transitionDuration: `${speed * 0.82}ms`,
+                  "--swap-ms": `${speed * 0.82}ms`,
+                } as CSSProperties
               }
+              onClick={() => {
+                if (!choice) setChoice({ cup: id });
+              }}
             >
+              <span className={styles.cupShadow} aria-hidden="true" />
+              {ballVisible && (
+                <span
+                  className={styles.ball}
+                  role="img"
+                  aria-label="Balle dorée"
+                />
+              )}
               <span
                 key={step}
-                className={styles.cupShape}
                 data-move={movement || undefined}
-                style={{ animationDuration: `${speed * 0.82}ms` }}
-              />
-              {started && step === 0 && id === moves.ball && (
-                <span className={styles.ball} />
-              )}
+                className={styles.cupMotion}
+                aria-hidden="true"
+              >
+                <span className={styles.cupShape}>
+                  <span />
+                </span>
+              </span>
             </button>
           );
         })}
@@ -265,7 +318,7 @@ function Cups({ seed, settings, started, onFinish }: GameProps) {
   );
 }
 
-function Tap({ seed, settings, started, onFinish }: GameProps) {
+function Tap({ seed, settings, started, finished, onFinish }: GameProps) {
   const { seconds, speed, goal, decoys } = settings;
   const [target, setTarget] = useState(-1);
   const [decoy, setDecoy] = useState(-1);
@@ -275,10 +328,10 @@ function Tap({ seed, settings, started, onFinish }: GameProps) {
   const { remaining, expired } = useCountdown(
     seconds,
     () => onFinish({ success: points >= goal, score: points }),
-    started,
+    started && !finished,
   );
   useEffect(() => {
-    if (!started) return;
+    if (!started || finished) return;
     const random = randomNumber(seed);
     targetRef.current = -1;
     function showTarget() {
@@ -292,9 +345,9 @@ function Tap({ seed, settings, started, onFinish }: GameProps) {
     showTarget();
     const timer = window.setInterval(showTarget, speed);
     return () => window.clearInterval(timer);
-  }, [seed, decoys, speed, started]);
+  }, [seed, decoys, speed, started, finished]);
   return (
-    <div className={styles.play}>
+    <div className={`${styles.play} ${styles.tapPlay}`}>
       <p>
         {points} / {goal} points · {remaining} s
       </p>
@@ -303,6 +356,7 @@ function Tap({ seed, settings, started, onFinish }: GameProps) {
           <button
             type="button"
             key={index}
+            data-hit={hit.current && index === target}
             data-target={
               index === target ? "good" : index === decoy ? "bad" : undefined
             }
@@ -322,8 +376,8 @@ function Tap({ seed, settings, started, onFinish }: GameProps) {
                 return;
               hit.current = true;
               const score = Math.max(0, points + (index === target ? 1 : -1));
+              setPoints(score);
               if (score >= goal) onFinish({ success: true, score });
-              else setPoints(score);
             }}
           >
             {index === target ? "✓" : index === decoy ? "×" : ""}
@@ -343,7 +397,7 @@ function neighbors(index: number, size: number) {
   ].filter((position) => position >= 0 && position < size * size);
 }
 
-function Puzzle({ seed, settings, started, onFinish }: GameProps) {
+function Puzzle({ seed, settings, started, finished, onFinish }: GameProps) {
   const { size, scramble, seconds } = settings;
   const [tiles, setTiles] = useState(() => {
     const random = randomNumber(seed);
@@ -372,7 +426,7 @@ function Puzzle({ seed, settings, started, onFinish }: GameProps) {
   const { remaining, expired } = useCountdown(
     seconds,
     () => onFinish({ success: false, score: moves }),
-    started,
+    started && !finished,
   );
   const blank = tiles.indexOf(0);
   const board = useRef<HTMLDivElement>(null);
@@ -391,12 +445,10 @@ function Puzzle({ seed, settings, started, onFinish }: GameProps) {
     if (expired()) return;
     const next = [...tiles];
     [next[index], next[blank]] = [next[blank], next[index]];
+    setTiles(next);
+    setMoves(moves + 1);
     if (next.every((value, position) => value === (position + 1) % next.length))
       onFinish({ success: true, score: moves + 1 });
-    else {
-      setTiles(next);
-      setMoves(moves + 1);
-    }
   }
 
   function startSlide(event: PointerEvent<HTMLButtonElement>, index: number) {
@@ -433,7 +485,7 @@ function Puzzle({ seed, settings, started, onFinish }: GameProps) {
   }
 
   return (
-    <div className={styles.play}>
+    <div className={`${styles.play} ${styles.puzzlePlay}`}>
       <p>
         {moves} déplacements · {remaining} s
       </p>
