@@ -339,3 +339,27 @@
 .tvQuizReveal h1 {
   color: #d9fb71;
 }
+
+.admissions {
+  margin-block: 1rem;
+  padding: clamp(0.75rem, 3vw, 1.25rem);
+  border-radius: 1rem;
+  background: #2c2442;
+}
+.admissions h2 {
+  margin-top: 0;
+}
+.admission {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+}
+.admission strong {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+.admission button + button {
+  margin: 0;
+}

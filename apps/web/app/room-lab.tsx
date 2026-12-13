@@ -698,12 +698,14 @@ export default function RoomLab({ path }: { path: string }) {
           </nav>
         </header>
       )}
-      <section className={lab.roomPanel}>
+      <section className={lab.roomPanel} key={room?.code ?? "entry"}>
         <h1>
-          {tv
-            ? "Écran TV"
+          {room
+            ? isHost
+              ? "Salle d’attente"
+              : "Ton salon"
             : hostPage
-              ? "Salon de l’hôte"
+              ? "Créer un salon"
               : "Rejoindre un salon"}
         </h1>
         {notice && <p role="status">{notice}</p>}
@@ -779,6 +781,86 @@ export default function RoomLab({ path }: { path: string }) {
                 Partager le lien d’invitation
               </button>
             )}
+            {me?.host && (
+              <section
+                className={lab.admissions}
+                aria-label="Demandes d’admission"
+              >
+                <h2>Demandes d’admission</h2>
+                {me.host.pending.length === 0 && (
+                  <p>Aucune demande pour le moment.</p>
+                )}
+                {me.host.pending.map((p) => (
+                  <div className={lab.admission} key={p.id}>
+                    <strong>{p.name}</strong>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void send({
+                          type: "admit",
+                          player: p.id,
+                          approve: true,
+                        })
+                      }
+                    >
+                      Accepter {p.name}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void send({
+                          type: "admit",
+                          player: p.id,
+                          approve: false,
+                        })
+                      }
+                    >
+                      Refuser {p.name}
+                    </button>
+                  </div>
+                ))}
+              </section>
+            )}
+            <h2>Participants</h2>
+            <ul>
+              {room.players.map((p) => (
+                <li key={p.id}>
+                  {p.name}
+                  {p.host ? " · Hôte" : ""}
+                  {!p.available ? " · Absent" : ""}
+                  {me?.host && p.id !== me.id && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={!p.available || !ready}
+                        onClick={() =>
+                          void send({ type: "offer", player: p.id })
+                        }
+                      >
+                        Proposer le rôle à {p.name}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (
+                            confirm(
+                              "Ce retrait peut interrompre la partie. Continuer ?",
+                            )
+                          )
+                            void send({
+                              type: "remove",
+                              player: p.id,
+                              confirmed: true,
+                            });
+                        }}
+                      >
+                        Retirer {p.name}
+                      </button>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
             <div className={lab.tvPanel}>
               <h2>Écran TV</h2>
               <p>{room.tv ? "Écran associé" : "Écran en attente"}</p>
@@ -852,46 +934,6 @@ export default function RoomLab({ path }: { path: string }) {
                 </div>
               )}
             </div>
-            <h2>Participants</h2>
-            <ul>
-              {room.players.map((p) => (
-                <li key={p.id}>
-                  {p.name}
-                  {p.host ? " · Hôte" : ""}
-                  {!p.available ? " · Absent" : ""}
-                  {me?.host && p.id !== me.id && (
-                    <>
-                      <button
-                        type="button"
-                        disabled={!p.available || !ready}
-                        onClick={() =>
-                          void send({ type: "offer", player: p.id })
-                        }
-                      >
-                        Proposer le rôle à {p.name}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (
-                            confirm(
-                              "Ce retrait peut interrompre la partie. Continuer ?",
-                            )
-                          )
-                            void send({
-                              type: "remove",
-                              player: p.id,
-                              confirmed: true,
-                            });
-                        }}
-                      >
-                        Retirer {p.name}
-                      </button>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
             {room.idleAt !== null && (
               <p role="status">
                 Salon inactif. Fermeture dans {seconds(room.idleAt)} s.
@@ -933,57 +975,6 @@ export default function RoomLab({ path }: { path: string }) {
             )}
             {me?.host && (
               <>
-                <h2 className={lab.admin}>Administration du salon</h2>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void send({
-                      type: "settings",
-                      privacy: formPrivacy(new FormData(e.currentTarget)),
-                    });
-                  }}
-                >
-                  <PrivacyFields key={room.privacy} initial={room.privacy} />
-                  <button>Appliquer la confidentialité</button>
-                </form>
-                <button
-                  type="button"
-                  onClick={() =>
-                    void send({ type: "lock", locked: !room.locked })
-                  }
-                >
-                  {room.locked ? "Déverrouiller" : "Verrouiller"} les admissions
-                </button>
-                <h3>Demandes d’admission</h3>
-                {me.host.pending.map((p) => (
-                  <p key={p.id}>
-                    {p.name}{" "}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void send({
-                          type: "admit",
-                          player: p.id,
-                          approve: true,
-                        })
-                      }
-                    >
-                      Accepter {p.name}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void send({
-                          type: "admit",
-                          player: p.id,
-                          approve: false,
-                        })
-                      }
-                    >
-                      Refuser {p.name}
-                    </button>
-                  </p>
-                ))}
                 <label>
                   Jeu
                   <select
@@ -1043,6 +1034,27 @@ export default function RoomLab({ path }: { path: string }) {
                     Interrompre la partie
                   </button>
                 )}
+                <h2 className={lab.admin}>Administration du salon</h2>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void send({
+                      type: "settings",
+                      privacy: formPrivacy(new FormData(e.currentTarget)),
+                    });
+                  }}
+                >
+                  <PrivacyFields key={room.privacy} initial={room.privacy} />
+                  <button>Appliquer la confidentialité</button>
+                </form>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void send({ type: "lock", locked: !room.locked })
+                  }
+                >
+                  {room.locked ? "Déverrouiller" : "Verrouiller"} les admissions
+                </button>
                 <button
                   type="button"
                   onClick={() => {

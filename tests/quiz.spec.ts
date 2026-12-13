@@ -17,9 +17,20 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
       tvContext.newPage(),
       guestContext.newPage(),
     ]);
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/hote");
+    await expect(
+      page.getByRole("heading", { name: "Créer un salon" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Demandes d’admission" }),
+    ).toHaveCount(0);
     await page.getByLabel("Pseudo").fill("Alice Quiz");
     await page.getByRole("button", { name: "Créer un salon" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Salle d’attente" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Pseudo")).toHaveCount(0);
     await page.evaluate(() => {
       Object.defineProperty(navigator, "share", {
         value: async ({ url }: ShareData) =>
@@ -45,7 +56,16 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
     await guest.goto(invite);
     await guest.getByLabel("Pseudo").fill("Jo Quiz");
     await guest.getByRole("button", { name: "Rejoindre" }).click();
-    await page.getByRole("button", { name: "Accepter Jo Quiz" }).click();
+    const admissions = page.getByRole("region", {
+      name: "Demandes d’admission",
+    });
+    await expect(
+      admissions.getByRole("button", { name: "Accepter Jo Quiz" }),
+    ).toBeInViewport();
+    await admissions.getByRole("button", { name: "Accepter Jo Quiz" }).click();
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "Jo Quiz" }),
+    ).toBeVisible();
     await page
       .getByRole("combobox", { name: "Jeu", exact: true })
       .selectOption("quiz-sabotage");
@@ -125,7 +145,7 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
       tv.getByRole("img", { name: "QR code d’invitation" }),
     ).toBeVisible();
     await expect(
-      guest.getByRole("heading", { name: "Rejoindre un salon" }),
+      guest.getByRole("heading", { name: "Ton salon" }),
     ).toBeVisible();
   } finally {
     await Promise.all([tvContext.close(), guestContext.close()]);
