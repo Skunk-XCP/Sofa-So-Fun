@@ -48,3 +48,9 @@ La [recette Google Cast](./prototypes/cast/README.md) décrit le test du Player 
 Lancer `npm run dev` ou compiler puis lancer `npm run start:lab`. Ouvrir `/hote` pour créer un salon. Inviter les joueurs dans `/jouer` et associer `/tv` depuis la vue hôte. Le serveur de lancement ordinaire `npm start` garde le laboratoire désactivé.
 
 Voir la [recette matérielle de phase 1](./docs/Recette%20materielle%20-%20Phase%201.md) pour les vérifications propres au téléphone, au réseau et à Google Cast.
+
+## Labo mini-jeux
+
+Après compilation, lancer `npm run start:lab`, puis ouvrir `/labo-mini-jeux` depuis un navigateur sur le réseau local. Le labo fonctionne sur un téléphone seul. Chaque jeu propose ses réglages et conserve les essais dans le navigateur. Rejouer un essai restaure ses paramètres et sa séquence, sa grille ou ses vagues d’ennemis.
+
+Le serveur standard ne publie pas cette route. Les composants de jeu sont indépendants du labo et pourront être utilisés dans les manches du quiz.

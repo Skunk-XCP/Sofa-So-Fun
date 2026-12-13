@@ -65,6 +65,11 @@ if (
     if (path !== "/")
       app.get(path + "/", (_request, reply) => reply.redirect(path, 308));
   }
+  if (lab) {
+    app.get("/labo-mini-jeux", (_request, reply) =>
+      reply.header("X-Robots-Tag", "noindex").sendFile("__spa-fallback.html"),
+    );
+  }
   for (const path of operationalPaths) {
     app.get(path, (_request, reply) =>
       reply.header("X-Robots-Tag", "noindex").sendFile("__spa-fallback.html"),

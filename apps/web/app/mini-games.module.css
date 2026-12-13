@@ -1,0 +1,235 @@
+.main {
+  box-sizing: border-box;
+  width: min(100%, 38rem);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+  color: #f9f4ff;
+  background: #1c1729;
+  font:
+    1rem/1.45 system-ui,
+    sans-serif;
+  color-scheme: dark;
+}
+:global(body):has(.main) {
+  margin: 0;
+  background: #1c1729;
+}
+.main h1 {
+  margin: 0 0 0.65rem;
+  font-size: clamp(1.45rem, 6vw, 2.4rem);
+  line-height: 1.1;
+}
+.main h2,
+.main p {
+  margin: 0;
+}
+.panel,
+.play {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #66557f;
+  border-radius: 1rem;
+  background: #302544;
+}
+.main button,
+.main select {
+  min-height: 2.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  padding: 0.45rem 0.75rem;
+  font: inherit;
+  font-weight: 700;
+}
+.main button {
+  background: #def878;
+  color: #231637;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.main button:focus-visible,
+.main select:focus-visible,
+.main summary:focus-visible {
+  outline: 3px solid #a7eaff;
+  outline-offset: 3px;
+}
+.main .secondary,
+.main select {
+  border-color: #9e86bc;
+  background: #34284a;
+  color: #f9f4ff;
+}
+.main summary {
+  padding-block: 0.45rem;
+  cursor: pointer;
+}
+.settings {
+  display: grid;
+  gap: 0.7rem;
+}
+.settings label {
+  display: grid;
+  gap: 0.25rem;
+}
+.settings strong {
+  color: #def878;
+}
+.settings input {
+  width: 100%;
+  accent-color: #def878;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.result {
+  color: #def878;
+  font-weight: 700;
+}
+.history {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history li {
+  border-top: 1px solid #66557f;
+  padding: 0.5rem 0;
+}
+.history dl {
+  margin: 0;
+}
+.history dl div {
+  display: flex;
+  justify-content: space-between;
+}
+.play {
+  text-align: center;
+}
+.circle {
+  position: relative;
+  width: min(100%, 24rem);
+  aspect-ratio: 1;
+  margin: auto;
+}
+.main .color {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 21%;
+  min-width: 2.55rem;
+  min-height: 2.55rem;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid #f9f4ff45;
+  border-radius: 50%;
+  color: #20192d;
+  background: var(--color);
+}
+.color:disabled {
+  opacity: 0.57;
+}
+.main .color[data-lit="true"] {
+  opacity: 1;
+  outline: 3px solid white;
+  box-shadow: 0 0 1.1rem var(--color);
+}
+.circleCenter {
+  position: absolute;
+  inset: 44% 15% auto;
+  pointer-events: none;
+}
+.cups {
+  position: relative;
+  width: 100%;
+  height: 7rem;
+}
+.main .cup {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  min-height: 6rem;
+  padding: 0.5rem 0;
+  background: transparent;
+  transition-property: left;
+}
+.cupShape {
+  display: block;
+  height: 4.5rem;
+  background: #ffa776;
+  clip-path: polygon(20% 5%, 80% 5%, 99% 100%, 1% 100%);
+}
+.ball {
+  display: block;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.2rem auto 0;
+  border-radius: 50%;
+  background: #e8ff80;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+  width: min(100%, 24rem);
+  margin: auto;
+}
+.main .tiles button {
+  aspect-ratio: 1;
+  font-size: clamp(1.25rem, 7vw, 2rem);
+  background: #9c87d4;
+}
+.main .tiles button[data-target="good"] {
+  background: #def878;
+}
+.main .tiles button[data-target="bad"] {
+  background: #ff8a9b;
+}
+.main .tiles button[data-empty="true"] {
+  background: #211a2d;
+}
+.tiles button:disabled:not([data-empty="true"]) {
+  opacity: 0.65;
+}
+.canvas {
+  display: block;
+  width: min(100%, 37vh);
+  margin: 0 auto;
+  height: auto;
+  touch-action: none;
+  border: 1px solid #66557f;
+  border-radius: 0.75rem;
+}
+.fire {
+  display: flex;
+  justify-content: space-between;
+}
+.fire button {
+  width: 34%;
+  user-select: none;
+}
+
+.cupShape[data-move="1"] {
+  animation: cup-up ease-in-out;
+}
+.cupShape[data-move="-1"] {
+  animation: cup-down ease-in-out;
+}
+@keyframes cup-up {
+  50% {
+    transform: translateY(-0.65rem);
+  }
+}
+@keyframes cup-down {
+  50% {
+    transform: translateY(0.65rem);
+  }
+}

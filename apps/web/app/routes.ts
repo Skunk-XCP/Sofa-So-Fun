@@ -1,6 +1,7 @@
 import type { RouteConfig } from "@react-router/dev/routes";
 import { publicPaths, operationalPaths } from "@sofa/shared/public-routes";
 export default [
+  { path: "/labo-mini-jeux", file: "mini-games-lab.tsx" },
   ...publicPaths.map((path, i) => ({
     id: "public-" + i,
     path,
