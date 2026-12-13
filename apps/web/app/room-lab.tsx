@@ -1,3 +1,4 @@
+import { QuizMiniGame, QuizWheel } from "./quiz-mini-game";
 import {
   createElement,
   useEffect,
@@ -502,6 +503,44 @@ export default function RoomLab({ path }: { path: string }) {
           replaced: "Cette session a été ouverte dans un autre onglet.",
         }[state.reason]
       : null;
+
+  if (
+    match &&
+    quiz?.draw &&
+    active &&
+    (quiz.stage === "wheel" ||
+      quiz.stage === "countdown" ||
+      quiz.stage === "mini")
+  ) {
+    const remaining = Math.min(
+      quizStageMs[quiz.stage],
+      Math.max(
+        0,
+        match.endsAt === null
+          ? match.remaining
+          : match.endsAt - (clock + offset.current),
+      ),
+    );
+    if (tv)
+      return (
+        <QuizWheel
+          game={quiz.draw.game}
+          stage={quiz.stage}
+          remaining={remaining}
+          paused={match.phase === "paused"}
+        />
+      );
+    if (me && match.phase === "running")
+      return (
+        <QuizMiniGame
+          key={`${match.id}:${quiz.number}`}
+          draw={quiz.draw}
+          stage={quiz.stage}
+          remaining={remaining}
+          onPause={() => void send({ type: "pause", match: match.id })}
+        />
+      );
+  }
 
   if (tv && match && quiz && match.phase !== "interrupted") {
     const finished = match.phase === "finished";

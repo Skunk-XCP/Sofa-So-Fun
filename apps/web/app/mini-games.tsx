@@ -1,3 +1,5 @@
+import { miniGameLabels, quizStageMs } from "@sofa/shared/quiz";
+import type { MiniGameId } from "@sofa/shared/quiz";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentType, CSSProperties, PointerEvent } from "react";
 import styles from "./mini-games.module.css";
@@ -21,7 +23,7 @@ type Setting = [
   step?: number,
 ];
 
-export const miniGameCountdownMs = 3_000;
+export const miniGameCountdownMs = quizStageMs.countdown;
 
 export function MiniGameCountdown({
   startsAt,
@@ -547,7 +549,7 @@ function Puzzle({ seed, settings, started, finished, onFinish }: GameProps) {
 }
 
 export const miniGames: Record<
-  string,
+  MiniGameId,
   {
     label: string;
     instruction: string;
@@ -556,7 +558,7 @@ export const miniGames: Record<
   }
 > = {
   memory: {
-    label: "Mémoire circulaire",
+    label: miniGameLabels.memory,
     instruction:
       "Observe les cases qui s’allument puis touche-les dans le même ordre.",
     Component: Memory,
@@ -568,7 +570,7 @@ export const miniGames: Record<
     },
   },
   cups: {
-    label: "Bonneteau",
+    label: miniGameLabels.cups,
     instruction: "Suis le gobelet qui cache la balle puis touche-le.",
     Component: Cups,
     settings: {
@@ -579,7 +581,7 @@ export const miniGames: Record<
     },
   },
   tap: {
-    label: "Tap Tap",
+    label: miniGameLabels.tap,
     instruction: "Touche les ✓ pour marquer. Les × te font perdre un point.",
     Component: Tap,
     settings: {
@@ -590,7 +592,7 @@ export const miniGames: Record<
     },
   },
   puzzle: {
-    label: "Puzzle express",
+    label: miniGameLabels.puzzle,
     instruction:
       "Fais glisser les tuiles voisines dans le vide. Remets-les dans l’ordre, case vide en bas à droite.",
     Component: Puzzle,
@@ -601,7 +603,7 @@ export const miniGames: Record<
     },
   },
   shooter: {
-    label: "Shoot’em up",
+    label: miniGameLabels.shooter,
     instruction:
       "Glisse sur le pavé du bas pour déplacer le vaisseau. Utilise l’un des deux boutons pour tirer.",
     Component: Shooter,
@@ -615,3 +617,12 @@ export const miniGames: Record<
     },
   },
 };
+
+export function miniGameDefaults(game: MiniGameId) {
+  return Object.fromEntries(
+    Object.entries(miniGames[game].settings).map(([key, [, initial]]) => [
+      key,
+      initial,
+    ]),
+  );
+}

@@ -1,0 +1,123 @@
+.projection {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 4vw;
+  padding: 5vh 6vw;
+  background: radial-gradient(
+    ellipse at 29% 56%,
+    #593381,
+    #251c47 51%,
+    #151024
+  );
+  color: #fff5e2;
+}
+.wheelHousing {
+  position: relative;
+  width: min(100%, 74vh);
+  margin: auto;
+  aspect-ratio: 1;
+}
+.wheel {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: clamp(0.35rem, 1.45vh, 1.1rem) solid #ffd58a;
+  border-radius: 50%;
+  background: conic-gradient(
+    from -36deg,
+    #614cbe 0 20%,
+    #a84366 20% 40%,
+    #225d72 40% 60%,
+    #9a4c30 60% 80%,
+    #3b527e 80% 100%
+  );
+  box-shadow:
+    inset 0 0 0 3px #fff3be8a,
+    0 0 0.4rem #fff0a8,
+    0 1.3rem 2rem #10091d;
+  transform: rotate(var(--angle));
+  transition: transform 230ms linear;
+}
+.wheel::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  inset: 43%;
+  border: 2px solid #fff4bf;
+  background: radial-gradient(circle at 35% 32%, #fff1b1, #e4a95c 54%, #9e6040);
+  box-shadow: 0 0.3rem 0.65rem #231631b8;
+}
+.pointer {
+  position: absolute;
+  z-index: 1;
+  top: -4%;
+  left: 50%;
+  width: 11%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  background: #fff2ae;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.sectorLabel {
+  position: absolute;
+  width: 34%;
+  left: var(--x);
+  top: var(--y);
+  transform: translate(-50%, -50%) rotate(var(--tilt));
+  text-align: center;
+  font-size: clamp(0.75rem, min(2.4vh, 2.2vw), 2rem);
+  line-height: 1.1;
+  font-weight: 800;
+  text-shadow: 0 2px #24172f;
+}
+.sectorLabel b {
+  display: block;
+  font-size: 1.35em;
+  color: #ffeda6;
+}
+.drawStatus h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, min(5.5vw, 8vh), 5rem);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.drawStatus p {
+  margin: 0.75rem 0 0;
+  font-size: clamp(1rem, 3.8vh, 2.6rem);
+}
+.drawStatus .digits {
+  color: #ffdf86;
+  font-size: clamp(3.2rem, 17vh, 10rem);
+  line-height: 1;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.waiting {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: #221935;
+  color: #fff4e2;
+}
+.waiting h1,
+.waiting p {
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wheel {
+    transition: none;
+  }
+  .wheel[data-spinning="true"] {
+    transform: none;
+  }
+}

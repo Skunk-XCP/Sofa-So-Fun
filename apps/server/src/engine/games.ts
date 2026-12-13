@@ -7,6 +7,7 @@ export type GameInstance = {
   action: (player: string, command: string) => boolean;
   onLeave: (player: string) => boolean;
   onDeadline?: () => number | null;
+  onResume?: () => number | undefined;
   expectsInteraction: () => boolean;
   canContinue?: () => boolean;
   lateEntry?: { available: () => boolean; add: (player: string) => void };

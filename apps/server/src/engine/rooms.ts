@@ -192,7 +192,11 @@ export function createRoomEngine(clock = Date.now, registry = games) {
       else if (match.resumeAt === null) match.resumeAt = now + timings.resume;
       else if (now >= match.resumeAt) {
         match.phase = "running";
-        match.endsAt = match.resumeAt + match.remaining;
+        const resetDuration = match.game.onResume?.();
+        match.remaining = resetDuration ?? match.remaining;
+        match.endsAt =
+          (resetDuration === undefined ? match.resumeAt : now) +
+          match.remaining;
         match.resumeAt = null;
         match.ready.clear();
         match.epoch++;

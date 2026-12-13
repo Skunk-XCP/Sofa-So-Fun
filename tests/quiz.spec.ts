@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-test("Quiz Sabotage affiche les questions, le classement et le retour au salon", async ({
+test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", async ({
   browser,
   page,
 }) => {
-  test.setTimeout(110_000);
+  test.setTimeout(165_000);
   const tvContext = await browser.newContext({
     viewport: { width: 854, height: 480 },
   });
@@ -141,9 +141,42 @@ test("Quiz Sabotage affiche les questions, le classement et le retour au salon",
     await page.getByRole("button", { name: "Reprendre" }).click();
     await guest.getByRole("button", { name: "Reprendre" }).click();
     await expect(tv.getByText("En pause")).toHaveCount(0, { timeout: 10_000 });
+    const wheel = tv.getByRole("heading", { name: "Roue des mini-jeux" });
+    await expect(wheel).toBeVisible({ timeout: 59_000 });
+    const waiting = guest.getByRole("heading", { name: "Regarde la TV" });
+    await expect(waiting).toBeVisible();
+    const drawHeading = tv.getByRole("heading", { level: 1 });
+    await expect(drawHeading).not.toHaveText("Roue des mini-jeux", {
+      timeout: 7_000,
+    });
+    const chosen = await drawHeading.innerText();
+    await expect(
+      page.getByRole("heading", { name: chosen, exact: true }),
+    ).toBeVisible();
+    await expect(
+      guest.getByRole("heading", { name: chosen, exact: true }),
+    ).toBeVisible();
+    await expect(tv.getByLabel("Départ du mini-jeu")).toBeVisible();
+    await expect(
+      guest.getByRole("status", { name: "Départ du mini-jeu" }),
+    ).toBeVisible();
+    await expect(
+      tv.getByText("À vous de jouer sur vos téléphones"),
+    ).toBeVisible();
+    await expect(
+      guest.getByRole("status", { name: "Départ du mini-jeu" }),
+    ).toHaveCount(0);
+    await expect(
+      tv.getByRole("heading", {
+        name: "Which instrument usually has 88 keys?",
+      }),
+    ).toBeVisible({ timeout: 25_000 });
+    await expect(
+      guest.getByRole("button", { name: "Piano", exact: true }),
+    ).toBeEnabled();
     await expect(
       tv.getByRole("heading", { name: "Classement final" }),
-    ).toBeVisible({ timeout: 60_000 });
+    ).toBeVisible({ timeout: 30_000 });
     const firstPlace = tv.getByRole("listitem").first();
     await expect(firstPlace).toContainText("Jo Quiz");
     await expect(firstPlace).toContainText("1 pts");

@@ -1,7 +1,10 @@
+import { miniGameId } from "@sofa/shared/quiz";
+import type { MiniGameId } from "@sofa/shared/quiz";
 import { useCallback, useRef, useState } from "react";
 import {
   MiniGameCountdown,
   miniGameCountdownMs,
+  miniGameDefaults,
   miniGames,
 } from "./mini-games";
 import styles from "./mini-games.module.css";
@@ -11,7 +14,11 @@ export const meta = () => [
   { name: "robots", content: "noindex" },
 ];
 
-type Trial = { game: string; settings: Record<string, number>; seed: number };
+type Trial = {
+  game: MiniGameId;
+  settings: Record<string, number>;
+  seed: number;
+};
 type Attempt = Trial & { success: boolean; score: number; elapsed: number };
 const storageKey = "sofa.mini-games.attempts";
 const testItems = ["Perturbateur", "Bouclier", "50/50"] as const;
@@ -25,18 +32,9 @@ function readHistory(): Attempt[] {
   }
 }
 
-function defaults(game: string) {
-  return Object.fromEntries(
-    Object.entries(miniGames[game].settings).map(([key, [, initial]]) => [
-      key,
-      initial,
-    ]),
-  );
-}
-
 export default function MiniGamesLab() {
-  const [game, setGame] = useState("memory");
-  const [settings, setSettings] = useState(() => defaults("memory"));
+  const [game, setGame] = useState<MiniGameId>("memory");
+  const [settings, setSettings] = useState(() => miniGameDefaults("memory"));
   const [attempts, setAttempts] = useState<Attempt[]>(readHistory);
   const [trial, setTrial] = useState<Trial>();
   const [run, setRun] = useState(0);
@@ -201,8 +199,9 @@ export default function MiniGamesLab() {
           id="mini-game"
           value={game}
           onChange={(event) => {
-            setGame(event.target.value);
-            setSettings(defaults(event.target.value));
+            const selectedGame = miniGameId.parse(event.target.value);
+            setGame(selectedGame);
+            setSettings(miniGameDefaults(selectedGame));
           }}
         >
           {Object.entries(miniGames).map(([id, definition]) => (
@@ -253,7 +252,7 @@ export default function MiniGamesLab() {
             <button
               type="button"
               className={styles.secondary}
-              onClick={() => setSettings(defaults(game))}
+              onClick={() => setSettings(miniGameDefaults(game))}
             >
               Réinitialiser les paramètres
             </button>

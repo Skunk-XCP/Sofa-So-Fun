@@ -423,6 +423,42 @@ describe("moteur multijoueur", () => {
     jump(6_000);
     jump(20_000);
     expect(match().view).toMatchObject({ stage: "reveal", number: 3 });
+    jump(5_999);
+    expect(match().view).not.toHaveProperty("draw");
+    jump(1);
+    expect(match().view).toMatchObject({ stage: "wheel", number: 3 });
+    const draw = match().view.draw;
+    expect(draw).toEqual({
+      game: expect.any(String),
+      seed: expect.any(Number),
+    });
+    expect(tv.room.match?.view.draw).toEqual(draw);
+    expect(returning.room.match?.view.draw).toEqual(draw);
+    expect(match().view).not.toHaveProperty("correct");
+    jump(4_499);
+    expect(match().view.stage).toBe("wheel");
+    jump(1);
+    expect(match().view).toMatchObject({ stage: "countdown", draw });
+    jump(2_999);
+    expect(match().view.stage).toBe("countdown");
+    jump(1);
+    expect(match().view).toMatchObject({ stage: "mini", draw });
+    jump(8_000);
+    expect(host.submit({ type: "pause", match: first.id }).ok).toBe(true);
+    const restart = { ...ready, epoch: match().epoch };
+    host.submit(restart);
+    returning.submit(restart);
+    jump(timings.resume);
+    expect(match()).toMatchObject({
+      phase: "running",
+      remaining: 18_000,
+      view: { stage: "mini", draw },
+    });
+    jump(18_000);
+    expect(match().view).toMatchObject({ stage: "question", number: 4 });
+    expect(match().view).not.toHaveProperty("draw");
+    jump(20_000);
+    expect(match().view).toMatchObject({ stage: "reveal", number: 4 });
     jump(6_000);
     expect(match()).toMatchObject({
       phase: "finished",
