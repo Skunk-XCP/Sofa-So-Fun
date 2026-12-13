@@ -1,9 +1,6 @@
-import { quizId } from "@sofa/shared/quiz";
+import { quizId, quizStageMs } from "@sofa/shared/quiz";
 import type { GameDefinition } from "./games";
 import { quizQuestions } from "./quiz-questions";
-
-const questionMs = 20_000;
-const revealMs = 6_000;
 
 export const quizSabotage: GameDefinition = {
   id: quizId,
@@ -11,7 +8,7 @@ export const quizSabotage: GameDefinition = {
   version: 1,
   min: 2,
   max: 12,
-  duration: questionMs,
+  duration: quizStageMs.question,
   create(players, locale) {
     const required = new Set(players);
     const scores = new Map(players.map((player) => [player, 0]));
@@ -54,13 +51,13 @@ export const quizSabotage: GameDefinition = {
               scores.set(player, (scores.get(player) ?? 0) + 1);
           }
           stage = "reveal";
-          return revealMs;
+          return quizStageMs.reveal;
         }
         if (index + 1 === quizQuestions.length) return null;
         index++;
         stage = "question";
         answers.clear();
-        return questionMs;
+        return quizStageMs.question;
       },
       onLeave(player) {
         required.delete(player);

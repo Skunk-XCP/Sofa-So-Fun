@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const quizId = "quiz-sabotage";
+export const quizStageMs = { question: 20_000, reveal: 6_000 } as const;
 export const quizLocale = z.enum(["fr", "en"]);
 export type QuizLocale = z.infer<typeof quizLocale>;
 const option = z.object({ id: z.string(), label: z.string() });

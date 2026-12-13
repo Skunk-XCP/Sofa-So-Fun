@@ -52,6 +52,13 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
     await expect(
       tv.getByRole("img", { name: "QR code d’invitation" }),
     ).toHaveCount(0);
+    const timer = tv.getByRole("progressbar", { name: "Temps restant" });
+    await expect(timer).toBeInViewport({ ratio: 1 });
+    await expect(timer).toHaveAttribute("max", "20000");
+    const initial = Number(await timer.getAttribute("value"));
+    await expect
+      .poll(async () => Number(await timer.getAttribute("value")))
+      .toBeLessThan(initial);
     await expect(tv.getByText("Écran associé")).toHaveCount(0);
     await expect(tv.getByText("Code du salon")).toHaveCount(0);
     await expect(tv.getByRole("list")).toHaveCount(0);
@@ -86,6 +93,12 @@ test("Quiz Sabotage projette la question et révèle le score après la réponse
     await expect(
       guest.getByRole("button", { name: "Mars", exact: true }),
     ).toBeEnabled();
+    await page.getByRole("button", { name: "Mettre en pause" }).click();
+    await expect(tv.getByText("En pause")).toBeVisible();
+    const pausedValue = await timer.getAttribute("value");
+    await tv.clock.install();
+    await tv.clock.runFor(1000);
+    await expect(timer).toHaveAttribute("value", pausedValue!);
     page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("button", { name: "Interrompre la partie" }).click();
     await guest.getByRole("button", { name: "Retour au salon" }).click();

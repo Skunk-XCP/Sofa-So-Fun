@@ -22,6 +22,7 @@ import {
 } from "./room-cast";
 import {
   quizId,
+  quizStageMs,
   quizPrivateView,
   quizPublicView,
   type QuizLocale,
@@ -469,6 +470,17 @@ export default function RoomLab({ path }: { path: string }) {
 
   if (tv && match && quiz && match.phase !== "interrupted") {
     const finished = match.phase === "finished";
+    const duration = quizStageMs[quiz.stage];
+    const remaining = Math.min(
+      duration,
+      Math.max(
+        0,
+        match.endsAt === null
+          ? match.remaining
+          : match.endsAt - (clock + offset.current),
+      ),
+    );
+    const remainingSeconds = Math.ceil(remaining / 1000);
     return (
       <main className={lab.tvQuizScreen}>
         {finished ? (
@@ -496,13 +508,7 @@ export default function RoomLab({ path }: { path: string }) {
               <span>
                 Question {quiz.number} / {quiz.total}
               </span>
-              <span>
-                {match.phase === "paused" ? "En pause" : ""}{" "}
-                {match.endsAt !== null
-                  ? seconds(match.endsAt)
-                  : Math.ceil(match.remaining / 1000)}{" "}
-                s
-              </span>
+              {match.phase === "paused" && <span>En pause</span>}
             </header>
             <h1 lang={quiz.locale}>{quiz.question}</h1>
             <footer>
@@ -524,6 +530,15 @@ export default function RoomLab({ path }: { path: string }) {
                     : ""}
                 </p>
               )}
+              <div className={lab.tvQuizTimer}>
+                <p>{remainingSeconds} s</p>
+                <progress
+                  aria-label="Temps restant"
+                  aria-valuetext={`${remainingSeconds} s`}
+                  value={remaining}
+                  max={duration}
+                />
+              </div>
             </footer>
           </>
         )}
