@@ -17,7 +17,10 @@ const app = Fastify({
 const io = new Server<ClientEvents, ServerEvents>(app.server);
 const lab =
   process.argv.includes("--room-lab") && process.env.NODE_ENV !== "production";
-const stopEngine = attachRoomEngine(io.of("/rooms"), lab);
+const stopEngine = attachRoomEngine(io.of("/rooms"), lab, {
+  testItems: process.env.SOFA_SABOTAGE_TEST_ITEMS === "1",
+  directMiniGame: process.env.SOFA_SABOTAGE_FAST_TEST === "1",
+});
 const results = await connectResults(process.env.DATABASE_URL, app.log);
 const stopRooms = lab
   ? attachMultiplayer(io, { roundMs, resetScores, scoreTap }, (room) => {
@@ -66,6 +69,9 @@ if (
       app.get(path + "/", (_request, reply) => reply.redirect(path, 308));
   }
   if (lab) {
+    app.get("/labo-presentateurs", (_request, reply) =>
+      reply.header("X-Robots-Tag", "noindex").sendFile("__spa-fallback.html"),
+    );
     app.get("/labo-mini-jeux", (_request, reply) =>
       reply.header("X-Robots-Tag", "noindex").sendFile("__spa-fallback.html"),
     );

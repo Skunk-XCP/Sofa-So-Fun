@@ -1,0 +1,71 @@
+.controller {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  width: min(100%, 34rem);
+  margin: auto;
+  padding: clamp(0.9rem, 5vw, 2rem);
+  color: #fff3fa;
+  background: #261b3b;
+  font:
+    1rem/1.35 system-ui,
+    sans-serif;
+}
+.controller header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.controller h1,
+.controller p {
+  margin: 0 0 0.65rem;
+}
+.controller header p {
+  white-space: nowrap;
+  color: #e9ffad;
+  font-weight: 800;
+}
+.targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.45rem;
+  padding: 0;
+  margin: 0.7rem 0;
+  list-style: none;
+}
+.controller button {
+  min-height: 2.8rem;
+  width: 100%;
+  border-radius: 0.65rem;
+  border: 1px solid #aa91ca;
+  padding: 0.4rem 0.7rem;
+  font: inherit;
+  font-weight: 750;
+  color: #fff3fa;
+  background: #47345f;
+}
+.targets button {
+  display: grid;
+  text-align: left;
+  height: 100%;
+}
+.targets button span {
+  overflow-wrap: anywhere;
+}
+.targets button[aria-pressed="true"],
+.controller .launch {
+  color: #241838;
+  background: #dcfa80;
+}
+.controller button:disabled {
+  background: #524d5c;
+  color: #dad3e0;
+  opacity: 0.75;
+}
+.controller button:focus-visible {
+  outline: 2px solid #a7f6ff;
+  outline-offset: 2px;
+}
+.controller .launch {
+  margin-bottom: 0.5rem;
+}

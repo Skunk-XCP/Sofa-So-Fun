@@ -7,9 +7,12 @@ import {
 } from "@sofa/shared/rooms";
 import { createRoomEngine } from "../apps/server/src/engine/rooms";
 
-function fixture() {
+function fixture(testItems = false, directMiniGame = false) {
   let now = 1_000_000;
-  const engine = createRoomEngine(() => now);
+  const engine = createRoomEngine(() => now, undefined, {
+    testItems,
+    directMiniGame,
+  });
   let number = 0;
   function actor(address = "lan") {
     let latest: Snapshot | undefined;
@@ -360,6 +363,9 @@ describe("moteur multijoueur", () => {
     ).toBe(true);
 
     const first = match();
+    const presenter = first.view.presenter;
+    expect(["Vince Volt", "Jojo Boom"]).toContain(presenter);
+    expect(tv.room.match?.view.presenter).toBe(presenter);
     const returnToLobby = { type: "returnToLobby", match: first.id } as const;
     expect(host.submit(returnToLobby).ok).toBe(false);
     const answer = {
@@ -391,6 +397,7 @@ describe("moteur multijoueur", () => {
     expect(returning.submit({ type: "restore", token: playerToken }).ok).toBe(
       true,
     );
+    expect(returning.room.match?.view.presenter).toBe(presenter);
     expect(returning.self.view?.selected).toBe("octopus:1");
     const ready = {
       type: "ready",
@@ -414,6 +421,7 @@ describe("moteur multijoueur", () => {
     expect(host.submit({ ...answer, epoch: match().epoch }).ok).toBe(false);
 
     jump(6_000);
+    expect(match().view.presenter).toBe(presenter);
     expect(match().view).toMatchObject({ stage: "question", number: 2 });
     expect(match().view).not.toHaveProperty("correct");
     expect(host.submit(answer).ok).toBe(false);
@@ -455,6 +463,9 @@ describe("moteur multijoueur", () => {
       view: { stage: "mini", draw },
     });
     jump(18_000);
+    expect(match().view).toMatchObject({ stage: "interlude" });
+    expect(host.self.view?.sabotage).toMatchObject({ held: false });
+    jump(5_000);
     expect(match().view).toMatchObject({ stage: "question", number: 4 });
     expect(match().view).not.toHaveProperty("draw");
     jump(20_000);
@@ -469,5 +480,109 @@ describe("moteur multijoueur", () => {
     expect(tv.room.match).toBeNull();
     expect(returning.room.match).toBeNull();
     expect(tv.room.tv).toBe(true);
+  });
+  it("réserve la cible atomiquement et applique le Perturbateur à la question suivante", () => {
+    const { actor, host, join, pair, jump, match } = fixture(true);
+    const target = actor();
+    const rival = actor();
+    const tv = actor();
+    join(target, "Cible");
+    join(rival, "Concurrent");
+    pair(tv);
+    host.submit({ type: "select", game: "quiz-sabotage" });
+    expect(
+      host.submit({ type: "start", revision: host.room.revision, locale: "en" })
+        .ok,
+    ).toBe(true);
+    const fire = () =>
+      ({
+        type: "sabotage",
+        match: match().id,
+        epoch: match().epoch,
+        target: target.self.id,
+      }) as const;
+    expect(host.submit(fire()).ok).toBe(false);
+    for (const ms of [
+      20_000, 6_000, 20_000, 6_000, 20_000, 6_000, 4_500, 3_000, 18_000,
+    ])
+      jump(ms);
+    expect(match()).toMatchObject({
+      remaining: 5_000,
+      view: { stage: "interlude" },
+    });
+    expect(tv.submit(fire()).ok).toBe(false);
+    expect(target.submit(fire()).ok).toBe(false);
+    expect(host.submit(fire()).ok).toBe(true);
+    expect(rival.submit(fire())).toMatchObject({
+      ok: false,
+      error: "cible_prise",
+    });
+    expect(rival.self.view?.sabotage).toEqual({
+      held: true,
+      reserved: [target.self.id],
+    });
+    expect(host.self.view?.sabotage).toEqual({
+      held: false,
+      reserved: [target.self.id],
+    });
+    expect(tv.room.match?.view).not.toHaveProperty("sabotage");
+    const rejectedAtDeadline = { ...fire(), target: host.self.id };
+    jump(5_000);
+    expect(rival.submit(rejectedAtDeadline).ok).toBe(false);
+    expect(match()).toMatchObject({
+      remaining: 20_000,
+      view: { stage: "question", number: 4 },
+    });
+    expect(target.self.view?.perturbed).toBe(true);
+    expect(target.self.view?.options).toEqual(host.self.view?.options);
+    expect(Array.isArray(target.self.view?.options)).toBe(true);
+    expect(rival.self.view?.options).toEqual(host.self.view?.options);
+    expect(
+      target.submit({
+        type: "action",
+        match: match().id,
+        epoch: match().epoch,
+        action: "piano:1",
+      }).ok,
+    ).toBe(true);
+  });
+  it("démarre la recette au mini-jeu puis conserve les quatre choix sur la question suivante", () => {
+    const { actor, host, join, pair, jump, match } = fixture(true, true);
+    const target = actor();
+    const tv = actor();
+    join(target, "Cible");
+    pair(tv);
+    host.submit({ type: "select", game: "quiz-sabotage" });
+    expect(
+      host.submit({ type: "start", revision: host.room.revision, locale: "en" })
+        .ok,
+    ).toBe(true);
+    expect(match()).toMatchObject({
+      remaining: 18_000,
+      view: { stage: "mini", number: 3 },
+    });
+    jump(18_000);
+    expect(
+      host.submit({
+        type: "sabotage",
+        match: match().id,
+        epoch: match().epoch,
+        target: target.self.id,
+      }).ok,
+    ).toBe(true);
+    jump(5_000);
+    expect(match()).toMatchObject({
+      remaining: 20_000,
+      view: { stage: "question", number: 4 },
+    });
+    expect(target.self.view?.options).toEqual(
+      expect.arrayContaining(
+        ["Violin", "Piano", "Trumpet", "Harp"].map((label) =>
+          expect.objectContaining({ label }),
+        ),
+      ),
+    );
+    expect(target.self.view?.perturbed).toBe(true);
+    expect(tv.room.match?.view).not.toHaveProperty("perturbed");
   });
 });

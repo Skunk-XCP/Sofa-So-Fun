@@ -62,6 +62,12 @@ export const roomCommand = z.discriminatedUnion("type", [
     epoch: z.number().int().nonnegative(),
     action: z.string().min(1).max(48),
   }),
+  z.object({
+    type: z.literal("sabotage"),
+    match: target,
+    epoch: z.number().int().nonnegative(),
+    target,
+  }),
   z.object({ type: z.literal("touch") }),
   z.object({
     type: z.literal("remove"),

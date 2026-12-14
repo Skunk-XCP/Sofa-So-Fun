@@ -5,9 +5,9 @@
   overflow: hidden;
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: 4vw;
-  padding: 5vh 6vw;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: 1vw;
+  padding: 4vh 3vw;
   background: radial-gradient(
     ellipse at 29% 56%,
     #593381,
@@ -16,17 +16,42 @@
   );
   color: #fff5e2;
 }
-.wheelHousing {
+.scene {
   position: relative;
-  width: min(100%, 74vh);
+  width: min(100%, 132vh);
+  aspect-ratio: 1160/800;
+  container-type: inline-size;
   margin: auto;
+}
+.wheelHousing {
+  position: absolute;
+  left: 0;
+  top: 12%;
+  width: 50%;
   aspect-ratio: 1;
+}
+.lever {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.leverHost {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 51.724138%;
+  height: 100%;
+  transform: scaleX(-1);
+  pointer-events: none;
 }
 .wheel {
   position: absolute;
   inset: 0;
   box-sizing: border-box;
-  border: clamp(0.35rem, 1.45vh, 1.1rem) solid #ffd58a;
+  border: 1cqw solid #ffd58a;
   border-radius: 50%;
   background: conic-gradient(
     from -36deg,
@@ -41,7 +66,6 @@
     0 0 0.4rem #fff0a8,
     0 1.3rem 2rem #10091d;
   transform: rotate(var(--angle));
-  transition: transform 230ms linear;
 }
 .wheel::after {
   content: "";
@@ -70,7 +94,7 @@
   top: var(--y);
   transform: translate(-50%, -50%) rotate(var(--tilt));
   text-align: center;
-  font-size: clamp(0.75rem, min(2.4vh, 2.2vw), 2rem);
+  font-size: 2.15cqw;
   line-height: 1.1;
   font-weight: 800;
   text-shadow: 0 2px #24172f;
@@ -119,5 +143,13 @@
   }
   .wheel[data-spinning="true"] {
     transform: none;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .projection {
+    grid-template-columns: 1fr;
+    align-content: center;
+    text-align: center;
   }
 }

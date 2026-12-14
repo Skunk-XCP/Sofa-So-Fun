@@ -3,6 +3,7 @@ import { z } from "zod";
 import { roomCommand, secret, type RoomReply } from "@sofa/shared/rooms";
 import { randomBytes } from "node:crypto";
 import { createRoomEngine } from "./rooms";
+import type { GameRecipe } from "./games";
 import type { Peer } from "./state";
 
 const packet = z.object({
@@ -10,8 +11,12 @@ const packet = z.object({
   command: roomCommand,
 });
 
-export function attachRoomEngine(namespace: Namespace, enabled: boolean) {
-  const engine = createRoomEngine();
+export function attachRoomEngine(
+  namespace: Namespace,
+  enabled: boolean,
+  recipe: GameRecipe = {},
+) {
+  const engine = createRoomEngine(undefined, undefined, enabled ? recipe : {});
   namespace.use((socket, next) => {
     if (!enabled) return next(new Error("laboratoire_desactive"));
     const origin = socket.handshake.headers.origin;

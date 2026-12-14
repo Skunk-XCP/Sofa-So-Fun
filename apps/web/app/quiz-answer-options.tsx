@@ -1,0 +1,103 @@
+import { useRef, useState } from "react";
+import type { RoomReply } from "@sofa/shared/rooms";
+import { randomNumber } from "./mini-game-random";
+import styles from "./room-lab.module.css";
+
+type Choice = { id: string; label: string };
+
+function rearrange(options: Choice[], steps: number) {
+  const shuffled = [...options];
+  if (shuffled.length < 2) return shuffled;
+  const seed = options.reduce(
+    (hash, { id }) =>
+      Array.from(id).reduce(
+        (next, char) => Math.imul(next, 31) + char.charCodeAt(0),
+        hash,
+      ),
+    0,
+  );
+  const random = randomNumber(seed);
+  for (let step = 0; step < steps; step++) {
+    // Sattolo moves every choice away from its previous slot.
+    for (let index = shuffled.length - 1; index > 0; index--) {
+      const other = random(index);
+      [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
+    }
+  }
+  return shuffled;
+}
+
+export function QuizAnswerOptions({
+  options,
+  selected,
+  elapsed,
+  perturbed,
+  disabled,
+  locale,
+  onAnswer,
+}: {
+  options: Choice[];
+  selected: string | null;
+  elapsed: number;
+  perturbed: boolean;
+  disabled: boolean;
+  locale: string;
+  onAnswer: (id: string) => Promise<RoomReply>;
+}) {
+  const pointer = useRef<{ slot: number; id: string } | null>(null);
+  const [submittedStep, setSubmittedStep] = useState<number>();
+  const step = perturbed ? 1 + Math.floor(elapsed / 1000) : 0;
+  const choices = rearrange(options, submittedStep ?? step);
+  const moving =
+    perturbed && !disabled && selected === null && submittedStep === undefined;
+  return (
+    <div
+      className={styles.quizOptions}
+      role="group"
+      aria-label="Choix de réponse"
+    >
+      {perturbed && (
+        <p className={styles.quizSabotage} role="status">
+          <strong>Perturbateur actif</strong>
+          <span>Les réponses changent de place chaque seconde.</span>
+        </p>
+      )}
+      {choices.map(({ id, label }, slot) => (
+        <button
+          key={slot}
+          type="button"
+          lang={locale}
+          disabled={
+            disabled || selected !== null || submittedStep !== undefined
+          }
+          aria-pressed={selected === id}
+          onPointerDown={(event) => {
+            if (event.isPrimary && event.button === 0)
+              pointer.current = { slot, id };
+          }}
+          onPointerCancel={() => {
+            pointer.current = null;
+          }}
+          onClick={async (event) => {
+            const captured =
+              event.detail > 0 && pointer.current?.slot === slot
+                ? pointer.current.id
+                : id;
+            pointer.current = null;
+            setSubmittedStep(step);
+            const reply = await onAnswer(captured);
+            if (!reply.ok) setSubmittedStep(undefined);
+          }}
+        >
+          <span
+            key={id}
+            className={moving ? styles.quizShiftingChoice : undefined}
+          >
+            {label}
+          </span>
+        </button>
+      ))}
+      {selected !== null && <p role="status">Réponse enregistrée.</p>}
+    </div>
+  );
+}

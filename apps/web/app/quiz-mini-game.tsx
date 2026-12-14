@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { Presenter } from "./presenter";
+import type { quizPresenters } from "@sofa/shared/quiz";
+import { useState, useEffect } from "react";
 import type { CSSProperties } from "react";
 import { miniGameIds, miniGameLabels, quizStageMs } from "@sofa/shared/quiz";
 import type { MiniGameId } from "@sofa/shared/quiz";
@@ -11,26 +13,97 @@ const sector = 360 / miniGameIds.length;
 const icons = { memory: "✦", cups: "●", tap: "ϟ", puzzle: "◈", shooter: "▲" };
 
 export function QuizWheel({
+  presenter,
   game,
   stage,
   remaining,
   paused,
 }: {
+  presenter: (typeof quizPresenters)[number];
   game: MiniGameId;
   stage: Stage;
   remaining: number;
   paused: boolean;
 }) {
-  const index = miniGameIds.indexOf(game);
-  const progress = stage === "wheel" ? 1 - remaining / quizStageMs.wheel : 1;
-  const angle = (360 * 5 - index * sector) * (1 - (1 - progress) ** 3.4);
   return (
     <main className={styles.projection}>
+      <WheelScene
+        presenter={presenter}
+        game={game}
+        elapsed={
+          stage === "wheel" ? quizStageMs.wheel - remaining : quizStageMs.wheel
+        }
+        paused={paused || stage !== "wheel"}
+      />
+      <section className={styles.drawStatus}>
+        {stage === "wheel" ? (
+          <h1>Roue des mini-jeux</h1>
+        ) : (
+          <h1>{miniGameLabels[game]}</h1>
+        )}
+        {paused ? (
+          <p>En pause</p>
+        ) : stage === "countdown" ? (
+          <p className={styles.digits} aria-label="Départ du mini-jeu">
+            {Math.ceil(remaining / 1000)}
+          </p>
+        ) : stage === "mini" ? (
+          <p>À vous de jouer sur vos téléphones</p>
+        ) : null}
+      </section>
+    </main>
+  );
+}
+
+// Shared clock and geometry for the lab and TV. Coordinates are expressed
+// in the mirrored character artboard, whose local hinge is (580,386).
+export function WheelScene({
+  presenter,
+  game = miniGameIds[0],
+  elapsed = 0,
+  paused = false,
+  className = "",
+}: {
+  presenter: (typeof quizPresenters)[number];
+  game?: MiniGameId;
+  elapsed?: number;
+  paused?: boolean;
+  className?: string;
+}) {
+  const [clock, setClock] = useState(elapsed);
+  useEffect(() => {
+    const start = performance.now() - elapsed;
+    let frame = 0;
+    function tick() {
+      const ms = paused
+        ? elapsed
+        : Math.min(quizStageMs.wheel, performance.now() - start);
+      setClock(ms);
+      if (!paused && ms < quizStageMs.wheel)
+        frame = requestAnimationFrame(tick);
+    }
+    tick();
+    return () => cancelAnimationFrame(frame);
+  }, [elapsed, paused]);
+  const holdMs = 420,
+    pullMs = 600,
+    releaseMs = holdMs + pullMs;
+  const t = Math.min(1, Math.max(0, (clock - holdMs) / pullMs));
+  const pull = t * t * (3 - 2 * t);
+  const tilt = 1.78 * pull - 0.89;
+  const progress = Math.min(
+    1,
+    Math.max(0, (clock - releaseMs) / (quizStageMs.wheel - releaseMs)),
+  );
+  const index = miniGameIds.indexOf(game);
+  const angle = (360 * 5 - index * sector) * (1 - (1 - progress) ** 3.4);
+  return (
+    <div className={styles.scene + " " + className}>
       <div className={styles.wheelHousing}>
         <span className={styles.pointer} aria-hidden="true" />
         <div
           className={styles.wheel}
-          data-spinning={stage === "wheel"}
+          data-spinning={progress > 0 && progress < 1}
           style={{ "--angle": `${angle}deg` } as CSSProperties}
           aria-label="Roue des mini-jeux"
         >
@@ -54,24 +127,34 @@ export function QuizWheel({
             );
           })}
         </div>
+
+        <svg className={styles.lever} viewBox="0 0 580 580" aria-hidden="true">
+          <g transform="translate(580 290)" stroke="#180e28" strokeWidth="5">
+            <g data-handle="" transform={`rotate(${(tilt * 180) / Math.PI})`}>
+              <rect
+                x="0"
+                y="-10"
+                width="116"
+                height="20"
+                rx="8"
+                fill="#a5aabe"
+              />
+              <path d="M12 -4 H105" stroke="#fff9ed" strokeWidth="4" />
+              <circle cx="116" r="32" fill="#ff275c" />
+              <circle cx="111" cy="-19" r="7" stroke="none" fill="#ffb7bd" />
+            </g>
+            <circle r="26" fill="#ffcc58" />
+            <circle r="12" fill="#714057" />
+          </g>
+        </svg>
       </div>
-      <section className={styles.drawStatus}>
-        {stage === "wheel" ? (
-          <h1>Roue des mini-jeux</h1>
-        ) : (
-          <h1>{miniGameLabels[game]}</h1>
-        )}
-        {paused ? (
-          <p>En pause</p>
-        ) : stage === "countdown" ? (
-          <p className={styles.digits} aria-label="Départ du mini-jeu">
-            {Math.ceil(remaining / 1000)}
-          </p>
-        ) : stage === "mini" ? (
-          <p>À vous de jouer sur vos téléphones</p>
-        ) : null}
-      </section>
-    </main>
+      <Presenter
+        className={styles.leverHost}
+        name={presenter}
+        mood="Levier"
+        pull={pull}
+      />
+    </div>
   );
 }
 

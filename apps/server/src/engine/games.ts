@@ -2,9 +2,15 @@ import type { GameData } from "@sofa/shared/rooms";
 import type { QuizLocale } from "@sofa/shared/quiz";
 import { quizSabotage } from "./quiz";
 
+export type GameRecipe = { testItems?: boolean; directMiniGame?: boolean };
 export type GameInstance = {
+  initialDuration?: number;
   required: () => readonly string[];
   action: (player: string, command: string) => boolean;
+  sabotage?: (
+    player: string,
+    target: string,
+  ) => "ok" | "cible_prise" | "objet_indisponible";
   onLeave: (player: string) => boolean;
   onDeadline?: () => number | null;
   onResume?: () => number | undefined;
@@ -21,7 +27,11 @@ export type GameDefinition = {
   min: number;
   max: number;
   duration: number;
-  create: (players: string[], locale: QuizLocale) => GameInstance;
+  create: (
+    players: string[],
+    locale: QuizLocale,
+    recipe?: GameRecipe,
+  ) => GameInstance;
 };
 
 const demonstration: GameDefinition = {

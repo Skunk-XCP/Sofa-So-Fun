@@ -1,10 +1,16 @@
 import { expect, test } from "@playwright/test";
 
+test.use({
+  viewport: { width: 390, height: 844 },
+  isMobile: true,
+  hasTouch: true,
+});
+
 test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", async ({
   browser,
   page,
 }) => {
-  test.setTimeout(165_000);
+  test.setTimeout(180_000);
   const tvContext = await browser.newContext({
     viewport: { width: 854, height: 480 },
   });
@@ -13,12 +19,13 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     isMobile: true,
     hasTouch: true,
   });
+  const observerContext = await browser.newContext();
   try {
-    const [tv, guest] = await Promise.all([
+    const [tv, guest, observer] = await Promise.all([
       tvContext.newPage(),
       guestContext.newPage(),
+      observerContext.newPage(),
     ]);
-    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/hote");
     await expect(
       page.getByRole("heading", { name: "Créer un salon" }),
@@ -67,6 +74,10 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     await expect(
       page.getByRole("listitem").filter({ hasText: "Jo Quiz" }),
     ).toBeVisible();
+    await observer.goto(invite);
+    await observer.getByLabel("Pseudo").fill("Témoin");
+    await observer.getByRole("button", { name: "Rejoindre" }).click();
+    await admissions.getByRole("button", { name: "Accepter Témoin" }).click();
     await page
       .getByRole("combobox", { name: "Jeu", exact: true })
       .selectOption("quiz-sabotage");
@@ -75,97 +86,127 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       .selectOption("en");
     await page.getByRole("button", { name: "Lancer la partie" }).click();
 
-    await expect(
-      tv.getByRole("heading", {
-        name: "How many arms does an octopus have?",
-        level: 1,
-      }),
-    ).toBeInViewport({ ratio: 1 });
-    await expect(
-      tv.getByRole("img", { name: "QR code d’invitation" }),
-    ).toHaveCount(0);
-    const timer = tv.getByRole("progressbar", { name: "Temps restant" });
-    await expect(timer).toBeInViewport({ ratio: 1 });
-    await expect(timer).toHaveCSS("direction", "rtl");
-    await expect(timer).toHaveAttribute("max", "20000");
-    const initial = Number(await timer.getAttribute("value"));
-    await expect
-      .poll(async () => Number(await timer.getAttribute("value")))
-      .toBeLessThan(initial);
-    await expect(tv.getByText("Écran associé")).toHaveCount(0);
-    await expect(tv.getByText("Code du salon")).toHaveCount(0);
-    await expect(tv.getByRole("list")).toHaveCount(0);
-    await expect(tv.getByText("Eight", { exact: true })).toHaveCount(0);
-    for (const controller of [page, guest]) {
+    if (process.env.SOFA_SABOTAGE_FAST_TEST === "1") {
       await expect(
-        controller.getByRole("heading", { name: "Quiz Sabotage" }),
+        tv.getByText("À vous de jouer sur vos téléphones"),
       ).toBeVisible();
       await expect(
-        controller.getByText("How many arms does an octopus have?"),
-      ).toHaveCount(0);
-      await expect(controller.getByText("Code du salon")).toHaveCount(0);
-      await expect(controller.getByText("Écran TV")).toHaveCount(0);
+        guest.getByRole("heading", { name: "Mémoire circulaire" }),
+      ).toBeVisible();
+    } else {
       await expect(
-        controller.getByRole("button", { name: "Eight", exact: true }),
-      ).toBeInViewport();
-    }
-    await guest.getByRole("button", { name: "Eight", exact: true }).click();
-    await expect(guest.getByText("Réponse enregistrée.")).toBeVisible();
-    await expect(
-      guest.getByRole("button", { name: "Six", exact: true }),
-    ).toBeDisabled();
-    await expect(tv.getByText("Réponses reçues : 1 / 2")).toBeVisible();
+        tv.getByRole("heading", {
+          name: "How many arms does an octopus have?",
+          level: 1,
+        }),
+      ).toBeInViewport({ ratio: 1 });
+      await expect(
+        tv.getByRole("img", { name: "QR code d’invitation" }),
+      ).toHaveCount(0);
+      const timer = tv.getByRole("progressbar", { name: "Temps restant" });
+      await expect(timer).toBeInViewport({ ratio: 1 });
+      await expect(timer).toHaveCSS("direction", "rtl");
+      await expect(timer).toHaveAttribute("max", "20000");
+      const initial = Number(await timer.getAttribute("value"));
+      await expect
+        .poll(async () => Number(await timer.getAttribute("value")))
+        .toBeLessThan(initial);
+      await expect(tv.getByText("Écran associé")).toHaveCount(0);
+      await expect(tv.getByText("Code du salon")).toHaveCount(0);
+      await expect(tv.getByRole("list")).toHaveCount(0);
+      await expect(tv.getByText("Eight", { exact: true })).toHaveCount(0);
+      for (const controller of [page, guest]) {
+        await expect(
+          controller.getByRole("heading", { name: "Quiz Sabotage" }),
+        ).toBeVisible();
+        await expect(
+          controller.getByText("How many arms does an octopus have?"),
+        ).toHaveCount(0);
+        await expect(controller.getByText("Code du salon")).toHaveCount(0);
+        await expect(controller.getByText("Écran TV")).toHaveCount(0);
+        await expect(
+          controller.getByRole("button", { name: "Eight", exact: true }),
+        ).toBeInViewport();
+      }
+      await guest.getByRole("button", { name: "Eight", exact: true }).click();
+      await expect(guest.getByText("Réponse enregistrée.")).toBeVisible();
+      await expect(
+        guest.getByRole("button", { name: "Six", exact: true }),
+      ).toBeDisabled();
+      await expect(tv.getByText("Réponses reçues : 1 / 3")).toBeVisible();
 
-    await expect(
-      tv.getByRole("heading", { name: "Eight", level: 1 }),
-    ).toBeVisible({
-      timeout: 25_000,
+      await expect(
+        tv.getByRole("heading", { name: "Eight", level: 1 }),
+      ).toBeVisible({
+        timeout: 25_000,
+      });
+      await expect(tv.getByText("La réponse est")).toBeVisible();
+      await expect(
+        tv.getByText("How many arms does an octopus have?"),
+      ).toHaveCount(0);
+      await expect(guest.getByText("Ton score : 1")).toBeVisible();
+      await expect(
+        tv.getByText("Which planet is nicknamed the Red Planet?"),
+      ).toBeVisible({ timeout: 10_000 });
+      await expect(
+        guest.getByRole("button", { name: "Mars", exact: true }),
+      ).toBeEnabled();
+      await page.getByRole("button", { name: "Mettre en pause" }).click();
+      await expect(tv.getByText("En pause")).toBeVisible();
+      const pausedValue = await timer.getAttribute("value");
+      await tv.clock.install();
+      await tv.clock.runFor(1000);
+      await expect(timer).toHaveAttribute("value", pausedValue!);
+      await page.getByRole("button", { name: "Reprendre" }).click();
+      await guest.getByRole("button", { name: "Reprendre" }).click();
+      await observer.getByRole("button", { name: "Reprendre" }).click();
+      await expect(tv.getByText("En pause")).toHaveCount(0, {
+        timeout: 10_000,
+      });
+      const wheel = tv.getByRole("heading", { name: "Roue des mini-jeux" });
+      await expect(wheel).toBeVisible({ timeout: 59_000 });
+      const waiting = guest.getByRole("heading", { name: "Regarde la TV" });
+      await expect(waiting).toBeVisible();
+      const drawHeading = tv.getByRole("heading", { level: 1 });
+      await expect(drawHeading).not.toHaveText("Roue des mini-jeux", {
+        timeout: 7_000,
+      });
+      const chosen = await drawHeading.innerText();
+      await expect(
+        page.getByRole("heading", { name: chosen, exact: true }),
+      ).toBeVisible();
+      await expect(
+        guest.getByRole("heading", { name: chosen, exact: true }),
+      ).toBeVisible();
+      await expect(tv.getByLabel("Départ du mini-jeu")).toBeVisible();
+      await expect(
+        guest.getByRole("status", { name: "Départ du mini-jeu" }),
+      ).toBeVisible();
+      await expect(
+        tv.getByText("À vous de jouer sur vos téléphones"),
+      ).toBeVisible();
+      await expect(
+        guest.getByRole("status", { name: "Départ du mini-jeu" }),
+      ).toHaveCount(0);
+    }
+    await expect(tv.getByText("Interlude", { exact: true })).toBeVisible({
+      timeout: 24_000,
     });
-    await expect(tv.getByText("La réponse est")).toBeVisible();
-    await expect(
-      tv.getByText("How many arms does an octopus have?"),
-    ).toHaveCount(0);
-    await expect(guest.getByText("Ton score : 1")).toBeVisible();
-    await expect(
-      tv.getByText("Which planet is nicknamed the Red Planet?"),
-    ).toBeVisible({ timeout: 10_000 });
-    await expect(
-      guest.getByRole("button", { name: "Mars", exact: true }),
-    ).toBeEnabled();
-    await page.getByRole("button", { name: "Mettre en pause" }).click();
-    await expect(tv.getByText("En pause")).toBeVisible();
-    const pausedValue = await timer.getAttribute("value");
-    await tv.clock.install();
-    await tv.clock.runFor(1000);
-    await expect(timer).toHaveAttribute("value", pausedValue!);
-    await page.getByRole("button", { name: "Reprendre" }).click();
-    await guest.getByRole("button", { name: "Reprendre" }).click();
-    await expect(tv.getByText("En pause")).toHaveCount(0, { timeout: 10_000 });
-    const wheel = tv.getByRole("heading", { name: "Roue des mini-jeux" });
-    await expect(wheel).toBeVisible({ timeout: 59_000 });
-    const waiting = guest.getByRole("heading", { name: "Regarde la TV" });
-    await expect(waiting).toBeVisible();
-    const drawHeading = tv.getByRole("heading", { level: 1 });
-    await expect(drawHeading).not.toHaveText("Roue des mini-jeux", {
-      timeout: 7_000,
-    });
-    const chosen = await drawHeading.innerText();
-    await expect(
-      page.getByRole("heading", { name: chosen, exact: true }),
-    ).toBeVisible();
-    await expect(
-      guest.getByRole("heading", { name: chosen, exact: true }),
-    ).toBeVisible();
-    await expect(tv.getByLabel("Départ du mini-jeu")).toBeVisible();
-    await expect(
-      guest.getByRole("status", { name: "Départ du mini-jeu" }),
-    ).toBeVisible();
-    await expect(
-      tv.getByText("À vous de jouer sur vos téléphones"),
-    ).toBeVisible();
-    await expect(
-      guest.getByRole("status", { name: "Départ du mini-jeu" }),
-    ).toHaveCount(0);
+    if (process.env.SOFA_SABOTAGE_TEST_ITEMS === "1") {
+      const victim = guest.getByRole("button", {
+        name: "Alice Quiz",
+        exact: true,
+      });
+      const observed = observer.getByRole("button", {
+        name: "Alice Quiz",
+        exact: true,
+      });
+      await victim.tap();
+      await expect(observed).toBeEnabled();
+      await guest.getByRole("button", { name: "Lancer", exact: true }).tap();
+      await expect(observed).toBeDisabled();
+      await expect(observed).toContainText("Cible déjà prise");
+    }
     await expect(
       tv.getByRole("heading", {
         name: "Which instrument usually has 88 keys?",
@@ -174,12 +215,34 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     await expect(
       guest.getByRole("button", { name: "Piano", exact: true }),
     ).toBeEnabled();
+    if (process.env.SOFA_SABOTAGE_TEST_ITEMS === "1") {
+      await expect(page.getByText("Perturbateur actif")).toBeInViewport();
+      await expect(guest.getByText("Perturbateur actif")).toHaveCount(0);
+      const options = (controller: typeof page) =>
+        controller
+          .getByLabel("Choix de réponse")
+          .getByRole("button")
+          .allTextContents();
+      const original = await options(observer);
+      const moving = await options(page);
+      expect([...moving].sort()).toEqual([...original].sort());
+      await expect
+        .poll(() => options(page), { timeout: 2_500 })
+        .not.toEqual(moving);
+      const next = await options(page);
+      await expect
+        .poll(() => options(page), { timeout: 2_500 })
+        .not.toEqual(next);
+      expect(await options(observer)).toEqual(original);
+    }
     await expect(
       tv.getByRole("heading", { name: "Classement final" }),
     ).toBeVisible({ timeout: 30_000 });
-    const firstPlace = tv.getByRole("listitem").first();
-    await expect(firstPlace).toContainText("Jo Quiz");
-    await expect(firstPlace).toContainText("1 pts");
+    if (process.env.SOFA_SABOTAGE_FAST_TEST !== "1") {
+      const firstPlace = tv.getByRole("listitem").first();
+      await expect(firstPlace).toContainText("Jo Quiz");
+      await expect(firstPlace).toContainText("1 pts");
+    }
     await expect(
       tv.getByRole("img", { name: "QR code d’invitation" }),
     ).toHaveCount(0);
@@ -191,7 +254,20 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     await expect(
       guest.getByRole("heading", { name: "Ton salon" }),
     ).toBeVisible();
+    await guest.close();
+    const start = page.getByRole("button", { name: "Lancer la partie" });
+    await expect(start).toBeDisabled();
+    await expect(start).toHaveAccessibleDescription(
+      /Joueurs absents \(Jo Quiz\)/,
+    );
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("button", { name: "Retirer Jo Quiz" }).click();
+    await expect(start).toBeEnabled();
   } finally {
-    await Promise.all([tvContext.close(), guestContext.close()]);
+    await Promise.all([
+      tvContext.close(),
+      guestContext.close(),
+      observerContext.close(),
+    ]);
   }
 });

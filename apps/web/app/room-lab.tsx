@@ -1,3 +1,6 @@
+import { QuizAnswerOptions } from "./quiz-answer-options";
+import { SabotagePanel } from "./quiz-interlude";
+import { Presenter } from "./presenter";
 import { QuizMiniGame, QuizWheel } from "./quiz-mini-game";
 import {
   createElement,
@@ -32,6 +35,9 @@ import styles from "./app.module.css";
 import lab from "./room-lab.module.css";
 
 const messages: Record<string, string> = {
+  cible_prise: "Cible déjà prise. Ton objet reste disponible.",
+  cible_indisponible: "Cette cible n’est plus disponible.",
+  objet_indisponible: "Ce tir n’est plus disponible.",
   acces_invalide: "Code de salon ou PIN invalide.",
   admission_indisponible: "Admission indisponible pour le moment.",
   pseudo_pris: "Ce pseudo est déjà utilisé dans le salon.",
@@ -331,7 +337,19 @@ export default function RoomLab({ path }: { path: string }) {
     );
   }, [androidCast, castReady, isHost]);
   const match = room?.match;
+  const [finale, setFinale] = useState(false);
+  useEffect(() => {
+    if (match?.phase !== "finished") {
+      setFinale(false);
+      return;
+    }
+    const timer = setTimeout(() => setFinale(true), 3800);
+    return () => clearTimeout(timer);
+  }, [match?.phase, match?.id]);
   const active = match?.phase === "running" || match?.phase === "paused";
+  const absentPlayers =
+    room?.players.filter(({ available }) => !available) ?? [];
+  const startBlockedByAbsence = absentPlayers.length > 0;
   useEffect(() => {
     if ((!tv && !active) || !room || !navigator.wakeLock) return;
     let activeEffect = true;
@@ -405,34 +423,34 @@ export default function RoomLab({ path }: { path: string }) {
           )}
           {me && <p>Ton score : {scores.get(me.id) ?? 0}</p>}
           {me && privateQuiz && active && quiz.stage === "question" && (
-            <div className={lab.quizOptions} aria-label="Choix de réponse">
-              {privateQuiz.options.map(({ id, label }) => (
-                <button
-                  key={id}
-                  type="button"
-                  lang={quiz.locale}
-                  disabled={
-                    match.phase !== "running" ||
-                    !ready ||
-                    privateQuiz.selected !== null
-                  }
-                  aria-pressed={privateQuiz.selected === id}
-                  onClick={() =>
-                    void send({
-                      type: "action",
-                      match: match.id,
-                      epoch: match.epoch,
-                      action: id,
-                    })
-                  }
-                >
-                  {label}
-                </button>
-              ))}
-              {privateQuiz.selected !== null && (
-                <p role="status">Réponse enregistrée.</p>
-              )}
-            </div>
+            <QuizAnswerOptions
+              key={`${match.id}:${quiz.number}`}
+              options={privateQuiz.options}
+              selected={privateQuiz.selected}
+              perturbed={Boolean(privateQuiz.perturbed)}
+              disabled={match.phase !== "running" || !ready}
+              locale={quiz.locale}
+              elapsed={
+                quizStageMs.question -
+                Math.min(
+                  quizStageMs.question,
+                  Math.max(
+                    0,
+                    match.endsAt === null
+                      ? match.remaining
+                      : match.endsAt - (clock + offset.current),
+                  ),
+                )
+              }
+              onAnswer={(id) =>
+                send({
+                  type: "action",
+                  match: match.id,
+                  epoch: match.epoch,
+                  action: id,
+                })
+              }
+            />
           )}
         </div>
       ) : (
@@ -524,6 +542,7 @@ export default function RoomLab({ path }: { path: string }) {
     if (tv)
       return (
         <QuizWheel
+          presenter={quiz.presenter}
           game={quiz.draw.game}
           stage={quiz.stage}
           remaining={remaining}
@@ -542,6 +561,54 @@ export default function RoomLab({ path }: { path: string }) {
       );
   }
 
+  if (room && match && quiz?.stage === "interlude" && active) {
+    const time =
+      match.endsAt === null
+        ? Math.ceil(match.remaining / 1000)
+        : seconds(match.endsAt);
+    if (tv)
+      return (
+        <main className={lab.tvQuizScreen}>
+          <Presenter
+            className={lab.presenter}
+            name={quiz.presenter}
+            mood={match.phase === "paused" ? "Pause" : "Moquerie"}
+          />
+          <header>
+            <span>Interlude</span>
+            {match.phase === "paused" && <span>En pause</span>}
+          </header>
+          <div className={lab.tvQuizReveal}>
+            <h1>On reprend son souffle</h1>
+            <p>Certains ont surtout entraîné leur pouce !</p>
+          </div>
+          <footer>
+            <p>Prochaine question · {time} s</p>
+          </footer>
+        </main>
+      );
+    if (me && privateQuiz?.sabotage && match.phase === "running")
+      return (
+        <SabotagePanel
+          key={`${match.id}:${quiz.number}`}
+          players={room.players}
+          player={me.id}
+          held={privateQuiz.sabotage.held}
+          reserved={privateQuiz.sabotage.reserved}
+          seconds={time}
+          notice={notice}
+          onLaunch={(target) =>
+            send({
+              type: "sabotage",
+              match: match.id,
+              epoch: match.epoch,
+              target,
+            })
+          }
+        />
+      );
+  }
+
   if (tv && match && quiz && match.phase !== "interrupted") {
     const finished = match.phase === "finished";
     const duration = quizStageMs[quiz.stage];
@@ -555,8 +622,49 @@ export default function RoomLab({ path }: { path: string }) {
       ),
     );
     const remainingSeconds = Math.ceil(remaining / 1000);
+    const elapsed = duration - remaining;
+    const turn = (match.id.charCodeAt(0) + quiz.number - 1) % 4;
+    const intro = quiz.number === 1;
+    const readingStart = intro ? 7600 : 0;
     return (
       <main className={lab.tvQuizScreen}>
+        <Presenter
+          className={lab.presenter}
+          name={quiz.presenter}
+          variant={
+            quiz.correct
+              ? (turn + 2) % 4
+              : elapsed < readingStart + 4000
+                ? turn
+                : (turn +
+                    1 +
+                    Math.floor((elapsed - readingStart - 4000) / 3800)) %
+                  4
+          }
+          mood={
+            finished
+              ? finale
+                ? "Fin de partie"
+                : "Scores"
+              : match.phase === "paused"
+                ? "Pause"
+                : quiz.correct
+                  ? elapsed < 3200
+                    ? "Réponse"
+                    : quiz.answered === 0
+                      ? "Moquerie"
+                      : "Scores"
+                  : intro && elapsed < 3800
+                    ? "Accueil"
+                    : intro && elapsed < 7600
+                      ? "Candidats"
+                      : elapsed < readingStart + 4000
+                        ? "Question"
+                        : remainingSeconds <= 5
+                          ? "Suspense"
+                          : "Attente"
+          }
+        />
         {finished ? (
           <>
             <h1>Classement final</h1>
@@ -582,6 +690,7 @@ export default function RoomLab({ path }: { path: string }) {
               <span>
                 Question {quiz.number} / {quiz.total}
               </span>
+              <span>{quiz.presenter}</span>
               {match.phase === "paused" && <span>En pause</span>}
             </header>
             {quiz.correct ? (
@@ -1045,9 +1154,23 @@ export default function RoomLab({ path }: { path: string }) {
                     </select>
                   </label>
                 )}
+                {!active && startBlockedByAbsence && (
+                  <p id="start-blocked" role="status">
+                    Joueurs absents (
+                    {absentPlayers.map(({ name }) => name).join(", ")}). Attends
+                    leur retour ou retire-les de la liste des participants.
+                  </p>
+                )}
                 <button
                   type="button"
-                  disabled={active || !room.tv || !ready}
+                  aria-describedby={
+                    !active && startBlockedByAbsence
+                      ? "start-blocked"
+                      : undefined
+                  }
+                  disabled={
+                    active || !room.tv || !ready || startBlockedByAbsence
+                  }
                   onClick={() =>
                     void send({
                       type: "start",

@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@react-router/node": "^8",
+    "@rive-app/canvas": "^2.59.0",
     "@sofa/shared": "0.1.0",
     "i18next": "^27.2.12",
     "qrcode": "^1.5.4",

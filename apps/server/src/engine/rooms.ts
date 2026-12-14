@@ -10,7 +10,7 @@ import {
   type RoomCommand,
   type RoomReply,
 } from "@sofa/shared/rooms";
-import { games } from "./games";
+import { games, type GameRecipe } from "./games";
 import {
   available,
   finish,
@@ -33,7 +33,11 @@ const fail = (error: string, retryAt?: number): RoomReply => ({
 });
 const playerOnly = fail("action_interdite");
 
-export function createRoomEngine(clock = Date.now, registry = games) {
+export function createRoomEngine(
+  clock = Date.now,
+  registry = games,
+  recipe: GameRecipe = {},
+) {
   const rooms = new Map<string, Room>();
   const invites = new Map<string, Room>();
   const bindings = new Map<Peer, { room: Room; player?: Player }>();
@@ -513,6 +517,21 @@ export function createRoomEngine(clock = Date.now, registry = games) {
         if (c.ready) match.ready.add(p.id);
         else match.ready.delete(p.id);
         break;
+      case "sabotage": {
+        if (
+          match?.id !== c.match ||
+          match.epoch !== c.epoch ||
+          match.phase !== "running" ||
+          !available(p)
+        )
+          return playerOnly;
+        if (p.id === c.target || !available(room.players.get(c.target)))
+          return fail("cible_indisponible");
+        const result = match.game.sabotage?.(p.id, c.target);
+        if (!result) return playerOnly;
+        if (result !== "ok") return fail(result);
+        break;
+      }
       case "action":
         if (
           match?.id !== c.match ||
@@ -606,16 +625,19 @@ export function createRoomEngine(clock = Date.now, registry = games) {
               !players.every(available)
             )
               return fail("conditions_lancement");
+            const instance = game.create(
+              players.map(({ id }) => id),
+              c.locale ?? "fr",
+              recipe,
+            );
+            const duration = instance.initialDuration ?? game.duration;
             room.match = {
               id: randomUUID(),
-              game: game.create(
-                players.map(({ id }) => id),
-                c.locale ?? "fr",
-              ),
+              game: instance,
               definition: { id: game.id, version: game.version },
               phase: "running",
-              endsAt: now + game.duration,
-              remaining: game.duration,
+              endsAt: now + duration,
+              remaining: duration,
               epoch: 0,
               resumeAt: null,
               ready: new Set(),
