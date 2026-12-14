@@ -3,6 +3,7 @@ import type { GameInstance } from "./games";
 export type Peer = { send: (snapshot: Snapshot) => void; address: string };
 export type Player = {
   id: string;
+  silhouette?: number;
   token: string;
   name: string;
   status: "pending" | "member";

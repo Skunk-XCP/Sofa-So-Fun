@@ -88,6 +88,7 @@ export type Privacy = z.infer<typeof privacy>;
 export type GameValue =
   string | number | boolean | null | GameValue[] | GameData;
 export type GameData = { [key: string]: GameValue };
+export const silhouetteCount = 12;
 export type PublicRoom = {
   code: string;
   invite: string;
@@ -96,6 +97,7 @@ export type PublicRoom = {
   players: Array<{
     id: string;
     name: string;
+    silhouette: number;
     available: boolean;
     host: boolean;
   }>;

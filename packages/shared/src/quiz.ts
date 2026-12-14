@@ -2,8 +2,10 @@ import { z } from "zod";
 
 export const quizId = "quiz-sabotage";
 export const quizStageMs = {
+  intro: 7600,
   question: 20_000,
-  reveal: 6_000,
+  suspense: 1500,
+  reveal: 4500,
   wheel: 4_500,
   countdown: 3_000,
   mini: 18_000,
@@ -39,6 +41,8 @@ export const quizPublicView = z.object({
   number: z.number().int(),
   total: z.number().int(),
   stage: z.enum([
+    "intro",
+    "suspense",
     "question",
     "reveal",
     "wheel",

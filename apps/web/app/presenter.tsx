@@ -27,11 +27,19 @@ const tracks = [
 type Props = {
   variant?: number;
   pull?: number;
+  onPose?: (source: HTMLCanvasElement) => void;
   name: (typeof quizPresenters)[number];
   mood: (typeof moods)[number];
   className?: string;
 };
-export function Presenter({ name, mood, className, variant = 0, pull }: Props) {
+export function Presenter({
+  name,
+  mood,
+  className,
+  variant = 0,
+  pull,
+  onPose,
+}: Props) {
   const finalShot = mood === "Fin de partie";
   const controlled = pull !== undefined;
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -58,9 +66,11 @@ export function Presenter({ name, mood, className, variant = 0, pull }: Props) {
             alignment: Alignment.BottomCenter,
           }),
           src: name === "Vince Volt" ? vince : jojo,
-          ...(controlled
-            ? { animations: "Lever", autoplay: false }
-            : { stateMachine: "Presenter", autoplay: true }),
+          ...(onPose
+            ? { animations: "Pause", autoplay: false }
+            : controlled
+              ? { animations: "Lever", autoplay: false }
+              : { stateMachine: "Presenter", autoplay: true }),
           onLoad() {
             if (!disposed) setReady(player);
           },
@@ -74,9 +84,16 @@ export function Presenter({ name, mood, className, variant = 0, pull }: Props) {
       instance.current?.cleanup();
       instance.current = null;
     };
-  }, [name, controlled, finalShot]);
+  }, [name, controlled, finalShot, onPose]);
   useEffect(() => {
     if (!ready || ready !== instance.current) return;
+    if (onPose) {
+      ready.scrub("Pause", 0.1);
+      const frame = requestAnimationFrame(() => {
+        if (canvas.current) onPose(canvas.current);
+      });
+      return () => cancelAnimationFrame(frame);
+    }
     if (pull !== undefined) {
       ready.scrub("Lever", pull);
       return;
@@ -87,7 +104,7 @@ export function Presenter({ name, mood, className, variant = 0, pull }: Props) {
     if (input)
       input.value =
         tracks[moods.indexOf(mood)][variant] ?? tracks[moods.indexOf(mood)][0];
-  }, [ready, mood, variant, pull]);
+  }, [ready, mood, variant, pull, onPose]);
   const drawing = (
     <canvas
       hidden={error}

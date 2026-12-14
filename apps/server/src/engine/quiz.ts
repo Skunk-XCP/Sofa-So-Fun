@@ -13,10 +13,10 @@ import { quizQuestions } from "./quiz-questions";
 export const quizSabotage: GameDefinition = {
   id: quizId,
   label: "Quiz Sabotage",
-  version: 1,
+  version: 2,
   min: 2,
   max: 12,
-  duration: quizStageMs.question,
+  duration: quizStageMs.intro,
   create(players, locale, recipe = {}) {
     const presenter = quizPresenters[randomInt(quizPresenters.length)];
     const required = new Set(players);
@@ -32,7 +32,7 @@ export const quizSabotage: GameDefinition = {
     let index = recipe.directMiniGame ? 2 : 0;
     let stage: keyof typeof quizStageMs = recipe.directMiniGame
       ? "mini"
-      : "question";
+      : "intro";
     let draw: { game: MiniGameId; seed: number } | undefined =
       recipe.directMiniGame
         ? { game: "memory", seed: randomInt(2 ** 32) }
@@ -113,7 +113,15 @@ export const quizSabotage: GameDefinition = {
         return "ok";
       },
       onDeadline() {
+        if (stage === "intro") {
+          stage = "question";
+          return quizStageMs.question;
+        }
         if (stage === "question") {
+          stage = "suspense";
+          return quizStageMs.suspense;
+        }
+        if (stage === "suspense") {
           const { correct } = current();
           for (const [player, choice] of answers) {
             if (choice === correct.id)
@@ -188,7 +196,7 @@ export const quizSabotage: GameDefinition = {
         return {
           presenter,
           locale,
-          question: prompt,
+          question: stage === "intro" ? "" : prompt,
           number: index + 1,
           total: quizQuestions.length,
           stage,
@@ -202,7 +210,7 @@ export const quizSabotage: GameDefinition = {
         };
       },
       privateView: (player) => ({
-        options: current().options,
+        options: stage === "question" ? current().options : [],
         selected: answers.get(player) ?? null,
         ...((stage === "mini" ||
           stage === "reward" ||

@@ -6,6 +6,7 @@ import {
 } from "node:crypto";
 import {
   timings,
+  silhouetteCount,
   type PublicRoom,
   type RoomCommand,
   type RoomReply,
@@ -57,6 +58,7 @@ export function createRoomEngine(
       players: members(room).map((p) => ({
         id: p.id,
         name: p.name,
+        silhouette: (p.silhouette ??= drawSilhouette(room)),
         available: available(p),
         host: p.id === room.host,
       })),
@@ -257,6 +259,14 @@ export function createRoomEngine(
       : null;
   }
 
+  // Only admitted members draw a silhouette. The session survives a lost socket.
+  function drawSilhouette(room: Room) {
+    const used = new Set(members(room).map((p) => p.silhouette));
+    const pool = Array.from({ length: silhouetteCount }, (_, i) => i).filter(
+      (i) => !used.has(i),
+    );
+    return pool[randomInt(pool.length)];
+  }
   function addPlayer(
     room: Room,
     peer: Peer,

@@ -84,6 +84,27 @@ function fixture(
 }
 
 describe("moteur multijoueur", () => {
+  it("conserve douze silhouettes distinctes après reconnexion et réutilise la place libérée", () => {
+    const { host, actor, join, pair } = fixture();
+    const tv = actor();
+    pair(tv);
+    const guest = actor();
+    const token = join(guest, "Ben");
+    for (let i = 2; i < 12; i++) join(actor(), "Candidat " + i);
+    const ids = () => tv.room.players.map((p) => p.silhouette);
+    const before = ids();
+    expect(host.room.players.map((p) => p.silhouette)).toEqual(before);
+    expect(new Set(before).size).toBe(12);
+    guest.disconnect();
+    const back = actor();
+    expect(back.submit({ type: "restore", token }).ok).toBe(true);
+    expect(ids()).toEqual(before);
+    expect(back.submit({ type: "leave", confirmed: true }).ok).toBe(true);
+    join(actor(), "Sarah");
+    expect(ids().at(-1)).toBe(before[1]);
+    expect(new Set(ids()).size).toBe(12);
+  });
+
   it("applique le blocage de 30 secondes au troisième échec et préserve le réseau partagé", () => {
     const { host, actor, jump } = fixture();
     const guest = actor();
@@ -368,6 +389,18 @@ describe("moteur multijoueur", () => {
         .ok,
     ).toBe(true);
 
+    const introduction = match();
+    expect(introduction.view).toMatchObject({ stage: "intro", question: "" });
+    expect(host.self.view?.options).toEqual([]);
+    expect(
+      player.submit({
+        type: "action",
+        match: introduction.id,
+        epoch: introduction.epoch,
+        action: "octopus:1",
+      }).ok,
+    ).toBe(false);
+    jump(quizStageMs.intro);
     const first = match();
     const presenter = first.view.presenter;
     expect(["Vince Volt", "Jojo Boom"]).toContain(presenter);
@@ -416,6 +449,9 @@ describe("moteur multijoueur", () => {
     jump(timings.resume + 14_999);
     expect(match().view).not.toHaveProperty("correct");
     jump(1);
+    expect(match().view.stage).toBe("suspense");
+    expect(match().view).not.toHaveProperty("correct");
+    jump(quizStageMs.suspense);
     expect(match().view).toMatchObject({
       stage: "reveal",
       correct: { label: "Eight" },
@@ -426,18 +462,20 @@ describe("moteur multijoueur", () => {
     });
     expect(host.submit({ ...answer, epoch: match().epoch }).ok).toBe(false);
 
-    jump(6_000);
+    jump(quizStageMs.reveal);
     expect(match().view.presenter).toBe(presenter);
     expect(match().view).toMatchObject({ stage: "question", number: 2 });
     expect(match().view).not.toHaveProperty("correct");
     expect(host.submit(answer).ok).toBe(false);
     expect(returning.self.view?.selected).toBeNull();
     jump(20_000);
+    jump(quizStageMs.suspense);
     expect(match().view).toMatchObject({ stage: "reveal", number: 2 });
-    jump(6_000);
+    jump(quizStageMs.reveal);
     jump(20_000);
+    jump(quizStageMs.suspense);
     expect(match().view).toMatchObject({ stage: "reveal", number: 3 });
-    jump(5_999);
+    jump(quizStageMs.reveal - 1);
     expect(match().view).not.toHaveProperty("draw");
     jump(1);
     expect(match().view).toMatchObject({ stage: "wheel", number: 3 });
@@ -475,8 +513,9 @@ describe("moteur multijoueur", () => {
     expect(match().view).toMatchObject({ stage: "question", number: 4 });
     expect(match().view).not.toHaveProperty("draw");
     jump(20_000);
+    jump(quizStageMs.suspense);
     expect(match().view).toMatchObject({ stage: "reveal", number: 4 });
-    jump(6_000);
+    jump(quizStageMs.reveal);
     expect(match()).toMatchObject({
       phase: "finished",
       view: { ranking: [{ score: 1 }, { score: 0 }] },
@@ -509,7 +548,13 @@ describe("moteur multijoueur", () => {
       }) as const;
     expect(host.submit(fire()).ok).toBe(false);
     for (const ms of [
-      20_000, 6_000, 20_000, 6_000, 20_000, 6_000, 4_500, 3_000, 18_000,
+      quizStageMs.intro,
+      ...Array(3)
+        .fill([quizStageMs.question, quizStageMs.suspense, quizStageMs.reveal])
+        .flat(),
+      4_500,
+      3_000,
+      18_000,
     ])
       jump(ms);
     expect(match()).toMatchObject({

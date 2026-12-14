@@ -1,0 +1,55 @@
+.overlay,
+.preview {
+  pointer-events: none;
+  isolation: isolate;
+  overflow: hidden;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+.preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16/9;
+  border-radius: 1rem;
+  background:
+    radial-gradient(ellipse at 50% 110%, #205ab8, transparent 55%),
+    radial-gradient(ellipse at 50% 42%, #122f70, #040b23 75%);
+  box-shadow:
+    0 0 0 1px #80abff55,
+    0 24px 60px #06001970;
+}
+.preview::before,
+.preview::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(110deg, transparent 61%, #65cbff35 62%, transparent 77%),
+    linear-gradient(-110deg, transparent 61%, #65cbff35 62%, transparent 77%);
+}
+.preview::after {
+  top: 82%;
+  background:
+    radial-gradient(ellipse at 50% 8%, #5fb9ff5c, transparent 70%),
+    repeating-linear-gradient(0deg, #060d2b55 0 2px, transparent 2px 6px);
+  border-top: 1px solid #61beff66;
+}
+.source {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.preview .display,
+.overlay .display {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+}

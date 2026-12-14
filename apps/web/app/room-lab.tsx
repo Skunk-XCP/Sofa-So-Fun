@@ -1,3 +1,4 @@
+import { QuizStage } from "./quiz-stage";
 import { QuizReward } from "./quiz-reward";
 import { QuizAnswerOptions } from "./quiz-answer-options";
 import { SabotagePanel } from "./quiz-interlude";
@@ -419,7 +420,13 @@ export default function RoomLab({ path }: { path: string }) {
           {match.phase !== "finished" && match.phase !== "interrupted" && (
             <>
               <p>
-                Question {quiz.number} / {quiz.total}
+                {quiz.stage === "intro" ? (
+                  "Regarde la TV"
+                ) : (
+                  <>
+                    Question {quiz.number} / {quiz.total}
+                  </>
+                )}
               </p>
             </>
           )}
@@ -681,112 +688,50 @@ export default function RoomLab({ path }: { path: string }) {
           : match.endsAt - (clock + offset.current),
       ),
     );
-    const remainingSeconds = Math.ceil(remaining / 1000);
-    const elapsed = duration - remaining;
-    const turn = (match.id.charCodeAt(0) + quiz.number - 1) % 4;
-    const intro = quiz.number === 1;
-    const readingStart = intro ? 7600 : 0;
+
+    if (!finished)
+      return (
+        <QuizStage
+          key={match.id}
+          quiz={quiz}
+          players={room?.players ?? []}
+          remaining={remaining}
+          turn={(match.id.charCodeAt(0) + quiz.number - 1) % 4}
+          pause={
+            match.phase === "paused"
+              ? match.ready +
+                " joueurs prêts sur " +
+                match.required +
+                (match.resumeAt !== null
+                  ? " · Reprise dans " + seconds(match.resumeAt) + " s"
+                  : "")
+              : null
+          }
+        />
+      );
     return (
       <main className={lab.tvQuizScreen}>
         <Presenter
           className={lab.presenter}
           name={quiz.presenter}
-          variant={
-            quiz.correct
-              ? (turn + 2) % 4
-              : elapsed < readingStart + 4000
-                ? turn
-                : (turn +
-                    1 +
-                    Math.floor((elapsed - readingStart - 4000) / 3800)) %
-                  4
-          }
-          mood={
-            finished
-              ? finale
-                ? "Fin de partie"
-                : "Scores"
-              : match.phase === "paused"
-                ? "Pause"
-                : quiz.correct
-                  ? elapsed < 3200
-                    ? "Réponse"
-                    : quiz.answered === 0
-                      ? "Moquerie"
-                      : "Scores"
-                  : intro && elapsed < 3800
-                    ? "Accueil"
-                    : intro && elapsed < 7600
-                      ? "Candidats"
-                      : elapsed < readingStart + 4000
-                        ? "Question"
-                        : remainingSeconds <= 5
-                          ? "Suspense"
-                          : "Attente"
-          }
+          mood={finale ? "Fin de partie" : "Scores"}
         />
-        {finished ? (
-          <>
-            <h1>Classement final</h1>
-            <ol
-              className={lab.tvQuizRanking}
-              style={
-                {
-                  "--tv-player-count": Math.max(tvPlayers.length, 1),
-                } as CSSProperties
-              }
-            >
-              {tvPlayers.map((player) => (
-                <li key={player.id}>
-                  <span>{player.name}</span>
-                  <strong>{scores.get(player.id) ?? 0} pts</strong>
-                </li>
-              ))}
-            </ol>
-          </>
-        ) : (
-          <>
-            <header>
-              <span>
-                Question {quiz.number} / {quiz.total}
-              </span>
-              <span>{quiz.presenter}</span>
-              {match.phase === "paused" && <span>En pause</span>}
-            </header>
-            {quiz.correct ? (
-              <div className={lab.tvQuizReveal}>
-                <p>La réponse est</p>
-                <h1 lang={quiz.locale}>{quiz.correct.label}</h1>
-              </div>
-            ) : (
-              <h1 lang={quiz.locale}>{quiz.question}</h1>
-            )}
-            <footer>
-              {!quiz.correct && (
-                <p>
-                  Réponses reçues : {quiz.answered} / {quiz.eligible}
-                </p>
-              )}
-              {match.phase === "paused" && (
-                <p>
-                  {match.ready} joueurs prêts sur {match.required}
-                  {match.resumeAt !== null
-                    ? ` · Reprise dans ${seconds(match.resumeAt)} s`
-                    : ""}
-                </p>
-              )}
-              <div className={lab.tvQuizTimer}>
-                <p>{remainingSeconds} s</p>
-                <progress
-                  aria-label="Temps restant"
-                  aria-valuetext={`${remainingSeconds} s`}
-                  value={remaining}
-                  max={duration}
-                />
-              </div>
-            </footer>
-          </>
-        )}
+        <h1>Classement final</h1>
+        <ol
+          className={lab.tvQuizRanking}
+          style={
+            {
+              "--tv-player-count": Math.max(tvPlayers.length, 1),
+            } as CSSProperties
+          }
+        >
+          {tvPlayers.map((player) => (
+            <li key={player.id}>
+              <span>{player.name}</span>
+              <strong>{scores.get(player.id) ?? 0} pts</strong>
+            </li>
+          ))}
+        </ol>
       </main>
     );
   }

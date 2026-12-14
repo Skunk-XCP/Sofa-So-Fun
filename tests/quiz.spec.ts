@@ -10,7 +10,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
   browser,
   page,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(200_000);
   const tvContext = await browser.newContext({
     viewport: { width: 854, height: 480 },
   });
@@ -118,12 +118,18 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
         timeout: 5_000,
       });
     } else {
+      await expect(tv.locator('[data-seat="occupied"]')).toHaveCount(3);
+      await expect(tv.locator('[data-seat="empty"]')).toHaveCount(5);
+      await expect(tv.getByText("Alice Quiz")).toBeInViewport();
+      await expect(
+        page.getByRole("button", { name: "Eight", exact: true }),
+      ).toHaveCount(0);
       await expect(
         tv.getByRole("heading", {
           name: "How many arms does an octopus have?",
           level: 1,
         }),
-      ).toBeInViewport({ ratio: 1 });
+      ).toBeInViewport({ ratio: 1, timeout: 11000 });
       await expect(
         tv.getByRole("img", { name: "QR code d’invitation" }),
       ).toHaveCount(0);
