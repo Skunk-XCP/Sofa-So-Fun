@@ -110,6 +110,7 @@ export function Shooter({ seed, settings, started, onFinish }: GameProps) {
       ship(context, elapsed < shieldUntil ? "#ff91ba" : "#8dfaff", false);
       context.restore();
       for (const enemy of enemies) {
+        if (enemy.hp === 0) continue;
         context.save();
         context.translate(enemy.x, enemy.y);
         context.rotate(Math.PI);
@@ -161,7 +162,7 @@ export function Shooter({ seed, settings, started, onFinish }: GameProps) {
       const dt = Math.min(now - previous, 40) / 1000;
       previous = now;
       if (elapsed >= seconds * 1000 || hp <= 0) {
-        onFinish({ success: hp > 0 && score >= goal, score });
+        onFinish({ success: false, score });
         return;
       }
       if (elapsed >= nextSpawn) {
@@ -195,6 +196,16 @@ export function Shooter({ seed, settings, started, onFinish }: GameProps) {
         if (--enemy.hp === 0) {
           score++;
           bursts.push({ x: enemy.x, y: enemy.y, age: 0, color: "#ffe38e" });
+          if (score === goal) {
+            paint(elapsed);
+            setHud({
+              hp,
+              score,
+              remaining: Math.ceil(seconds - elapsed / 1000),
+            });
+            onFinish({ success: true, score });
+            return;
+          }
         }
       }
       shots = shots.filter((shot) => shot.y >= 0);

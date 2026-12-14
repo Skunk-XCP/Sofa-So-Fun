@@ -251,3 +251,49 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
     page.getByRole("button", { name: "Ouvrir la boîte mystère" }),
   ).toHaveCount(0);
 });
+
+test("le dernier ennemi requis met fin au shoot’em up immédiatement", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "sofa.mini-games.attempts",
+      JSON.stringify([
+        {
+          game: "shooter",
+          seed: 453,
+          settings: {
+            seconds: 15,
+            lives: 3,
+            frequency: 650,
+            speed: 110,
+            fireRate: 200,
+            goal: 1,
+          },
+          success: false,
+          score: 0,
+          elapsed: 15,
+        },
+      ]),
+    );
+  });
+  await page.goto("/labo-mini-jeux");
+  await page.getByLabel("Mini-jeu").selectOption("shooter");
+  await page.getByText("Réglages", { exact: true }).click();
+  await expect(
+    page.getByRole("slider", { name: "Ennemis à détruire" }),
+  ).toHaveValue("15");
+  await page.getByRole("button", { name: "Rejouer", exact: true }).click();
+  await page.clock.runFor(3000);
+  const fire = page.getByRole("button", { name: "Tirer à droite" });
+  await expect(fire).toBeEnabled();
+  await fire.tap();
+  await page.clock.runFor(1100);
+  const victory = page.getByRole("heading", { name: "Victoire" });
+  await expect(victory).toBeVisible();
+  await expect(page.getByText(/Score 1 ·/)).toBeVisible();
+  await page.clock.runFor(20_000);
+  await expect(victory).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Échec" })).toHaveCount(0);
+});

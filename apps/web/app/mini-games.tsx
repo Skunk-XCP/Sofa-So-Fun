@@ -605,7 +605,7 @@ export const miniGames: Record<
   shooter: {
     label: miniGameLabels.shooter,
     instruction:
-      "Glisse sur le pavé du bas pour déplacer le vaisseau. Utilise l’un des deux boutons pour tirer.",
+      "Glisse sur le pavé du bas pour déplacer le vaisseau. Utilise l’un des deux boutons pour tirer. Atteins l’objectif avant la fin du chrono ou la perte de tes vies.",
     Component: Shooter,
     settings: {
       seconds: ["Durée (s)", 15, 5, 30],
@@ -613,7 +613,7 @@ export const miniGames: Record<
       frequency: ["Intervalle entre ennemis (ms)", 650, 350, 1500, 50],
       speed: ["Vitesse des ennemis", 110, 50, 220, 10],
       fireRate: ["Intervalle minimal entre tirs (ms)", 200, 100, 550, 50],
-      goal: ["Ennemis à détruire", 6, 1, 18],
+      goal: ["Ennemis à détruire", 15, 1, 18],
     },
   },
 };
