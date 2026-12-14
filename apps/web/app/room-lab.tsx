@@ -1,3 +1,4 @@
+import { QuizReward } from "./quiz-reward";
 import { QuizAnswerOptions } from "./quiz-answer-options";
 import { SabotagePanel } from "./quiz-interlude";
 import { Presenter } from "./presenter";
@@ -26,6 +27,7 @@ import {
 } from "./room-cast";
 import {
   quizId,
+  quizItems,
   quizStageMs,
   quizPrivateView,
   quizPublicView,
@@ -422,6 +424,9 @@ export default function RoomLab({ path }: { path: string }) {
             </>
           )}
           {me && <p>Ton score : {scores.get(me.id) ?? 0}</p>}
+          {privateQuiz?.inventory && (
+            <p>Objet : {quizItems[privateQuiz.inventory].label}</p>
+          )}
           {me && privateQuiz && active && quiz.stage === "question" && (
             <QuizAnswerOptions
               key={`${match.id}:${quiz.number}`}
@@ -556,9 +561,64 @@ export default function RoomLab({ path }: { path: string }) {
           draw={quiz.draw}
           stage={quiz.stage}
           remaining={remaining}
+          savedOutcome={privateQuiz?.miniOutcome}
+          onResult={(success) =>
+            void send({
+              type: "action",
+              action: success ? "mini-win" : "mini-loss",
+              match: match.id,
+              epoch: match.epoch,
+            })
+          }
           onPause={() => void send({ type: "pause", match: match.id })}
         />
       );
+  }
+
+  if (
+    match &&
+    active &&
+    (quiz?.stage === "reward" || quiz?.stage === "rewardReveal")
+  ) {
+    if (tv || match.phase === "running") {
+      if (me && privateQuiz?.reward) {
+        return (
+          <QuizReward
+            key={match.id + ":" + quiz.number}
+            item={privateQuiz.reward.item ?? undefined}
+            canOpen={ready && quiz.stage === "reward"}
+            onOpen={async () =>
+              (
+                await send({
+                  type: "action",
+                  action: "open-reward",
+                  match: match.id,
+                  epoch: match.epoch,
+                })
+              ).ok
+            }
+          >
+            {!privateQuiz.reward.item && privateQuiz.inventory && (
+              <small>Le nouvel objet remplacera l’objet équipé.</small>
+            )}
+          </QuizReward>
+        );
+      }
+      return (
+        <main className={tv ? lab.tvQuizScreen : lab.quizScreen}>
+          <div className={lab.tvQuizReveal}>
+            <h1>Récompenses du mini-jeu</h1>
+            <p>
+              {match.phase === "paused"
+                ? "En pause"
+                : tv
+                  ? "Les gagnants récupèrent leur objet."
+                  : "Le quiz reprend dans un instant."}
+            </p>
+          </div>
+        </main>
+      );
+    }
   }
 
   if (room && match && quiz?.stage === "interlude" && active) {

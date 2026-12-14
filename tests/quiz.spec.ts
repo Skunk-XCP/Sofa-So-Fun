@@ -84,6 +84,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     await page
       .getByRole("combobox", { name: "Langue des questions" })
       .selectOption("en");
+    if (process.env.SOFA_SABOTAGE_FAST_TEST === "1") await page.clock.install();
     await page.getByRole("button", { name: "Lancer la partie" }).click();
 
     if (process.env.SOFA_SABOTAGE_FAST_TEST === "1") {
@@ -93,6 +94,29 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       await expect(
         guest.getByRole("heading", { name: "Mémoire circulaire" }),
       ).toBeVisible();
+      const lit = page.locator('[data-lit="true"]');
+      const sequence: string[] = [];
+      for (let index = 0; index < 6; index++) {
+        await expect(lit).toBeVisible();
+        sequence.push((await lit.getAttribute("aria-label"))!);
+        await page.clock.runFor(850);
+      }
+      for (const label of sequence)
+        await page.getByRole("button", { name: label, exact: true }).tap();
+      await expect(
+        page.getByRole("heading", { name: "Victoire" }),
+      ).toBeVisible();
+      const sphere = page.getByRole("button", { name: "Ouvrir la sphère" });
+      await expect(sphere).toBeInViewport({ timeout: 22_000 });
+      await expect(
+        tv.getByRole("heading", { name: "Récompenses du mini-jeu" }),
+      ).toBeVisible();
+      await expect(
+        guest.getByRole("button", { name: "Ouvrir la sphère" }),
+      ).toHaveCount(0);
+      await expect(page.getByText("Objet récupéré")).toBeVisible({
+        timeout: 5_000,
+      });
     } else {
       await expect(
         tv.getByRole("heading", {

@@ -36,14 +36,24 @@ test("le labo mobile rejoue une séquence de mémoire et conserve les résultats
   for (const label of sequence)
     await page.getByRole("button", { name: label, exact: true }).tap();
   await expect(page.getByRole("heading", { name: "Victoire" })).toBeVisible();
-  await expect(page.locator('[data-touched="true"]')).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Mémoire circulaire" }),
+    page.getByRole("heading", { name: "Sphère mystère" }),
   ).toBeVisible();
-  const box = page.getByRole("button", { name: "Ouvrir la boîte mystère" });
+  await expect(page.locator('[data-touched="true"]')).toHaveCount(0);
+  const box = page.getByRole("button", { name: "Ouvrir la sphère" });
   await expect(box).toBeVisible();
   await expect(page.getByText("Objet récupéré")).toHaveCount(0);
+  const orb = page.locator("canvas");
+  const sample = () =>
+    orb.evaluate((element) => {
+      const context = (element as HTMLCanvasElement).getContext("2d")!;
+      return Array.from(context.getImageData(310, 310, 20, 20).data);
+    });
+  const firstFrame = await sample();
+  await page.clock.runFor(64);
+  expect(await sample()).not.toEqual(firstFrame);
   await box.tap();
+  await page.clock.runFor(1_500);
   await expect(page.getByRole("status")).toContainText(
     /Perturbateur|Bouclier|50\/50/,
   );
@@ -60,6 +70,13 @@ test("le labo mobile rejoue une séquence de mémoire et conserve les résultats
     await page.clock.runFor(850);
   }
   await expect(page.getByText(/Reproduis la séquence/)).toBeVisible();
+  for (const label of sequence)
+    await page.getByRole("button", { name: label, exact: true }).tap();
+  await expect(box).toBeVisible();
+  await page.clock.runFor(3_000);
+  await expect(box).toHaveCount(0);
+  await page.clock.runFor(1_500);
+  await expect(page.getByText("Objet récupéré")).toBeVisible();
 });
 
 test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
@@ -89,10 +106,10 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
   await page.clock.runFor(550);
   const win = page.getByRole("heading", { name: "Victoire" });
   await expect(win).toBeVisible();
-  await expect(ball).toBeInViewport({ ratio: 1 });
-  expect((await win.boundingBox())!.y).toBeGreaterThan(
-    (await ball.boundingBox())!.y,
-  );
+  await expect(ball).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Sphère mystère" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Rejouer le même essai" }).click();
   await page.clock.runFor(3000);
   await expect(ball).toBeVisible();
@@ -104,7 +121,7 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
   await page.clock.runFor(850);
   await expect(page.getByRole("heading", { name: "Échec" })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Ouvrir la boîte mystère" }),
+    page.getByRole("button", { name: "Ouvrir la sphère" }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Retour au labo" }).click();
 
@@ -125,7 +142,9 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
     }
   }
   await expect(page.getByRole("heading", { name: "Victoire" })).toBeVisible();
-  await expect(page.locator('[data-hit="true"]')).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Sphère mystère" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Retour au labo" }).click();
 
   await select.selectOption("puzzle");
@@ -166,7 +185,7 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
   await page.clock.runFor(15_000);
   await expect(page.getByRole("heading", { name: "Échec" })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Ouvrir la boîte mystère" }),
+    page.getByRole("button", { name: "Ouvrir la sphère" }),
   ).toHaveCount(0);
 
   await page.getByRole("button", { name: "Retour au labo" }).click();
@@ -186,9 +205,10 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
       .tap();
   }
   await expect(page.getByRole("heading", { name: "Victoire" })).toBeVisible();
-  expect(await page.locator('[aria-label^="Tuile"]').allTextContents()).toEqual(
-    ["1", "2", "3", "4", "5", "6", "7", "8"],
-  );
+  await expect(
+    page.getByRole("heading", { name: "Sphère mystère" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Score 2 ·/)).toBeVisible();
   await page.getByRole("button", { name: "Retour au labo" }).click();
 
   await select.selectOption("shooter");
@@ -248,7 +268,7 @@ test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
   await expect(page.getByRole("heading", { name: "Échec" })).toBeVisible();
   await expect(canvas).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Ouvrir la boîte mystère" }),
+    page.getByRole("button", { name: "Ouvrir la sphère" }),
   ).toHaveCount(0);
 });
 

@@ -5,13 +5,19 @@ import {
   type RoomReply,
   type Snapshot,
 } from "@sofa/shared/rooms";
+import { quizItemIds, quizStageMs } from "@sofa/shared/quiz";
 import { createRoomEngine } from "../apps/server/src/engine/rooms";
 
-function fixture(testItems = false, directMiniGame = false) {
+function fixture(
+  testItems = false,
+  directMiniGame = false,
+  miniRewards = false,
+) {
   let now = 1_000_000;
   const engine = createRoomEngine(() => now, undefined, {
     testItems,
     directMiniGame,
+    miniRewards,
   });
   let number = 0;
   function actor(address = "lan") {
@@ -546,6 +552,59 @@ describe("moteur multijoueur", () => {
       }).ok,
     ).toBe(true);
   });
+  it("attribue une seule récompense privée par victoire, au toucher ou après trois secondes", () => {
+    const { actor, host, join, pair, jump, match } = fixture(false, true, true);
+    const auto = actor();
+    const loser = actor();
+    const tv = actor();
+    join(auto, "Automatique");
+    join(loser, "Échec");
+    pair(tv);
+    host.submit({ type: "select", game: "quiz-sabotage" });
+    expect(
+      host.submit({ type: "start", revision: host.room.revision }).ok,
+    ).toBe(true);
+    function play(player: ReturnType<typeof actor>, action: string) {
+      return player.submit({
+        type: "action",
+        match: match().id,
+        epoch: match().epoch,
+        action,
+      }).ok;
+    }
+    expect(play(host, "open-reward")).toBe(false);
+    expect(play(host, "mini-win")).toBe(true);
+    expect(play(auto, "mini-win")).toBe(true);
+    expect(play(loser, "mini-loss")).toBe(true);
+    expect(play(loser, "mini-win")).toBe(false);
+
+    jump(quizStageMs.mini);
+    expect(match().view.stage).toBe("reward");
+    expect(host.self.view?.reward).toEqual({ item: null });
+    expect(loser.self.view?.reward).toBeUndefined();
+    expect(play(loser, "open-reward")).toBe(false);
+    expect(play(tv, "open-reward")).toBe(false);
+    expect(play(host, "open-reward")).toBe(true);
+    const drawn = host.self.view?.inventory;
+    expect(quizItemIds).toContain(drawn);
+    expect(play(host, "open-reward")).toBe(true);
+    expect(host.self.view?.inventory).toBe(drawn);
+    expect(tv.room.match?.view).not.toHaveProperty("reward");
+
+    jump(2_999);
+    expect(auto.self.view?.inventory).toBeUndefined();
+    jump(1);
+    expect(match().view.stage).toBe("rewardReveal");
+    expect(quizItemIds).toContain(auto.self.view?.inventory);
+    expect(host.self.view?.inventory).toBe(drawn);
+    expect(loser.self.view?.inventory).toBeUndefined();
+    jump(2_000);
+    expect(match().view.stage).toBe("interlude");
+    expect(auto.self.view?.reward).toBeUndefined();
+    expect(quizItemIds).toContain(auto.self.view?.inventory);
+    expect(play(auto, "open-reward")).toBe(false);
+  });
+
   it("démarre la recette au mini-jeu puis conserve les quatre choix sur la question suivante", () => {
     const { actor, host, join, pair, jump, match } = fixture(true, true);
     const target = actor();

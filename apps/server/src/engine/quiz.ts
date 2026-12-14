@@ -2,10 +2,11 @@ import { randomInt } from "node:crypto";
 import {
   miniGameIds,
   quizId,
+  quizItemIds,
   quizPresenters,
   quizStageMs,
 } from "@sofa/shared/quiz";
-import type { MiniGameId } from "@sofa/shared/quiz";
+import type { MiniGameId, QuizItem } from "@sofa/shared/quiz";
 import type { GameDefinition } from "./games";
 import { quizQuestions } from "./quiz-questions";
 
@@ -21,7 +22,11 @@ export const quizSabotage: GameDefinition = {
     const required = new Set(players);
     const scores = new Map(players.map((player) => [player, 0]));
     const answers = new Map<string, string>();
-    const items = new Set(recipe.testItems ? players : []);
+    const items = new Map<string, QuizItem>(
+      recipe.testItems ? players.map((player) => [player, "disrupt"]) : [],
+    );
+    const outcomes = new Map<string, "win" | "loss">();
+    const rewards = new Map<string, QuizItem>();
     const reserved = new Set<string>();
     let affected = new Set<string>();
     let index = recipe.directMiniGame ? 2 : 0;
@@ -41,6 +46,13 @@ export const quizSabotage: GameDefinition = {
       return slots;
     });
 
+    function award(player: string) {
+      if (outcomes.get(player) !== "win" || rewards.has(player)) return;
+      const item = quizItemIds[randomInt(quizItemIds.length)];
+      rewards.set(player, item);
+      items.set(player, item);
+    }
+
     function current() {
       const question = quizQuestions[index];
       const localized = question.localized[locale];
@@ -59,6 +71,24 @@ export const quizSabotage: GameDefinition = {
       initialDuration: recipe.directMiniGame ? quizStageMs.mini : undefined,
       required: () => [...required],
       action(player, choice) {
+        if (recipe.miniRewards && required.has(player)) {
+          if (
+            stage === "mini" &&
+            (choice === "mini-win" || choice === "mini-loss")
+          ) {
+            if (outcomes.has(player)) return false;
+            outcomes.set(player, choice === "mini-win" ? "win" : "loss");
+            return true;
+          }
+          if (
+            stage === "reward" &&
+            choice === "open-reward" &&
+            outcomes.get(player) === "win"
+          ) {
+            award(player);
+            return true;
+          }
+        }
         if (
           stage !== "question" ||
           !required.has(player) ||
@@ -72,7 +102,7 @@ export const quizSabotage: GameDefinition = {
       sabotage(player, target) {
         if (
           stage !== "interlude" ||
-          !items.has(player) ||
+          items.get(player) !== "disrupt" ||
           !required.has(target) ||
           player === target
         )
@@ -96,6 +126,8 @@ export const quizSabotage: GameDefinition = {
           if (index + 1 === quizQuestions.length) return null;
           affected.clear();
           if ((index + 1) % 3 === 0) {
+            outcomes.clear();
+            rewards.clear();
             draw = {
               game: miniGameIds[randomInt(miniGameIds.length)],
               seed: randomInt(2 ** 32),
@@ -114,6 +146,17 @@ export const quizSabotage: GameDefinition = {
         }
         if (stage === "mini") {
           draw = undefined;
+          if ([...outcomes.values()].includes("win")) {
+            stage = "reward";
+            return quizStageMs.reward;
+          }
+        }
+        if (stage === "reward") {
+          for (const player of outcomes.keys()) award(player);
+          stage = "rewardReveal";
+          return quizStageMs.rewardReveal;
+        }
+        if (stage === "mini" || stage === "rewardReveal") {
           stage = "interlude";
           return quizStageMs.interlude;
         }
@@ -132,6 +175,8 @@ export const quizSabotage: GameDefinition = {
         required.delete(player);
         answers.delete(player);
         items.delete(player);
+        outcomes.delete(player);
+        rewards.delete(player);
         reserved.delete(player);
         affected.delete(player);
         scores.delete(player);
@@ -159,9 +204,25 @@ export const quizSabotage: GameDefinition = {
       privateView: (player) => ({
         options: current().options,
         selected: answers.get(player) ?? null,
+        ...((stage === "mini" ||
+          stage === "reward" ||
+          stage === "rewardReveal") &&
+        outcomes.has(player)
+          ? { miniOutcome: outcomes.get(player)! }
+          : {}),
+        ...(items.has(player) ? { inventory: items.get(player)! } : {}),
+        ...((stage === "reward" || stage === "rewardReveal") &&
+        outcomes.get(player) === "win"
+          ? {
+              reward: { item: rewards.get(player) ?? null },
+            }
+          : {}),
         ...(stage === "interlude"
           ? {
-              sabotage: { held: items.has(player), reserved: [...reserved] },
+              sabotage: {
+                held: items.get(player) === "disrupt",
+                reserved: [...reserved],
+              },
             }
           : {}),
         ...(stage === "question" && affected.has(player)

@@ -2,7 +2,11 @@ import type { GameData } from "@sofa/shared/rooms";
 import type { QuizLocale } from "@sofa/shared/quiz";
 import { quizSabotage } from "./quiz";
 
-export type GameRecipe = { testItems?: boolean; directMiniGame?: boolean };
+export type GameRecipe = {
+  testItems?: boolean;
+  directMiniGame?: boolean;
+  miniRewards?: boolean;
+};
 export type GameInstance = {
   initialDuration?: number;
   required: () => readonly string[];

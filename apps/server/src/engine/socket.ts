@@ -16,7 +16,11 @@ export function attachRoomEngine(
   enabled: boolean,
   recipe: GameRecipe = {},
 ) {
-  const engine = createRoomEngine(undefined, undefined, enabled ? recipe : {});
+  const engine = createRoomEngine(
+    undefined,
+    undefined,
+    enabled ? { ...recipe, miniRewards: true } : {},
+  );
   namespace.use((socket, next) => {
     if (!enabled) return next(new Error("laboratoire_desactive"));
     const origin = socket.handshake.headers.origin;

@@ -1,0 +1,267 @@
+import { quizItemIds, type QuizItem } from "@sofa/shared/quiz";
+
+const tau = Math.PI * 2;
+const iconMs = 40;
+const brakeMs = 1200;
+
+export function createSphere(c: CanvasRenderingContext2D) {
+  function gradient(g: CanvasGradient, colors: string[]) {
+    colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
+    return g;
+  }
+  function oval(
+    x: number,
+    y: number,
+    r: number,
+    h: number,
+    fill: string | CanvasGradient,
+    angle = 0,
+  ) {
+    c.beginPath();
+    c.ellipse(x, y, r, h, angle, 0, tau);
+    c.fillStyle = fill;
+    c.fill();
+  }
+  function glow(x: number, y: number, r: number, color: string) {
+    oval(
+      x,
+      y,
+      r,
+      r,
+      gradient(c.createRadialGradient(x, y, 0, x, y, r), [
+        color,
+        "transparent",
+      ]),
+    );
+  }
+  function star(x: number, y: number, r: number) {
+    c.save();
+    c.translate(x, y);
+    c.scale(r, r);
+    c.fillStyle = "#fffbe8";
+    c.fill(
+      new Path2D(
+        "M0 -1 Q.06 -.06 .78 0 Q.06 .06 0 1 Q-.06 .06 -.78 0 Q-.06 -.06 0 -1",
+      ),
+    );
+    c.restore();
+  }
+  function candy(
+    d: string,
+    colors: string[],
+    top = -95,
+    bottom = 95,
+    border = 9,
+  ) {
+    const p = new Path2D(d);
+    c.lineJoin = "round";
+    c.lineWidth = border;
+    c.strokeStyle = "#2a052e";
+    c.save();
+    c.translate(0, 7);
+    c.stroke(p);
+    c.fillStyle = "#530d41";
+    c.fill(p);
+    c.restore();
+    c.stroke(p);
+    c.fillStyle = gradient(c.createLinearGradient(0, top, 0, bottom), colors);
+    c.fill(p);
+    c.save();
+    c.clip(p);
+    c.translate(0, 4);
+    c.lineWidth = 5;
+    c.strokeStyle = "#ffffff78";
+    c.stroke(p);
+    c.restore();
+  }
+  const gold = ["#fff686", "#ffde00", "#ffb400", "#ff7100"],
+    pink = ["#ff9bdf", "#ff3184", "#ed0053", "#a50058"],
+    blue = ["#abffff", "#00edfe", "#0999fb", "#1741d9"];
+
+  function icon(item: QuizItem) {
+    c.save();
+    if (item === "disrupt") {
+      const arrow =
+        "M-112 -40 Q-142 -62 -111 -83 C-6 -104 -23 40 63 40 L63 13 Q63 4 74 13 L125 58 Q134 67 124 76 L74 111 Q63 119 63 107 L63 84 C-47 84 -31 -57 -112 -40 Z";
+      c.save();
+      c.scale(1, -1);
+      candy(arrow, ["#bd78ff", "#9d27ff", "#690abe"]);
+      c.restore();
+      candy(arrow, pink);
+      oval(85, 51, 17, 5, "#ffffffbc", 0.55);
+    } else if (item === "shield") {
+      candy(
+        "M0 -120 Q46 -78 108 -73 Q110 57 0 126 Q-110 57 -108 -73 Q-46 -78 0 -120",
+        ["#f2ffff", "#71e6ff", "#227bc0", "#ccfaff"],
+        -120,
+        126,
+      );
+      candy(
+        "M0 -94 Q45 -60 87 -56 Q85 40 0 100 Q-85 40 -87 -56 Q-45 -60 0 -94",
+        blue,
+        -94,
+        100,
+        5,
+      );
+      c.fillStyle = "#01ebdba6";
+      c.fill(new Path2D("M0 -94 V100 Q-85 40 -87 -56 Q-45 -60 0 -94"));
+      star(68, -62, 32);
+    } else {
+      candy("M0 -112 A112 112 0 0 0 0 112 Z", gold, -112, 112);
+      oval(-58, -69, 10, 32, "#fffde5", 0.79);
+      oval(-86, -29, 6, 8, "white");
+      for (let i = 0; i < 10; i++) {
+        const a = -1.38 + (i * 2.76) / 9,
+          x = 112 * Math.cos(a),
+          y = 112 * Math.sin(a);
+        oval(x, y + 3, 15, 16, "#470632");
+        oval(
+          x,
+          y,
+          12,
+          12,
+          gradient(c.createLinearGradient(x, y - 12, x, y + 12), gold),
+        );
+        oval(x - 3, y - 5, 4, 3, "white", -0.5);
+      }
+    }
+    c.restore();
+  }
+  function ring(phase: number, front: boolean) {
+    // Rigid rotation around one inclined world axis, one revolution in five seconds.
+    const tilt = 0.49,
+      cone = 1.16,
+      radius = 273;
+    const point = (a: number) => {
+      const x = Math.cos(a),
+        y = Math.sin(a) * Math.cos(cone),
+        z = Math.sin(a) * Math.sin(cone);
+      const across = x * Math.cos(phase) - y * Math.sin(phase);
+      const up = x * Math.sin(phase) + y * Math.cos(phase);
+      return [
+        radius * across,
+        radius * (up * Math.cos(tilt) + z * Math.sin(tilt)),
+        z * Math.cos(tilt) - up * Math.sin(tilt),
+      ];
+    };
+    const start =
+      Math.atan2(-point(0)[2], point(Math.PI / 2)[2]) + (front ? 0 : Math.PI);
+    c.save();
+    c.rotate(-0.42);
+    c.lineCap = "round";
+    c.beginPath();
+    for (let j = 0; j <= 160; j++) {
+      const [x, y] = point(start + (Math.PI * j) / 160);
+      c.lineTo(x, y);
+    }
+    c.shadowColor = "#368dff";
+    c.shadowBlur = 18;
+    c.lineWidth = 10;
+    c.strokeStyle = front ? "#4ebeff9c" : "#409dff79";
+    c.stroke();
+    c.lineWidth = front ? 4 : 3;
+    c.shadowBlur = 7;
+    c.strokeStyle = front ? "#cbf6ff" : "#81c9ff";
+    c.stroke();
+    for (let i = 48; i >= 0; i--) {
+      const [x, y, z] = point(0.16 - i * 0.015);
+      if (z >= 0 !== front) continue;
+      const strength = 1 - i / 49;
+      const size = (1 + 5 * strength) * (1 + 0.3 * z);
+      c.globalAlpha = strength;
+      oval(x, y, size, size, "#dcfaff");
+      if (i === 0) {
+        glow(x, y, 48, "#52cfff");
+        star(x, y, 22 + 6 * z);
+      }
+    }
+    c.restore();
+  }
+
+  const start = performance.now();
+  let brakingAt: number | undefined;
+  function draw(
+    now: number,
+    stopping: boolean,
+    item: QuizItem | undefined,
+    reduced: boolean,
+  ) {
+    const elapsed = Math.max(0, now - start);
+    if (stopping && brakingAt === undefined) brakingAt = elapsed;
+    if (!stopping) brakingAt = undefined;
+    const progress =
+      reduced && item
+        ? 1
+        : brakingAt === undefined
+          ? 0
+          : Math.min(1, (elapsed - brakingAt) / brakeMs);
+    const settled = Boolean(item) && progress === 1;
+    const phase = reduced ? 0 : (tau * elapsed) / 5000;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, 640, 640);
+    c.translate(320, 320);
+    ring(phase, false);
+    const glass = c.createRadialGradient(-22, -35, 0, 0, 0, 245);
+    for (const [a, col] of [
+      [0, "#922cd7"],
+      [0.58, "#511074"],
+      [0.87, "#310d50"],
+      [0.97, "#72225f"],
+      [1, "#e37282"],
+    ] as const)
+      glass.addColorStop(a, col);
+    oval(0, 0, 245, 245, glass);
+    c.strokeStyle = "#fff1bc";
+    c.lineWidth = 5;
+    c.shadowBlur = 16;
+    c.shadowColor = "#ff9066";
+    c.stroke();
+    c.shadowBlur = 0;
+    oval(-121, -158, 65, 21, "#ffffff26", -0.65);
+    oval(-130, -169, 39, 12, "#fffaff", -0.65);
+    oval(-175, -127, 8, 7, "#ffdeef");
+
+    // Land on the awarded sprite without a speed jump at the start of braking.
+    const initial = (brakingAt ?? elapsed) / iconMs;
+    const distance = brakeMs / (3 * iconMs);
+    const target = item ? quizItemIds.indexOf(item) : 0;
+    const cycles = Math.round(
+      (initial + distance - target) / quizItemIds.length,
+    );
+    const travel = target + cycles * quizItemIds.length - initial;
+    const position =
+      initial + travel * (1 - (1 - progress) ** (brakeMs / (iconMs * travel)));
+    const slot = Math.floor(position);
+    const revealAge = elapsed - (brakingAt ?? elapsed) - brakeMs;
+    const pulse =
+      settled && !reduced
+        ? Math.sin(Math.PI * Math.min(1, Math.max(0, revealAge / 450)))
+        : 0;
+    c.save();
+    c.scale(1.16 + 0.14 * pulse, 1.16 + 0.14 * pulse);
+    if (settled && item) icon(item);
+    else if (reduced) star(0, 0, 90);
+    else {
+      const index = slot % quizItemIds.length;
+      const mix = Math.max(0, (position - slot - 0.75) * 4);
+      c.globalAlpha = 1 - mix;
+      icon(quizItemIds[index]);
+      c.globalAlpha = mix;
+      icon(quizItemIds[(index + 1) % quizItemIds.length]);
+    }
+    c.restore();
+    if (pulse > 0)
+      for (let i = 0; i < 14; i++) {
+        const angle = (i * tau) / 14;
+        const radius = 155 + revealAge / 10;
+        star(
+          radius * Math.cos(angle),
+          radius * Math.sin(angle),
+          pulse * (10 + (i % 4) * 3),
+        );
+      }
+    ring(phase, true);
+    return settled;
+  }
+  return draw;
+}

@@ -1,12 +1,13 @@
-import { miniGameId } from "@sofa/shared/quiz";
-import type { MiniGameId } from "@sofa/shared/quiz";
-import { useCallback, useRef, useState } from "react";
+import { miniGameId, quizItemIds, quizStageMs } from "@sofa/shared/quiz";
+import type { MiniGameId, QuizItem } from "@sofa/shared/quiz";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MiniGameCountdown,
   miniGameCountdownMs,
   miniGameDefaults,
   miniGames,
 } from "./mini-games";
+import { QuizReward } from "./quiz-reward";
 import styles from "./mini-games.module.css";
 
 export const meta = () => [
@@ -21,7 +22,6 @@ type Trial = {
 };
 type Attempt = Trial & { success: boolean; score: number; elapsed: number };
 const storageKey = "sofa.mini-games.attempts";
-const testItems = ["Perturbateur", "Bouclier", "50/50"] as const;
 
 function readHistory(): Attempt[] {
   try {
@@ -40,7 +40,7 @@ export default function MiniGamesLab() {
   const [run, setRun] = useState(0);
   const [result, setResult] = useState<Attempt>();
   const [startsAt, setStartsAt] = useState<number>();
-  const [reward, setReward] = useState<(typeof testItems)[number]>();
+  const [reward, setReward] = useState<QuizItem>();
   const playing = useRef<{ trial: Trial; start: number } | null>(null);
   const selected = miniGames[game];
   const history = attempts.filter((attempt) => attempt.game === game);
@@ -98,6 +98,49 @@ export default function MiniGamesLab() {
     [],
   );
 
+  function revealReward() {
+    const item = quizItemIds[Math.floor(Math.random() * quizItemIds.length)];
+    setReward((current) => current ?? item);
+  }
+
+  useEffect(() => {
+    if (!result?.success || reward) return;
+    const timer = setTimeout(revealReward, quizStageMs.reward);
+    return () => clearTimeout(timer);
+  }, [result, reward]);
+
+  if (result?.success) {
+    return (
+      <QuizReward
+        item={reward}
+        onOpen={async () => {
+          revealReward();
+          return true;
+        }}
+      >
+        <p>
+          Score {result.score} · {result.elapsed.toFixed(1)} s
+        </p>
+        <div className={styles.resultActions}>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={() => launch(result)}
+          >
+            Rejouer le même essai
+          </button>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={leaveTrial}
+          >
+            Retour au labo
+          </button>
+        </div>
+      </QuizReward>
+    );
+  }
+
   if (trial) {
     const { Component, label } = miniGames[trial.game];
     return (
@@ -148,25 +191,6 @@ export default function MiniGamesLab() {
               <p>
                 Score {result.score} · {result.elapsed.toFixed(1)} s
               </p>
-              {result.success &&
-                (reward ? (
-                  <p className={styles.reward} role="status">
-                    Objet récupéré <strong>{reward}</strong>
-                  </p>
-                ) : (
-                  <button
-                    type="button"
-                    className={styles.mysteryBox}
-                    onClick={() =>
-                      setReward(
-                        testItems[Math.floor(Math.random() * testItems.length)],
-                      )
-                    }
-                  >
-                    <span className={styles.gift} aria-hidden="true" />
-                    Ouvrir la boîte mystère
-                  </button>
-                ))}
               <div className={styles.resultActions}>
                 <button
                   type="button"

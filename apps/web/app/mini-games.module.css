@@ -183,32 +183,6 @@
 .resultSheet .outcome[data-victory="false"] {
   color: #ff9aaf;
 }
-.main .mysteryBox {
-  display: grid;
-  justify-items: center;
-  gap: 0.6rem;
-  padding: 0.45rem 0.85rem;
-}
-.gift {
-  width: 2.85rem;
-  height: 2.25rem;
-  border-radius: 0.45rem;
-  border-top: 0.52rem solid #b872ff;
-  background: linear-gradient(90deg, #553485 41%, #f6a0f4 41% 59%, #553485 59%);
-  box-shadow: 0 0.22rem #301b56;
-}
-.reward {
-  display: grid;
-  gap: 0.25rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid #def878;
-  border-radius: 0.75rem;
-}
-.reward strong {
-  color: #def878;
-  font-size: 1.5rem;
-}
-
 .stage {
   position: relative;
   min-width: 0;

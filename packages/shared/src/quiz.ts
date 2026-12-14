@@ -7,6 +7,8 @@ export const quizStageMs = {
   wheel: 4_500,
   countdown: 3_000,
   mini: 18_000,
+  reward: 3_000,
+  rewardReveal: 2_000,
   interlude: 5_000,
 } as const;
 export const miniGameIds = [
@@ -42,6 +44,8 @@ export const quizPublicView = z.object({
     "wheel",
     "countdown",
     "mini",
+    "reward",
+    "rewardReveal",
     "interlude",
   ]),
   answered: z.number().int(),
@@ -52,6 +56,15 @@ export const quizPublicView = z.object({
     .optional(),
   ranking: z.array(z.object({ player: z.string(), score: z.number().int() })),
 });
+export const quizItems = {
+  disrupt: { label: "Perturbateur" },
+  shield: { label: "Bouclier" },
+  fifty: { label: "50/50" },
+} as const;
+const quizItem = z.enum(["disrupt", "shield", "fifty"]);
+export type QuizItem = z.infer<typeof quizItem>;
+export const quizItemIds = quizItem.options;
+
 export const quizPrivateView = z.object({
   options: z.array(option),
   selected: z.string().nullable(),
@@ -59,4 +72,7 @@ export const quizPrivateView = z.object({
     .object({ held: z.boolean(), reserved: z.array(z.string()) })
     .optional(),
   perturbed: z.boolean().optional(),
+  miniOutcome: z.enum(["win", "loss"]).optional(),
+  inventory: quizItem.optional(),
+  reward: z.object({ item: quizItem.nullable() }).optional(),
 });

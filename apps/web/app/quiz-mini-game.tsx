@@ -1,6 +1,6 @@
 import { Presenter } from "./presenter";
 import type { quizPresenters } from "@sofa/shared/quiz";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import type { CSSProperties } from "react";
 import { miniGameIds, miniGameLabels, quizStageMs } from "@sofa/shared/quiz";
 import type { MiniGameId } from "@sofa/shared/quiz";
@@ -163,15 +163,27 @@ export function QuizMiniGame({
   stage,
   remaining,
   onPause,
+  onResult,
+  savedOutcome,
 }: {
   draw: { game: MiniGameId; seed: number };
   stage: Stage;
   remaining: number;
   onPause: () => void;
+  onResult: (success: boolean) => void;
+  savedOutcome?: "win" | "loss";
 }) {
   const { label, Component } = miniGames[draw.game];
   const [settings] = useState(() => miniGameDefaults(draw.game));
-  const [result, setResult] = useState<{ success: boolean; score: number }>();
+  const [localOutcome, setLocalOutcome] = useState<boolean>();
+  const outcome =
+    savedOutcome === undefined ? localOutcome : savedOutcome === "win";
+  const report = useRef(onResult);
+  report.current = onResult;
+  const finish = useCallback(({ success }: { success: boolean }) => {
+    setLocalOutcome(success);
+    report.current(success);
+  }, []);
   if (stage === "wheel")
     return (
       <main className={styles.waiting}>
@@ -195,14 +207,14 @@ export function QuizMiniGame({
       <div className={gameStyle.stage}>
         <div
           className={gameStyle.board}
-          inert={stage === "countdown" || Boolean(result)}
+          inert={stage === "countdown" || outcome !== undefined}
         >
           <Component
             settings={settings}
             seed={draw.seed}
             started={stage === "mini"}
-            finished={Boolean(result)}
-            onFinish={setResult}
+            finished={outcome !== undefined}
+            onFinish={finish}
           />
         </div>
         {stage === "countdown" && (
@@ -216,10 +228,10 @@ export function QuizMiniGame({
             </strong>
           </div>
         )}
-        {result && (
+        {outcome !== undefined && (
           <section className={gameStyle.resultSheet}>
-            <h2 className={gameStyle.outcome} data-victory={result.success}>
-              {result.success ? "Victoire" : "Échec"}
+            <h2 className={gameStyle.outcome} data-victory={outcome}>
+              {outcome ? "Victoire" : "Échec"}
             </h2>
             <p>Le quiz reprend dans quelques secondes.</p>
           </section>
