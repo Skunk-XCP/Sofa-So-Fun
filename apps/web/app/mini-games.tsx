@@ -613,7 +613,7 @@ export const miniGames: Record<
       frequency: ["Intervalle entre ennemis (ms)", 650, 350, 1500, 50],
       speed: ["Vitesse des ennemis", 110, 50, 220, 10],
       fireRate: ["Intervalle minimal entre tirs (ms)", 200, 100, 550, 50],
-      goal: ["Ennemis à détruire", 15, 1, 18],
+      goal: ["Ennemis à détruire", 8, 1, 18],
     },
   },
 };

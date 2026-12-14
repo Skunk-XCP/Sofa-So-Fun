@@ -283,7 +283,7 @@ test("le dernier ennemi requis met fin au shoot’em up immédiatement", async (
   await page.getByText("Réglages", { exact: true }).click();
   await expect(
     page.getByRole("slider", { name: "Ennemis à détruire" }),
-  ).toHaveValue("15");
+  ).toHaveValue("8");
   await page.getByRole("button", { name: "Rejouer", exact: true }).click();
   await page.clock.runFor(3000);
   const fire = page.getByRole("button", { name: "Tirer à droite" });
