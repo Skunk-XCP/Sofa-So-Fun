@@ -176,7 +176,7 @@ test("La FAQ explique le pass de groupe hors des règles de jeu", async ({
 test("Décors annuels et retour automatique au classique sans recharger", async ({
   page,
 }) => {
-  await page.clock.install({ time: new Date("2027-06-28T21:59:30Z") });
+  await page.clock.install({ time: new Date("2027-07-04T21:59:30Z") });
   await page.goto("/fr");
   const picture = page.locator("picture[data-theme]");
   await expect(picture).toHaveAttribute("data-theme", "summer");

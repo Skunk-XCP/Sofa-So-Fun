@@ -34,8 +34,8 @@ Le téléphone de l’hôte détermine le décor d’après la date civile à Pa
 | Événement         | Affichage                                                  |
 | ----------------- | ---------------------------------------------------------- |
 | Nouvel An chinois | Sept jours avant la fête, le jour même et sept jours après |
-| Printemps         | Même fenêtre autour de l’équinoxe de mars                  |
-| Été               | Même fenêtre autour du solstice de juin                    |
+| Printemps         | 14 jours à compter du jour de l’équinoxe de mars           |
+| Été               | 14 jours à compter du jour du solstice de juin             |
 | Halloween         | 15 octobre au 1er novembre                                 |
 | Noël              | 1er au 29 décembre                                         |
 | Réveillon         | 30 décembre au 5 janvier                                   |

@@ -45,8 +45,14 @@ export function themeAt(instant: Date): Theme {
     const today = Date.UTC(year, month - 1, day);
     for (const theme of ["lunar", "spring", "summer"] as const) {
       const event = dates[theme];
-      const center = Date.UTC(year, Math.floor(event / 100) - 1, event % 100);
-      if (Math.abs(today - center) <= 7 * 86400000) return theme;
+      const eventDay = Date.UTC(year, Math.floor(event / 100) - 1, event % 100);
+      const daysSince = (today - eventDay) / 86400000;
+      if (
+        theme === "lunar"
+          ? Math.abs(daysSince) <= 7
+          : daysSince >= 0 && daysSince < 14
+      )
+        return theme;
     }
   }
   return "classic";

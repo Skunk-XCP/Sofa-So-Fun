@@ -11,17 +11,17 @@ describe("Calendrier du salon", () => {
     ["2027-01-30", "lunar"],
     ["2027-02-13", "lunar"],
     ["2027-02-14", "classic"],
-    ["2027-03-12", "classic"],
-    ["2027-03-13", "spring"],
-    ["2027-03-27", "spring"],
-    ["2027-03-28", "classic"],
-    ["2027-06-13", "classic"],
-    ["2027-06-14", "summer"],
-    ["2027-06-28", "summer"],
-    ["2027-06-29", "classic"],
-    ["2028-06-13", "summer"],
-    ["2028-06-27", "summer"],
-    ["2028-06-28", "classic"],
+    ["2027-03-19", "classic"],
+    ["2027-03-20", "spring"],
+    ["2027-04-02", "spring"],
+    ["2027-04-03", "classic"],
+    ["2027-06-20", "classic"],
+    ["2027-06-21", "summer"],
+    ["2027-07-04", "summer"],
+    ["2027-07-05", "classic"],
+    ["2028-06-20", "summer"],
+    ["2028-07-03", "summer"],
+    ["2028-07-04", "classic"],
     ["2027-10-14", "classic"],
     ["2027-10-15", "halloween"],
     ["2027-11-01", "halloween"],
@@ -32,16 +32,18 @@ describe("Calendrier du salon", () => {
     expect(themeAt(new Date(day + "T12:00:00Z"))).toBe(theme);
   });
   it("revient au classique à minuit en France, même à l’heure d’été", () => {
-    expect(themeAt(new Date("2027-06-28T21:59:59Z"))).toBe("summer");
-    expect(themeAt(new Date("2027-06-28T22:00:00Z"))).toBe("classic");
+    expect(themeAt(new Date("2027-07-04T21:59:59Z"))).toBe("summer");
+    expect(themeAt(new Date("2027-07-04T22:00:00Z"))).toBe("classic");
   });
-  it("limite chaque saison à quinze dates par an", () => {
+  it("réserve 14 jours aux saisons et 15 au Nouvel An chinois", () => {
     for (let year = 2026; year <= 2031; year++) {
       const dates = Array.from({ length: 365 }, (_, day) =>
         themeAt(new Date(Date.UTC(year, 0, 1 + day, 12))),
       );
       for (const theme of ["spring", "summer", "lunar"])
-        expect(dates.filter((t) => t === theme)).toHaveLength(15);
+        expect(dates.filter((t) => t === theme)).toHaveLength(
+          theme === "lunar" ? 15 : 14,
+        );
     }
   });
 });
