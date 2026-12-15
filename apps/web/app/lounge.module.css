@@ -40,9 +40,24 @@
   clip-path: inset(50%);
   margin: 0;
 }
+html:has(.travel) {
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: none;
+}
 .travel {
-  height: 200vh;
-  height: 200dvh;
+  position: relative;
+  height: 300vh;
+  height: 300dvh;
+}
+.stop {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  pointer-events: none;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 .fixed,
 .stage {
@@ -485,8 +500,13 @@
 @media (max-aspect-ratio: 1/1) {
   .camera {
     width: clamp(100vw, 56.25dvh, 109vw);
+    /* Keep the right edge of the TV in frame on tall phones. */
+    left: calc(50% - var(--tv-focus, 0) * clamp(0px, 28.125dvh - 50vw, 4.5vw));
     height: max(100dvh, 177.78vw);
     transform-origin: 54% 49%;
+  }
+  .stage[data-angle="0"] .objects {
+    display: none;
   }
   .file {
     left: 6%;

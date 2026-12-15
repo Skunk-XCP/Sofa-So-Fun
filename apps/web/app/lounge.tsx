@@ -129,7 +129,7 @@ export function Lounge({
     fr = lang === "fr";
   const side = scene === "left" ? -1 : scene === "right" ? 1 : 0;
   const selecting =
-    (scene === "home" || scene === "catalog" || side !== 0) && progress >= 0.82;
+    (scene === "home" || scene === "catalog" || side !== 0) && progress === 1;
   const detail = scene === "quiz" || scene === "murder";
   const ready = scene === "start";
   const links = publicCatalog[lang];
@@ -147,8 +147,16 @@ export function Lounge({
         if (e.key === "Escape") onTurn?.(0);
       }}
     >
-      <div className={s.camera}>
-        <Decor progress={Math.min(1, progress / 0.82)} angle={angle} />
+      <div
+        className={s.camera}
+        style={
+          {
+            "--tv-focus":
+              Math.max(0, progress * 2 - 1) * (1 - Math.abs(angle) / 10),
+          } as React.CSSProperties
+        }
+      >
+        <Decor progress={progress} angle={angle} />
         {!display && !detail && !ready && (
           <div
             className={s.objects}

@@ -34,7 +34,7 @@ const copy = {
     ],
     faq: [
       "Questions fréquentes",
-      "Préparez votre première partie de Sofa So Fun entre amis ou en famille, du code du salon aux objets du quiz.",
+      "Pass soirée, invitations, diffusion sur la télé et reconnexion. Retrouvez les réponses pour organiser votre soirée Sofa So Fun.",
     ],
     pass: [
       "Paiement",
@@ -46,28 +46,36 @@ const copy = {
     ],
     qa: [
       [
-        "Faut-il installer une application ?",
-        "Non. Ouvrez Sofa So Fun dans votre navigateur. L’hôte crée le salon, puis les autres joueurs scannent le QR code ou saisissent le code à six chiffres.",
+        "Tous les joueurs doivent-ils payer ?",
+        "Non. Une seule personne achète le pass soirée pour tout le groupe. Les autres rejoignent le salon gratuitement en tant qu’invités. Pendant les essais, personne ne paie.",
       ],
       [
-        "Que faut-il pour jouer sur la TV ?",
-        "Un téléphone par joueur et un écran partagé. Choisissez Diffuser sur un appareil compatible ou ouvrez le lien TV du salon sur un ordinateur relié à la télé.",
+        "Combien de temps dure le pass soirée ?",
+        "Le pass est prévu pour 24 heures consécutives à partir de la création du premier salon, même si vous l’achetez à l’avance. Les pauses ne prolongent pas sa durée. Vous pourrez terminer une partie déjà commencée à son expiration.",
       ],
       [
-        "Peut-on jouer en anglais ?",
-        "Oui. Dans le salon, l’hôte choisit le français ou l’anglais pour les questions communes. Certains menus de jeu restent en français.",
+        "Peut-on enchaîner plusieurs parties ?",
+        "Oui. Un pass permet d’organiser plusieurs parties pendant sa durée de validité, avec un seul salon actif à la fois.",
       ],
       [
-        "Comment gagner un objet ?",
-        "Réussissez un mini-jeu. Touchez la sphère ou laissez le tirage se faire. Avant la question suivante, activez votre défense ou choisissez un adversaire puis touchez l’objet offensif.",
+        "Que faut-il pour jouer ensemble ?",
+        "Prévoyez un smartphone par joueur, un écran commun et une connexion Internet. Les invités ouvrent le site dans leur navigateur, sans application à installer ni compte à créer.",
       ],
       [
-        "Que devient mon objet si je le garde ?",
-        "Si vous réussissez le prochain mini-jeu, vous pourrez le conserver ou l’échanger. En cas d’échec, vous le gardez.",
+        "Comment afficher le salon sur la télé ?",
+        "Sur le même Wi-Fi que votre téléviseur compatible Google Cast, choisissez « Diffuser » et sélectionnez votre appareil. Vous pouvez aussi ouvrir le lien TV sur un ordinateur relié à la télé.",
       ],
       [
-        "Comment revenir après une coupure ?",
-        "Rouvrez le salon dans le même navigateur sur le même téléphone. Tant que votre session est valide, vous récupérez votre place. En pause, chaque participant confirme la reprise.",
+        "Comment rejoindre le salon ?",
+        "Scannez le QR code à l’écran, ouvrez le lien partagé par l’hôte ou saisissez le code à six chiffres dans « Rejoindre un salon ». Choisissez votre pseudo. Selon les réglages, l’hôte doit accepter votre demande ou vous communiquer un PIN à quatre chiffres.",
+      ],
+      [
+        "Peut-on changer d’hôte ?",
+        "Oui. L’hôte peut passer la main à un autre participant. Le pass reste lié à son acheteur et sa durée ne change pas.",
+      ],
+      [
+        "Que faire si mon téléphone se déconnecte ?",
+        "Rouvrez le site sur le même téléphone, dans le même navigateur, pour retrouver votre place. Si la partie est en pause, chaque joueur doit confirmer qu’il est prêt pour reprendre.",
       ],
     ],
     join: "Rejoindre un salon",
@@ -106,7 +114,7 @@ const copy = {
     ],
     faq: [
       "Frequently asked questions",
-      "Get ready for your first Sofa So Fun party with friends and family, from room codes to quiz items.",
+      "Learn about party passes, inviting guests, sharing a TV screen and reconnecting to your Sofa So Fun room.",
     ],
     pass: [
       "Payment",
@@ -118,28 +126,36 @@ const copy = {
     ],
     qa: [
       [
-        "Do I need to install an app?",
-        "No. Open Sofa So Fun in your browser. The host creates a room. Everyone else scans the QR code or enters the six-digit room code.",
+        "Does everyone have to pay?",
+        "No. One person buys a party pass for the whole group. Everyone else joins for free as a guest. During testing, nobody pays.",
       ],
       [
-        "What do I need to play on TV?",
-        "One phone per player and a shared screen. Use Cast on a compatible device or open the room’s TV link on a computer connected to the TV.",
+        "How long does a party pass last?",
+        "The pass is designed to last 24 consecutive hours from the time you create your first room, even if you buy it in advance. Pauses do not extend it. You can finish a game already in progress when the pass expires.",
       ],
       [
-        "Can we play in English?",
-        "Yes. The host chooses English or French for the shared questions. Some game menus are still in French.",
+        "Can we play several games?",
+        "Yes. You can play multiple games while your pass is valid, with one active room at a time.",
       ],
       [
-        "How do I get an item?",
-        "Win a mini-game. Tap the sphere or wait for the automatic draw. Before the next question, activate your defence or pick a rival and tap your attack item.",
+        "What do we need to play together?",
+        "Bring one smartphone per player, a shared screen and an internet connection. Guests can use their browser without installing an app or creating an account.",
       ],
       [
-        "Can I keep an unused item?",
-        "Win the next mini-game to keep it or swap it. If you lose, you keep it.",
+        "How do I show the room on a TV?",
+        "Connect to the same Wi-Fi as your Google Cast device, tap Cast and select the device. You can also open the TV link on a computer connected to your TV.",
       ],
       [
-        "How can I reconnect?",
-        "Open the room in the same browser on the same phone while your session is valid. If play is paused, everyone confirms they are ready.",
+        "How do I join a room?",
+        "Scan the QR code on the shared screen, open the host’s invitation link or enter the six-digit code under Join a room. Choose a nickname. Depending on the room settings, you may need host approval or a four-digit PIN from the host.",
+      ],
+      [
+        "Can we change hosts?",
+        "Yes. The host can hand over to another player. The pass stays with the buyer and its expiry time stays the same.",
+      ],
+      [
+        "What if my phone disconnects?",
+        "Reopen the site on the same phone in the same browser to recover your place. If the game is paused, each player must confirm they are ready to resume.",
       ],
     ],
     join: "Join a room",
@@ -442,8 +458,8 @@ function PublicScene() {
       if (!node) return;
       const fraction =
         window.scrollY / Math.max(1, node.offsetHeight - window.innerHeight);
-      if (fraction < 0.82) turn(0);
-      if (fraction >= 0.82) {
+      if (fraction < 1) turn(0);
+      if (fraction >= 1) {
         if (sessionStorage.getItem("sofa.return") !== key)
           sessionStorage.setItem("sofa.return", key);
       } else if (sessionStorage.getItem("sofa.return") === key)
@@ -454,16 +470,58 @@ function PublicScene() {
           Math.min(
             1,
             window.matchMedia("(prefers-reduced-motion: reduce)").matches
-              ? Math.round(fraction)
+              ? Math.round(fraction * 2) / 2
               : fraction,
           ),
         ),
       );
     }
+
+    // Snap stops handle touch and keyboard. Normalize wheel deltas so one
+    // mouse notch and one long trackpad gesture both advance one shot.
+    let lastWheel = -Infinity;
+    let destination: number | undefined;
+    function wheel(event: WheelEvent) {
+      if (
+        event.ctrlKey ||
+        event.metaKey ||
+        Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
+        !event.cancelable ||
+        (event.target instanceof Element &&
+          event.target.closest("details[open]"))
+      )
+        return;
+      const node = travel.current;
+      if (!node) return;
+      event.preventDefault();
+      const now = performance.now();
+      const moving =
+        destination !== undefined && Math.abs(window.scrollY - destination) > 1;
+      const inertia =
+        event.deltaMode === 0 &&
+        Math.abs(event.deltaY) < 80 &&
+        now - lastWheel < 130;
+      const recent = now - lastWheel < 800;
+      lastWheel = now;
+      if ((moving && recent) || inertia) return;
+      const distance = (node.offsetHeight - window.innerHeight) / 2;
+      if (distance <= 0) return;
+      const next =
+        Math.round(window.scrollY / distance) + Math.sign(event.deltaY);
+      destination = Math.round(Math.max(0, Math.min(2, next)) * distance);
+      window.scrollTo({
+        top: destination,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+    }
     move();
+    window.addEventListener("wheel", wheel, { passive: false });
     window.addEventListener("scroll", move, { passive: true });
     window.addEventListener("resize", move);
     return () => {
+      window.removeEventListener("wheel", wheel);
       window.removeEventListener("scroll", move);
       window.removeEventListener("resize", move);
     };
@@ -488,7 +546,7 @@ function PublicScene() {
       <Link to={paths.login}>{w.login[0]}</Link>
     </>
   );
-  const selecting = catalog || progress >= 0.82;
+  const selecting = catalog || progress === 1;
   return (
     <main className={s.site}>
       <header className={s.bar}>
@@ -542,6 +600,15 @@ function PublicScene() {
         <div ref={travel} className={home ? s.travel : s.fixed}>
           <h1 className={s.sr}>{title}</h1>
           <p className={s.sr}>{description}</p>
+          {home &&
+            [0, 1, 2].map((n) => (
+              <div
+                key={n}
+                aria-hidden="true"
+                className={s.stop}
+                style={{ top: (n * 100) / 3 + "%" }}
+              />
+            ))}
           <Lounge preview={preview} onTurn={turn} />
           <noscript>
             <a
@@ -637,12 +704,18 @@ function PublicScene() {
                       <Link
                         className={s.primary}
                         to={
-                          page === "pass" || page === "faq" ? paths.quiz : host
+                          page === "faq"
+                            ? paths.pass
+                            : page === "pass"
+                              ? paths.quiz
+                              : host
                         }
                       >
-                        {page === "pass" || page === "faq"
-                          ? "Quiz Sabotage"
-                          : w.host}{" "}
+                        {page === "faq"
+                          ? w.pass[0]
+                          : page === "pass"
+                            ? "Quiz Sabotage"
+                            : w.host}{" "}
                         →
                       </Link>
                       <Link to={join}>{w.join}</Link>

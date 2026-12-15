@@ -23,8 +23,10 @@ for (const [width, height] of [
         .toContain("/" + name + "-");
     }
     await checkView(mobile ? "mobile-salon" : "wide-start");
-    await page.evaluate(() => window.scrollTo(0, window.innerHeight * 0.41));
+    await page.mouse.wheel(0, 2000);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(height);
     await checkView(mobile ? "phone012" : "wide018");
+    await expect(page.getByRole("button", { name: /Vers le/ })).toHaveCount(0);
     await page.mouse.wheel(0, 2000);
     await checkView(mobile ? "mobile-meuble" : "meuble");
     await page.getByRole("button", { name: "Vers le buzzer" }).click();
@@ -70,6 +72,8 @@ test("Dossier fermé, retour au meuble et page de paiement", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/fr");
   await page.mouse.wheel(0, 1200);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(780);
+  await page.mouse.wheel(0, 1200);
   await page.getByRole("button", { name: "Vers le dossier" }).click();
   await page.getByRole("link", { name: "Murder Party" }).click();
   await expect(page.getByText("CLASSÉ CONFIDENTIEL")).toBeVisible();
@@ -106,4 +110,58 @@ test("Sitemap et pages bilingues", async ({ request }) => {
   expect(xml).not.toMatch(
     /connexion|party-pass|pass-soiree|sign-in|murder-party/,
   );
+});
+
+test("Deux gestes tactiles et retour à la table", async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "Gestes CDP");
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const cdp = await page.context().newCDPSession(page);
+  await page.goto("/fr");
+  await page.waitForLoadState("networkidle");
+  async function swipe(sign: number, target: number) {
+    const send = (type: "touchStart" | "touchMove" | "touchEnd", y: number) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: 190, y }],
+      });
+    await send("touchStart", 422 + sign * 300);
+    for (let i = 1; i <= 6; i++)
+      await send("touchMove", 422 + sign * (300 - 100 * i));
+    await send("touchEnd", 0);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(target);
+    await expect(page.getByRole("button", { name: /Vers le/ })).toHaveCount(
+      target === 1688 ? 2 : 0,
+    );
+  }
+  await swipe(1, 844);
+  await swipe(1, 1688);
+  await swipe(-1, 844);
+  await swipe(-1, 0);
+  await page.close();
+});
+test("La FAQ explique le pass de groupe hors des règles de jeu", async ({
+  page,
+}) => {
+  for (const [lang, question, guests] of [
+    [
+      "fr",
+      "Tous les joueurs doivent-ils payer ?",
+      "gratuitement en tant qu’invités",
+    ],
+    ["en", "Does everyone have to pay?", "for free as a guest"],
+  ]) {
+    await page.goto("/" + lang + "/faq");
+    await page.getByText(question, { exact: true }).click();
+    await expect(page.getByText(guests)).toBeVisible();
+    await expect(page.locator("article")).not.toContainText(
+      /quiz|mini-jeu|mini-game|sabotage/i,
+    );
+  }
 });

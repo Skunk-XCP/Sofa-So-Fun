@@ -102,6 +102,12 @@ window.__onGCastApiAvailable(true);
     .poll(() =>
       page.evaluate(() => Reflect.get(window, "sent").at(-1)?.progress),
     )
+    .toBe(0.5);
+  await page.mouse.wheel(0, 2000);
+  await expect
+    .poll(() =>
+      page.evaluate(() => Reflect.get(window, "sent").at(-1)?.progress),
+    )
     .toBe(1);
   await page.getByRole("button", { name: "Vers le buzzer" }).click();
   await expect

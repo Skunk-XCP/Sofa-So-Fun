@@ -6,7 +6,7 @@ Depuis la racine, avec Node 24, npm et Docker Desktop installés, exécuter `npm
 
 Ouvrir http://localhost:3001/fr sur le PC ou le même chemin avec l’IPv4 du PC sur un téléphone connecté au même Wi-Fi. La route /api/status doit indiquer que la base répond. L’accueil, le choix du jeu, le dossier fermé et les commandes de salon peuvent se tester sans Google Cast.
 
-1. Faire défiler vers le meuble puis orienter le regard avec les flèches. Le dossier de gauche annonce Murder Party. Revenir aux jeux et choisir le buzzer de droite.
+1. Faire défiler une fois vers la table basse, puis une deuxième fois vers le meuble TV. Les flèches apparaissent alors pour orienter le regard. Le dossier de gauche annonce Murder Party. Revenir aux jeux et choisir le buzzer de droite.
 2. Saisir un pseudo ou conserver celui par défaut. Jouer lance le raccord vers la TV puis la création du salon en mode approbation. Une session encore valide est restaurée en priorité. Modifier la confidentialité dans la salle d’attente si besoin.
 3. Depuis un autre navigateur, utiliser Connexion puis Rejoindre un salon, ou ouvrir directement /jouer. Entrer le code à six chiffres. Accepter sur le téléphone. Pour simuler la TV, ouvrir sur le PC le lien TV unique généré dans le salon, puis lancer la partie.
 4. Après le classement final, vérifier le retour collectif. La table match_results conserve l’identifiant de la partie, le jeu, la date de fin et les scores ordonnés. Aucune identité ni réponse privée. Sauvegarde asynchrone sans reprise de partie après un arrêt du serveur.
@@ -27,6 +27,6 @@ Le workflow de qualité utilise une origine fictive et un identifiant Cast facti
 
 La scène utilisée est **01 · Noël** de la livraison « Sofa So Fun - 7 decors.blend ». Les rendus exportés sont sous `apps/web/app/salon`. Le navigateur conserve le logo, les éléments et les lumières du rendu. Il ne charge aucun fichier Blender. Le changement de saison automatique reste hors de cette version.
 
-- En paysage, les poses de début et de fin sont les vues Salon et Meuble. Les 35 vues intermédiaires proviennent de « Noel - Arrivee devant la TV.mp4 ».
-- En portrait, les quatre poses fixes viennent des caméras Mobile 01 à 04. Les 23 vues intermédiaires du travelling et les 9 vues de chaque approche sont calculées dans Blender en interpolant la pose et la focale entre les caméras. Les approches paysage utilisent les caméras 03 à 05 avec le même principe. Le retour depuis le buzzer utilise ces images en sens inverse, puis le navigateur effectue le zoom vers la dalle.
+- Depuis l’accueil, un premier défilement s’arrête à la table basse (caméra 02), sans flèches. Le suivant rejoint le meuble TV (caméra 03) et dévoile les flèches. Vérifier également le trajet inverse et la navigation avec animations réduites.
+- Chaque étape utilise 12 intervalles en portrait et 18 en paysage. Blender interpole les poses, focales et décentrements, avec un cadrage adapté à la largeur du téléphone et une image haute définition à chaque arrêt. Les approches du buzzer et du dossier rejoignent les caméras Mobile 03 et 04 ou les vues paysage 04 et 05.
 - Les cartes interactives, les textes et la salle d’attente restent des composants web. Le récepteur Cast affiche les mêmes plans en paysage. Les boutons transparents sont alignés sur les objets dans chaque cadrage. Les essais Playwright vérifient les ressources réellement chargées dans les deux orientations.
