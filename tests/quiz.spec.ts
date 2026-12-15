@@ -10,7 +10,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
   browser,
   page,
 }) => {
-  test.setTimeout(200_000);
+  test.setTimeout(240_000);
   const tvContext = await browser.newContext({
     viewport: { width: 854, height: 480 },
   });
@@ -118,6 +118,8 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
         timeout: 5_000,
       });
     } else {
+      await expect(tv.getByLabel(/· Accueil/)).toBeVisible();
+      await expect(tv.getByLabel(/· Candidats/)).toBeVisible();
       await expect(tv.locator('[data-seat="occupied"]')).toHaveCount(3);
       await expect(tv.locator('[data-seat="empty"]')).toHaveCount(5);
       await expect(tv.getByText("Alice Quiz")).toBeInViewport();
@@ -129,7 +131,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
           name: "How many arms does an octopus have?",
           level: 1,
         }),
-      ).toBeInViewport({ ratio: 1, timeout: 11000 });
+      ).toBeInViewport({ ratio: 1, timeout: 15000 });
       await expect(
         tv.getByRole("img", { name: "QR code d’invitation" }),
       ).toHaveCount(0);
@@ -168,7 +170,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       await expect(
         tv.getByRole("heading", { name: "Eight", level: 1 }),
       ).toBeVisible({
-        timeout: 25_000,
+        timeout: 30_000,
       });
       await expect(tv.getByText("La réponse est")).toBeVisible();
       await expect(
@@ -177,7 +179,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       await expect(guest.getByText("Ton score : 1")).toBeVisible();
       await expect(
         tv.getByText("Which planet is nicknamed the Red Planet?"),
-      ).toBeVisible({ timeout: 10_000 });
+      ).toBeVisible({ timeout: 13_000 });
       await expect(
         guest.getByRole("button", { name: "Mars", exact: true }),
       ).toBeEnabled();
@@ -194,12 +196,24 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
         timeout: 10_000,
       });
       const wheel = tv.getByRole("heading", { name: "Roue des mini-jeux" });
-      await expect(wheel).toBeVisible({ timeout: 59_000 });
+      await expect(wheel).toBeVisible({ timeout: 72_000 });
+      const disc = tv.locator("[data-spinning]");
+      const box = await disc.boundingBox();
+      if (!box) throw Error("Roue absente");
+      expect(Math.abs(box.x + box.width / 2 - 427)).toBeLessThan(2);
+      expect(Math.abs(box.y + box.height / 2 - 240)).toBeLessThan(2);
+      await expect(disc).toHaveAttribute("data-spinning", "false");
+      await expect(disc).toHaveAttribute("data-spinning", "true", {
+        timeout: 6000,
+      });
+      await expect(disc).toHaveAttribute("data-spinning", "false", {
+        timeout: 9500,
+      });
       const waiting = guest.getByRole("heading", { name: "Regarde la TV" });
       await expect(waiting).toBeVisible();
       const drawHeading = tv.getByRole("heading", { level: 1 });
       await expect(drawHeading).not.toHaveText("Roue des mini-jeux", {
-        timeout: 7_000,
+        timeout: 18_000,
       });
       const chosen = await drawHeading.innerText();
       await expect(
@@ -267,7 +281,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     }
     await expect(
       tv.getByRole("heading", { name: "Classement final" }),
-    ).toBeVisible({ timeout: 30_000 });
+    ).toBeVisible({ timeout: 38_000 });
     if (process.env.SOFA_SABOTAGE_FAST_TEST !== "1") {
       const firstPlace = tv.getByRole("listitem").first();
       await expect(firstPlace).toContainText("Jo Quiz");

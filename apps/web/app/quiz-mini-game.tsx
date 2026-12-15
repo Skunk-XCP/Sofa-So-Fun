@@ -1,3 +1,5 @@
+import { wheelMotion } from "./wheel-motion";
+import { wheelTiming } from "@sofa/shared/quiz";
 import { Presenter } from "./presenter";
 import type { quizPresenters } from "@sofa/shared/quiz";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -28,6 +30,7 @@ export function QuizWheel({
   return (
     <main className={styles.projection}>
       <WheelScene
+        live
         presenter={presenter}
         game={game}
         elapsed={
@@ -43,6 +46,9 @@ export function QuizWheel({
         )}
         {paused ? (
           <p>En pause</p>
+        ) : stage === "wheel" &&
+          remaining <= quizStageMs.wheel - wheelTiming.stop ? (
+          <p className={styles.winner}>{miniGameLabels[game]}</p>
         ) : stage === "countdown" ? (
           <p className={styles.digits} aria-label="Départ du mini-jeu">
             {Math.ceil(remaining / 1000)}
@@ -60,13 +66,15 @@ export function QuizWheel({
 export function WheelScene({
   presenter,
   game = miniGameIds[0],
-  elapsed = 0,
+  elapsed = wheelTiming.reach,
+  live = false,
   paused = false,
   className = "",
 }: {
   presenter: (typeof quizPresenters)[number];
   game?: MiniGameId;
   elapsed?: number;
+  live?: boolean;
   paused?: boolean;
   className?: string;
 }) {
@@ -85,25 +93,28 @@ export function WheelScene({
     tick();
     return () => cancelAnimationFrame(frame);
   }, [elapsed, paused]);
-  const holdMs = 420,
-    pullMs = 600,
-    releaseMs = holdMs + pullMs;
-  const t = Math.min(1, Math.max(0, (clock - holdMs) / pullMs));
-  const pull = t * t * (3 - 2 * t);
+
+  const { pull, angle, spinning } = wheelMotion(clock, game);
   const tilt = 1.78 * pull - 0.89;
-  const progress = Math.min(
-    1,
-    Math.max(0, (clock - releaseMs) / (quizStageMs.wheel - releaseMs)),
-  );
-  const index = miniGameIds.indexOf(game);
-  const angle = (360 * 5 - index * sector) * (1 - (1 - progress) ** 3.4);
+  const lever =
+    !live || (clock >= wheelTiming.reach && clock < wheelTiming.spin + 350);
+  const mood =
+    clock < wheelTiming.spin
+      ? "Parole"
+      : clock < wheelTiming.brake
+        ? "Attente"
+        : clock < wheelTiming.stop
+          ? "Suspense"
+          : clock < quizStageMs.wheel
+            ? "Célébration"
+            : "Attente";
   return (
     <div className={styles.scene + " " + className}>
       <div className={styles.wheelHousing}>
         <span className={styles.pointer} aria-hidden="true" />
         <div
           className={styles.wheel}
-          data-spinning={progress > 0 && progress < 1}
+          data-spinning={spinning}
           style={{ "--angle": `${angle}deg` } as CSSProperties}
           aria-label="Roue des mini-jeux"
         >
@@ -149,11 +160,19 @@ export function WheelScene({
         </svg>
       </div>
       <Presenter
-        className={styles.leverHost}
+        className={styles.leverHost + " " + (lever ? "" : styles.hidden)}
         name={presenter}
         mood="Levier"
         pull={pull}
       />
+      {live && (
+        <Presenter
+          variant={clock < wheelTiming.brake ? 1 : 0}
+          name={presenter}
+          mood={mood}
+          className={styles.leverHost + " " + (lever ? styles.hidden : "")}
+        />
+      )}
     </div>
   );
 }

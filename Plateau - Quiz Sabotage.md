@@ -2,9 +2,24 @@
 
 ## Déroulement
 
-Le serveur fixe les échéances dans le protocole v2. Le parcours normal commence par 7,6 secondes d’accueil. Pendant cette séquence, la TV anime l’entrée du présentateur, puis révèle le plateau dans la pénombre. Le téléphone invite à regarder la TV. Le serveur ne transmet ni le texte de la question ni les choix et refuse les réponses anticipées. La recette de développement qui démarre au mini-jeu conserve son raccourci.
+Le serveur pilote les échéances. L’ouverture dure 10,5 secondes. Le présentateur salue le public au centre avec son animation Accueil, s’écarte à 3,5 secondes pour présenter les candidats et reprend la parole à 8,15 secondes. Le téléphone invite à regarder la TV. Le serveur ne transmet ni le texte de la question ni les choix et refuse les réponses anticipées. La recette de développement qui démarre au mini-jeu conserve son raccourci.
 
-Chaque question dispose ensuite de 20 secondes. Les projecteurs balayent le décor et la jauge se vide de gauche à droite. Après fermeture des réponses, la TV affiche « La réponse est… » pendant 1,5 seconde. Le serveur publie alors la solution et les scores. La TV présente la réponse en doré pendant 4,5 secondes, avec le geste du présentateur et les projecteurs dirigés vers le cadre. Le temps total entre la clôture des votes et la suite du jeu reste de six secondes.
+Chaque question dispose de 20 secondes. Une fois les réponses verrouillées, le présentateur reprend le centre pendant 3,1 secondes. « La réponse est… » reste ensuite à l’écran pendant 1,7 seconde. Le serveur publie alors la solution et les scores. La TV présente la réponse en doré pendant 4,4 secondes. Le présentateur dispose de 3,4 secondes pour réagir et relancer l’émission. Ces interventions utilisent les gestes Rive existants, sans piste de voix. Les pauses collectives suspendent la progression des étapes.
+
+## Roue des mini-jeux
+
+La roue reste centrée sur la TV. Le tirage côté serveur reste inchangé. La scène dure 14,4 secondes avant le décompte commun de trois secondes.
+
+| Temps depuis le début | Action |
+| --- | --- |
+| 0 à 2,5 s | Présentation |
+| 2,5 à 3,1 s | Prise de la poignée |
+| 3,1 à 3,9 s | Abaissement du levier |
+| 3,9 à 7,5 s | Rotation à vitesse constante |
+| 7,5 à 11,5 s | Freinage progressif jusqu’au secteur choisi |
+| 11,5 à 14,4 s | Annonce du mini-jeu et célébration |
+
+Le fichier packages/shared/src/quiz.ts définit les repères de la roue. La position angulaire est calculée à partir du temps écoulé pour retrouver le bon secteur après une reconnexion, y compris si des images ont été sautées.
 
 ## Placement
 

@@ -131,7 +131,7 @@
   position: absolute;
   inset: 0;
   animation: light 1s both;
-  animation-delay: calc(2.85s + var(--seek));
+  animation-delay: calc(3.45s + var(--seek));
 }
 @keyframes light {
   from {
@@ -184,7 +184,7 @@
   position: relative;
   min-width: 0;
   animation: light 0.7s both;
-  animation-delay: calc(3.2s + var(--delay) + var(--seek));
+  animation-delay: calc(3.65s + var(--delay) + var(--seek));
 }
 .chair {
   filter: brightness(0.72);
@@ -268,6 +268,10 @@
   bottom: 0;
   left: 0;
   width: 18vw;
+  transition:
+    left 0.65s ease-in-out,
+    width 0.65s ease-in-out,
+    bottom 0.65s ease-in-out;
 }
 .stage canvas {
   width: 100%;
@@ -377,5 +381,35 @@
   .stage * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+.stage[data-focus="presenter"] .host {
+  width: min(63vh, 55vw);
+  left: calc(50% - min(31.5vh, 27.5vw));
+  bottom: 6vh;
+}
+.stage[data-focus="players"] .host {
+  width: min(24vw, 42vh);
+  bottom: 6vh;
+}
+.stage:not([data-focus="players"]) .audience {
+  visibility: hidden;
+}
+.stage[data-focus="players"] .audience {
+  visibility: visible;
+}
+.stage .frame {
+  animation: openPanel 0.36s ease-out both;
+}
+@keyframes openPanel {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage .host {
+    transition: none;
   }
 }

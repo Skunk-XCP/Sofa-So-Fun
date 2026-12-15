@@ -1,5 +1,3 @@
-import { PresenterEntrance } from "./presenter-entrance";
-import { entrances } from "./entrance-motion";
 import { useRef, memo, type CSSProperties } from "react";
 import { seating, type Players } from "./seating";
 import { quizStageMs, type quizPublicView } from "@sofa/shared/quiz";
@@ -89,60 +87,61 @@ export function QuizStage({ quiz, players, remaining, turn, pause }: Props) {
   const elapsed = quizStageMs[stage] - remaining;
   const start = useRef(intro ? elapsed : 0);
   const seconds = Math.ceil(remaining / 1000);
-  const mood = pause
-    ? "Pause"
-    : correct
-      ? elapsed < 2700
-        ? "Réponse"
-        : quiz.answered
-          ? "Scores"
-          : "Moquerie"
-      : !question || seconds <= 5
-        ? "Suspense"
-        : elapsed < 4000
-          ? "Question"
-          : "Attente";
+
+  const candidates = intro && elapsed >= 3500 && remaining > 2350;
+  const handoff = stage === "reveal" && remaining <= 3400;
+  const buildUp = stage === "suspense" && remaining > 1700;
+  const spotlight = intro || handoff || buildUp;
+
+  // Leave the central text area before the next panel opens.
+  const clearing = spotlight && remaining <= (buildUp ? 2600 : 900);
+  function presenterMood() {
+    if (pause) return "Pause";
+    if (intro) {
+      if (elapsed < 3500) return "Accueil";
+      return candidates ? "Candidats" : "Parole";
+    }
+    if (buildUp) return turn % 2 ? "Surprise" : "Parole";
+    if (handoff) {
+      if (remaining < 1350) return "Parole";
+      if (!quiz.answered) return "Moquerie";
+      return turn % 2 ? "Célébration" : "Scores";
+    }
+    if (correct) return "Réponse";
+    if (!question || seconds <= 5) return "Suspense";
+    return elapsed < 4000 ? "Question" : "Attente";
+  }
   return (
     <main
       className={s.stage}
       data-scene={stage}
+      data-focus={
+        candidates ? "players" : spotlight && !clearing ? "presenter" : "panel"
+      }
       data-paused={!!pause}
       style={{ "--seek": -start.current + "ms" } as CSSProperties}
     >
-      {intro && (
-        <>
-          <div className={s.floor} />
-          <Candidates players={players} />
-        </>
-      )}
+      {spotlight && <div className={s.floor} />}
+      {intro && <Candidates players={players} />}
       <div className={s.rig} aria-hidden="true">
         {[0, 1, 2, 3].map((i) => (
           <i key={i} />
         ))}
       </div>
-      {intro ? (
-        <PresenterEntrance
+      <div className={s.host}>
+        <Presenter
           name={quiz.presenter}
-          kind={entrances[turn % entrances.length]}
-          elapsed={elapsed}
-          paused={!!pause}
+          variant={
+            correct
+              ? (turn + 2) % 4
+              : question && elapsed >= 4000
+                ? (turn + 1 + Math.floor((elapsed - 4000) / 3800)) % 4
+                : turn
+          }
+          mood={presenterMood()}
         />
-      ) : (
-        <div className={s.host}>
-          <Presenter
-            name={quiz.presenter}
-            variant={
-              correct
-                ? (turn + 2) % 4
-                : question && elapsed >= 4000
-                  ? (turn + 1 + Math.floor((elapsed - 4000) / 3800)) % 4
-                  : turn
-            }
-            mood={mood}
-          />
-        </div>
-      )}
-      {!intro && (
+      </div>
+      {!spotlight && (
         <>
           {question && (
             <header>

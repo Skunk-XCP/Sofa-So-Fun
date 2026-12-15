@@ -487,7 +487,7 @@ describe("moteur multijoueur", () => {
     expect(tv.room.match?.view.draw).toEqual(draw);
     expect(returning.room.match?.view.draw).toEqual(draw);
     expect(match().view).not.toHaveProperty("correct");
-    jump(4_499);
+    jump(quizStageMs.wheel - 1);
     expect(match().view.stage).toBe("wheel");
     jump(1);
     expect(match().view).toMatchObject({ stage: "countdown", draw });
@@ -552,7 +552,7 @@ describe("moteur multijoueur", () => {
       ...Array(3)
         .fill([quizStageMs.question, quizStageMs.suspense, quizStageMs.reveal])
         .flat(),
-      4_500,
+      quizStageMs.wheel,
       3_000,
       18_000,
     ])

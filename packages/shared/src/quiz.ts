@@ -1,12 +1,20 @@
 import { z } from "zod";
 
 export const quizId = "quiz-sabotage";
+export const wheelTiming = {
+  reach: 2500,
+  pull: 3100,
+  spin: 3900,
+  brake: 7500,
+  stop: 11500,
+  end: 14400,
+} as const;
 export const quizStageMs = {
-  intro: 7600,
+  intro: 10500,
   question: 20_000,
-  suspense: 1500,
-  reveal: 4500,
-  wheel: 4_500,
+  suspense: 4800,
+  reveal: 7800,
+  wheel: wheelTiming.end,
   countdown: 3_000,
   mini: 18_000,
   reward: 3_000,
