@@ -85,6 +85,12 @@ if (
       new URL("../../web/build/client/assets/", import.meta.url),
     ),
     prefix: "/assets/",
+    setHeaders(response, path) {
+      // Only fingerprinted WebP assets are safe to reuse without revalidation.
+      if (/-[\w-]{8,}\.webp$/.test(path)) {
+        response.header("Cache-Control", "public, max-age=31536000, immutable");
+      }
+    },
     decorateReply: false,
     index: false,
   });

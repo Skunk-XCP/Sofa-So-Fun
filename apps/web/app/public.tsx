@@ -465,28 +465,54 @@ function PublicScene() {
       window.scrollTo(0, document.documentElement.scrollHeight);
     else window.scrollTo(0, 0);
     if (!home) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const portrait = window.matchMedia("(max-aspect-ratio: 1/1)");
+    let shown = -1;
+    let target = 0;
+    let request = 0;
+    let nextFrame = 0;
+    function display(progress: number) {
+      if (progress === shown) return;
+      if (progress === 1) sessionStorage.setItem("sofa.return", key);
+      else if (shown === 1 || shown < 0) {
+        turn(0);
+        if (sessionStorage.getItem("sofa.return") === key)
+          sessionStorage.removeItem("sofa.return");
+      }
+      shown = progress;
+      setProgress(progress);
+    }
+    // A flick can cross most of a shot in a single scroll event. Advance at
+    // most one rendered view per tick and follow the newest scroll position.
+    function advance(now: number) {
+      request = 0;
+      const count = portrait.matches ? 24 : 36;
+      const goal = Math.round(target * count);
+      let index = Math.round(shown * count);
+      if (now >= nextFrame && index !== goal) {
+        index += Math.sign(goal - index);
+        const interval = 800 / count;
+        nextFrame = Math.max(now + interval / 2, nextFrame + interval);
+        display(index / count);
+      }
+      if (index !== goal) request = requestAnimationFrame(advance);
+      else display(goal / count);
+    }
     function move() {
       const node = travel.current;
       if (!node) return;
-      const fraction =
-        window.scrollY / Math.max(1, node.offsetHeight - window.innerHeight);
-      if (fraction < 1) turn(0);
-      if (fraction >= 1) {
-        if (sessionStorage.getItem("sofa.return") !== key)
-          sessionStorage.setItem("sofa.return", key);
-      } else if (sessionStorage.getItem("sofa.return") === key)
-        sessionStorage.removeItem("sofa.return");
-      setProgress(
+      target = Math.min(
+        1,
         Math.max(
           0,
-          Math.min(
-            1,
-            window.matchMedia("(prefers-reduced-motion: reduce)").matches
-              ? Math.round(fraction * 2) / 2
-              : fraction,
-          ),
+          window.scrollY / Math.max(1, node.offsetHeight - window.innerHeight),
         ),
       );
+      if (shown < 0 || reduced.matches) {
+        cancelAnimationFrame(request);
+        request = 0;
+        display(Math.round(target * 2) / 2);
+      } else if (!request) request = requestAnimationFrame(advance);
     }
 
     // Snap stops handle touch and keyboard. Normalize wheel deltas so one
@@ -533,6 +559,7 @@ function PublicScene() {
     window.addEventListener("scroll", move, { passive: true });
     window.addEventListener("resize", move);
     return () => {
+      cancelAnimationFrame(request);
       window.removeEventListener("wheel", wheel);
       window.removeEventListener("scroll", move);
       window.removeEventListener("resize", move);

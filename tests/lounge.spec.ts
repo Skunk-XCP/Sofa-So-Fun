@@ -210,3 +210,33 @@ test("Décors annuels et retour automatique au classique sans recharger", async 
   }
   expect(urls.size).toBe(7);
 });
+
+test("Le mobile prépare seulement le prochain plan du salon", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const images: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith(".webp")) images.push(new URL(r.url()).pathname);
+  });
+  await page.goto("/fr");
+  await expect(page.locator("picture[data-theme]")).toBeVisible();
+  await expect
+    .poll(() => images.some((path) => path.includes("/phone012-")))
+    .toBe(true);
+  await page.waitForLoadState("networkidle");
+  expect(images).toHaveLength(13);
+  expect(
+    images.every((path) =>
+      /\/(mobile-salon|phone0(0[1-9]|1[0-2]))-/.test(path),
+    ),
+  ).toBe(true);
+  const asset = await page.request.get(images[0]);
+  expect(asset.headers()["cache-control"]).toContain("immutable");
+  await page.mouse.wheel(0, 1200);
+  await expect
+    .poll(() => images.some((path) => path.includes("/mobile-meuble-")))
+    .toBe(true);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(844);
+  expect(images.some((path) => /phone(File|Quiz)/.test(path))).toBe(false);
+});

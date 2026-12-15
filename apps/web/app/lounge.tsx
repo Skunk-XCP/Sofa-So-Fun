@@ -100,33 +100,59 @@ function useCamera(preview: Preview) {
     request = requestAnimationFrame(step);
     return () => cancelAnimationFrame(request);
   }, [goal, scene]);
-  const near = progress >= 0.4;
+  // Prepare one leg at a time. Never start the lateral shots at the table.
+  const forward = scene === "home" && progress < 0.25;
+  const second = scene === "home" && progress >= 0.25 && progress < 0.75;
+  const sides =
+    progress >= 0.75 &&
+    (scene === "home" ||
+      scene === "catalog" ||
+      scene === "left" ||
+      scene === "right");
   useEffect(() => {
-    if (!theme) return;
+    if (!theme || (!forward && !second && !sides)) return;
     const view = matchMedia("(max-aspect-ratio: 1/1)");
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let generation = 0;
     const warm = () => {
+      const current = ++generation;
+      if (motion.matches) return;
       const mobile = view.matches;
       const count = mobile ? 24 : 36;
-      const preload = (url: string) => {
-        const img = new Image();
-        img.fetchPriority = "low";
-        img.src = url;
-      };
-      if (near) {
-        for (let side = 1; side <= 10; side++) {
-          preload(frame(theme, mobile, 1, side));
-          preload(frame(theme, mobile, 1, -side));
+      const queue: string[] = [];
+      if (sides)
+        for (let i = 1; i <= 10; i++) {
+          queue.push(frame(theme, mobile, 1, i), frame(theme, mobile, 1, -i));
+        }
+      if (forward || second) {
+        for (
+          let i = second ? count / 2 + 1 : 1;
+          i <= (second ? count : count / 2);
+          i++
+        )
+          queue.push(frame(theme, mobile, i / count, 0));
+      }
+      async function prepare() {
+        while (current === generation && queue.length) {
+          const image = new Image();
+          image.fetchPriority = "low";
+          image.src = queue.shift()!;
+          // A missed preload must not block subsequent views.
+          await image.decode().catch(() => undefined);
         }
       }
-      if (scene === "home")
-        for (let i = 1; i <= count; i++)
-          preload(frame(theme, mobile, i / count, 0));
+      void prepare();
+      void prepare();
     };
     warm();
     view.addEventListener("change", warm);
-    return () => view.removeEventListener("change", warm);
-  }, [near, scene, theme]);
+    motion.addEventListener("change", warm);
+    return () => {
+      generation++;
+      view.removeEventListener("change", warm);
+      motion.removeEventListener("change", warm);
+    };
+  }, [forward, second, sides, theme]);
   return angle;
 }
 export function Lounge({
