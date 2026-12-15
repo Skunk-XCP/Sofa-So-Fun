@@ -18,6 +18,7 @@ export const quizStageMs = {
   wheel: wheelTiming.end,
   countdown: 3_000,
   mini: 18_000,
+  exchange: 5_000,
   reward: 3_000,
   rewardReveal: rewardBrakeMs + 1_500,
   interlude: 5_000,
@@ -57,6 +58,7 @@ export const quizPublicView = z.object({
     "wheel",
     "countdown",
     "mini",
+    "exchange",
     "reward",
     "rewardReveal",
     "interlude",
@@ -165,6 +167,7 @@ export const quizPrivateView = z.object({
   effect: z.enum(sabotageIds).optional(),
   miniOutcome: z.enum(["win", "loss"]).optional(),
   inventory: quizItem.optional(),
+  exchange: z.enum(["pending", "keep", "swap"]).optional(),
   reward: z.object({ item: quizItem.nullable() }).optional(),
 });
 

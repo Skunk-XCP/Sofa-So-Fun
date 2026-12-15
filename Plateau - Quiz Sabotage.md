@@ -41,6 +41,14 @@ Les joueurs prennent place dans l’ordre du salon, en commençant par le premie
 
 Les tests de placement couvrent les effectifs de 2 à 12. Les tests moteur utilisent une horloge contrôlée. Playwright couvre le parcours TV et téléphones dans des contextes indépendants. Pour la validation matérielle, contrôler sur Freebox Pop la fluidité des faisceaux, le freinage du présentateur et la lisibilité à distance, en particulier avec des pseudos longs.
 
+## Guide et inventaire
+
+« Comment jouer ? » ouvre un guide local depuis les écrans hôte et joueur avant la partie. Les 22 démonstrations de six secondes sont disponibles en français et anglais. Le lien direct `/jouer?guide=quiz` ouvre le guide sans connexion au salon. Le sélecteur permet de passer directement à un mini-jeu ou à un objet. Les animations démarrent en pause si la réduction des mouvements est activée. La pression sur un objet dans le guide ne transmet aucune commande.
+
+L’inventaire contient au plus un objet. Un échec ou une absence de résultat le laisse intact. Si un gagnant possède déjà un objet, le serveur ouvre une phase de décision privée de cinq secondes maximum. Le premier choix est définitif. Sans réponse, l’objet est conservé. Un échange abandonne l’objet avant le tirage aléatoire, qui peut redonner le même objet. Seuls les gagnants sans objet ou ayant confirmé un échange accèdent à la sphère. Si aucun tirage n’est nécessaire, le serveur passe directement à l’interlude.
+
+Pendant l’interlude, toucher une cible prépare le tir et toucher l’icône le confirme. La première réservation valide grise la cible pour les autres attaquants. Les défenses et les bonus s’activent directement sur soi. Un refus ne consomme rien. Le prochain interlude permet de jouer un objet conservé, dans la limite de la partie.
+
 ## Interlude et classement
 
 Les répliques françaises et anglaises dépendent de la question et des résultats collectifs. Le nombre d’erreurs est envoyé uniquement à la révélation. Au terme de la distribution, le présentateur surgit du coin et freine à droite. Les téléphones disposent simultanément de cinq secondes pour jouer un objet ou le conserver. Le dernier résultat déclenche immédiatement la suite, avec une limite de 18 secondes. Les joueurs déjà arrivés voient « En attente des autres joueurs… ». Sans gagnant, cette étape suit directement le mini-jeu. Sinon, le toucher ou le tirage automatique après trois secondes lance 3,8 secondes de freinage. Le défilement vertical ralentit jusqu’au centrage de l’objet. En mode mouvements réduits, une étoile reste fixe pendant le même délai. Le dernier tirage laisse encore 1,5 seconde pour lire l’objet après ce freinage.
@@ -51,7 +59,7 @@ Le présentateur reste à droite pendant la dernière réplique et conserve le m
 
 ## Recette du Bouclier
 
-En laboratoire uniquement, combiner SOFA_SABOTAGE_FAST_TEST=1 et SOFA_SABOTAGE_TEST_SHIELD=1 pour garantir un Bouclier après une victoire. Ajouter SOFA_SABOTAGE_TEST_ITEMS=1 pour équiper les joueurs d’un Perturbateur initial et permettre une attaque de contrôle par un perdant. Le Bouclier et le 50/50 ciblent leur propriétaire. La liste des adversaires est réservée au Perturbateur.
+En laboratoire uniquement, combiner SOFA_SABOTAGE_FAST_TEST=1 et SOFA_SABOTAGE_TEST_SHIELD=1 pour garantir un Bouclier après une victoire. Ajouter SOFA_SABOTAGE_TEST_ITEMS=1 pour équiper les joueurs d’un Perturbateur initial et permettre une attaque de contrôle par un perdant. Le Bouclier et le 50/50 ciblent leur propriétaire. La liste des adversaires est réservée aux attaques. Avec les trois options actives, choisir Échanger après la victoire pour tirer le Bouclier.
 
 Les six derniers passages dans la sphère durent respectivement 200, 240, 310, 410, 580 et 830 ms. Le tirage reste privé. En mode mouvements réduits la durée reste identique.
 

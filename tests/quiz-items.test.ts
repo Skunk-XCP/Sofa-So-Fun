@@ -164,3 +164,58 @@ it("réserve le bonus aux bonnes réponses avant 2 s et attend la révélation",
     { score: 0 },
   ]);
 });
+
+it("ne tire que pour les gagnants qui échangent et verrouille chaque décision", () => {
+  const g = quizSabotage.create(["A", "B", "C", "D"], "fr", {
+    directMiniGame: true,
+    miniRewards: true,
+    testItems: true,
+    testShield: true,
+  });
+  g.onDeadline!();
+  expect(g.action("B", "swap-item")).toBe(false);
+  for (const id of ["A", "B", "C"]) g.action(id, "mini-win");
+  g.action("D", "mini-loss");
+  expect(g.onDeadline!()).toBe(5000);
+  expect(g.publicView()).not.toHaveProperty("inventory");
+  expect(g.privateView("D")).not.toHaveProperty("exchange");
+  expect(g.action("D", "swap-item")).toBe(false);
+  expect(g.action("A", "keep-item")).toBe(true);
+  expect(g.action("A", "swap-item")).toBe(false);
+  expect(g.action("B", "swap-item")).toBe(true);
+  expect(g.action("B", "keep-item")).toBe(false);
+  expect(g.privateView("B")).not.toHaveProperty("inventory");
+  expect(g.privateView("C").exchange).toBe("pending");
+  expect(g.stageComplete!()).toBe(false);
+  expect(g.onDeadline!()).toBe(quizStageMs.reward);
+  expect(g.action("C", "swap-item")).toBe(false);
+  expect(g.action("A", "open-reward")).toBe(false);
+  expect(g.action("B", "open-reward")).toBe(true);
+  expect(g.stageComplete!()).toBe(true);
+  g.onDeadline!();
+  expect(g.privateView("B").inventory).toBe("shield");
+  for (const id of ["A", "C", "D"]) {
+    expect(g.privateView(id).inventory).toBe("disrupt");
+    expect(g.privateView(id)).not.toHaveProperty("reward");
+  }
+  g.onDeadline!();
+  expect(g.sabotage!("B", "B")).toBe("ok");
+  expect(g.sabotage!("A", "B")).toBe("ok");
+  expect(g.sabotage!("C", "B")).toBe("cible_prise");
+  expect(g.privateView("C").inventory).toBe("disrupt");
+});
+it("saute la sphère si tous les gagnants conservent leur objet", () => {
+  const g = quizSabotage.create(["A", "B"], "fr", {
+    directMiniGame: true,
+    miniRewards: true,
+    testItems: true,
+  });
+  g.onDeadline!();
+  g.action("A", "mini-win");
+  g.action("B", "mini-loss");
+  g.onDeadline!();
+  expect(g.action("A", "keep-item")).toBe(true);
+  expect(g.stageComplete!()).toBe(true);
+  expect(g.onDeadline!()).toBe(quizStageMs.interlude);
+  expect(g.privateView("A").inventory).toBe("disrupt");
+});

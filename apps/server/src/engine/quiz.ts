@@ -33,6 +33,11 @@ export const quizSabotage: GameDefinition = {
       items.set("pc", "disrupt");
     }
     const outcomes = new Map<string, "win" | "loss">();
+    const exchanges = new Map<string, "pending" | "keep" | "swap">();
+    const eligibleForDraw = (id: string) =>
+      outcomes.get(id) === "win" &&
+      (!exchanges.has(id) || exchanges.get(id) === "swap");
+    const hasDraw = () => [...outcomes.keys()].some(eligibleForDraw);
     const rewards = new Map<string, QuizItem>();
     const reserved = new Map<string, { effect: Sabotage; source: string }>();
     const used = new Map<string, QuizItem>();
@@ -71,7 +76,7 @@ export const quizSabotage: GameDefinition = {
       };
     }
     function award(player: string) {
-      if (outcomes.get(player) !== "win" || rewards.has(player)) return;
+      if (!eligibleForDraw(player) || rewards.has(player)) return;
       const item =
         recipe.testShield && recipe.directMiniGame
           ? "shield"
@@ -110,9 +115,18 @@ export const quizSabotage: GameDefinition = {
             return true;
           }
           if (
+            stage === "exchange" &&
+            exchanges.get(player) === "pending" &&
+            (choice === "keep-item" || choice === "swap-item")
+          ) {
+            exchanges.set(player, choice === "keep-item" ? "keep" : "swap");
+            if (choice === "swap-item") items.delete(player);
+            return true;
+          }
+          if (
             stage === "reward" &&
             choice === "open-reward" &&
-            outcomes.get(player) === "win"
+            eligibleForDraw(player)
           ) {
             award(player);
             return true;
@@ -153,9 +167,11 @@ export const quizSabotage: GameDefinition = {
       },
       stageComplete() {
         if (stage === "mini") return outcomes.size === required.size;
+        if (stage === "exchange")
+          return ![...exchanges.values()].includes("pending");
         if (stage === "reward")
-          return [...outcomes].every(
-            ([id, result]) => result !== "win" || rewards.has(id),
+          return [...outcomes.keys()].every(
+            (id) => !eligibleForDraw(id) || rewards.has(id),
           );
         return false;
       },
@@ -181,6 +197,7 @@ export const quizSabotage: GameDefinition = {
           half.clear();
           used.clear();
           if ((index + 1) % 3 === 0) {
+            exchanges.clear();
             outcomes.clear();
             rewards.clear();
             draw = {
@@ -201,7 +218,15 @@ export const quizSabotage: GameDefinition = {
         }
         if (stage === "mini") {
           draw = undefined;
-          if ([...outcomes.values()].includes("win")) {
+          for (const [id, result] of outcomes)
+            if (result === "win" && items.has(id)) exchanges.set(id, "pending");
+          if (exchanges.size) {
+            stage = "exchange";
+            return quizStageMs.exchange;
+          }
+        }
+        if (stage === "mini" || stage === "exchange") {
+          if (hasDraw()) {
             stage = "reward";
             return quizStageMs.reward;
           }
@@ -211,7 +236,11 @@ export const quizSabotage: GameDefinition = {
           stage = "rewardReveal";
           return quizStageMs.rewardReveal;
         }
-        if (stage === "mini" || stage === "rewardReveal") {
+        if (
+          stage === "mini" ||
+          stage === "exchange" ||
+          stage === "rewardReveal"
+        ) {
           stage = "interlude";
           return quizStageMs.interlude;
         }
@@ -246,6 +275,7 @@ export const quizSabotage: GameDefinition = {
         answers.delete(player);
         items.delete(player);
         outcomes.delete(player);
+        exchanges.delete(player);
         rewards.delete(player);
         reserved.delete(player);
         used.delete(player);
@@ -296,9 +326,12 @@ export const quizSabotage: GameDefinition = {
         outcomes.has(player)
           ? { miniOutcome: outcomes.get(player)! }
           : {}),
+        ...(stage === "exchange" && exchanges.has(player)
+          ? { exchange: exchanges.get(player)! }
+          : {}),
         ...(items.has(player) ? { inventory: items.get(player)! } : {}),
         ...((stage === "reward" || stage === "rewardReveal") &&
-        outcomes.get(player) === "win"
+        eligibleForDraw(player)
           ? {
               reward: { item: rewards.get(player) ?? null },
             }

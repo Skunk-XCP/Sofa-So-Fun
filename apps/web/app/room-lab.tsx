@@ -1,8 +1,9 @@
+import { QuizGuide } from "./quiz-guide";
 import { QuizPhone } from "./quiz-phone";
 import { QuizStage } from "./quiz-stage";
 import { QuizReward } from "./quiz-reward";
 import { QuizAnswerOptions } from "./quiz-answer-options";
-import { SabotagePanel } from "./quiz-interlude";
+import { Exchange, SabotagePanel } from "./quiz-interlude";
 
 import { QuizMiniGame, QuizWheel } from "./quiz-mini-game";
 import {
@@ -112,6 +113,14 @@ function PrivacyFields({
 }
 
 export default function RoomLab({ path }: { path: string }) {
+  if (
+    path === "/jouer" &&
+    new URLSearchParams(location.search).get("guide") === "quiz"
+  )
+    return <QuizGuide standalone />;
+  return <ConnectedRoom path={path} />;
+}
+function ConnectedRoom({ path }: { path: string }) {
   const tv = path === "/tv";
   const hostPage = path === "/hote";
   const castReceiver =
@@ -572,9 +581,32 @@ export default function RoomLab({ path }: { path: string }) {
   if (
     match &&
     active &&
-    (quiz?.stage === "reward" || quiz?.stage === "rewardReveal")
+    (quiz?.stage === "exchange" ||
+      quiz?.stage === "reward" ||
+      quiz?.stage === "rewardReveal")
   ) {
     if (tv || match.phase === "running") {
+      if (me && privateQuiz?.exchange === "pending" && privateQuiz.inventory) {
+        return (
+          <Exchange
+            item={privateQuiz.inventory}
+            ready={ready}
+            seconds={
+              match.endsAt === null
+                ? Math.ceil(match.remaining / 1000)
+                : seconds(match.endsAt)
+            }
+            choose={(action) =>
+              send({
+                type: "action",
+                action,
+                match: match.id,
+                epoch: match.epoch,
+              })
+            }
+          />
+        );
+      }
       if (me && privateQuiz?.reward) {
         return (
           <QuizReward
@@ -591,11 +623,7 @@ export default function RoomLab({ path }: { path: string }) {
                 })
               ).ok
             }
-          >
-            {!privateQuiz.reward.item && privateQuiz.inventory && (
-              <small>Le nouvel objet remplacera l’objet équipé.</small>
-            )}
-          </QuizReward>
+          />
         );
       }
       return (
@@ -607,7 +635,11 @@ export default function RoomLab({ path }: { path: string }) {
                 ? "En pause"
                 : tv
                   ? "Les gagnants récupèrent leur objet."
-                  : "Le quiz reprend dans un instant."}
+                  : privateQuiz?.exchange === "keep"
+                    ? "Objet conservé !"
+                    : privateQuiz?.exchange === "swap"
+                      ? "Échange confirmé !"
+                      : "Le quiz reprend dans un instant."}
             </p>
           </div>
         </main>
@@ -926,9 +958,7 @@ export default function RoomLab({ path }: { path: string }) {
               ? "Créer un salon"
               : "Rejoindre un salon"}
         </h1>
-        {hostPage && (
-          <small>Quiz Sabotage · Tirage 3,8 s · Bouclier personnel</small>
-        )}
+        {!active && !tv && <QuizGuide />}
         {notice && <p role="status">{notice}</p>}
         {state?.kind === "ended" && (
           <p role="status">

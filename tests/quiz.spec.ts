@@ -118,6 +118,10 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
         page.getByText(/En attente des autres joueurs/),
       ).toBeVisible();
       const sphere = page.getByRole("button", { name: "Ouvrir la sphère" });
+      if (process.env.SOFA_SABOTAGE_TEST_ITEMS === "1")
+        await page
+          .getByRole("button", { name: "Échanger" })
+          .tap({ timeout: 22000 });
       await expect(sphere).toBeInViewport({ timeout: 22_000 });
       await expect(
         tv.getByRole("heading", { name: "Récompenses du mini-jeu" }),
@@ -312,7 +316,12 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       });
       await victim.tap();
       await expect(observed).toBeEnabled();
-      await guest.getByRole("button", { name: "Lancer", exact: true }).tap();
+      await guest
+        .getByRole("button", {
+          name: "Envoyer Perturbateur à Alice Quiz",
+          exact: true,
+        })
+        .tap();
       await expect(observed).toBeDisabled();
       await expect(observed).toContainText("Cible déjà prise");
     }

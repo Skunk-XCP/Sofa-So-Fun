@@ -3,7 +3,7 @@ import { quizItems, type QuizItem } from "@sofa/shared/quiz";
 import { createQuizGraphics } from "./quiz-sphere";
 import s from "./quiz-phone.module.css";
 
-export function ItemSlot({ item }: { item?: QuizItem }) {
+export function ItemIcon({ item }: { item: QuizItem }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current?.getContext("2d");
@@ -14,6 +14,9 @@ export function ItemSlot({ item }: { item?: QuizItem }) {
     createQuizGraphics(c).icon(item);
     c.restore();
   }, [item]);
+  return <canvas aria-hidden="true" ref={ref} width={320} height={320} />;
+}
+export function ItemSlot({ item }: { item?: QuizItem }) {
   return (
     <footer className={s.inventory}>
       <div
@@ -25,7 +28,7 @@ export function ItemSlot({ item }: { item?: QuizItem }) {
         }
       >
         {item ? (
-          <canvas ref={ref} width={320} height={320} />
+          <ItemIcon item={item} />
         ) : (
           <svg
             viewBox="0 0 32 32"

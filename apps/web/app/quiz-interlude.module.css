@@ -66,9 +66,67 @@
   outline: 2px solid #a7f6ff;
   outline-offset: 2px;
 }
+
 .controller .launch {
+  display: grid;
+  place-items: center;
   position: sticky;
   bottom: 1rem;
-  margin-bottom: 0.5rem;
-  min-height: 3.5rem;
+  margin: 1.2rem auto;
+  width: clamp(72px, 12dvh, 102px);
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 26%;
+  border: 3px solid #ffdc65;
+  background: radial-gradient(#6937bc, #170933);
+  box-shadow:
+    0 0 0 4px #6529ad,
+    0 0 24px #ffae3855;
+  touch-action: manipulation;
+}
+.launch canvas {
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.controller .launch:disabled {
+  box-shadow: none;
+  border-color: #7893bf;
+  background: #111d40;
+}
+.launch:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.controller .hint {
+  text-align: center;
+  font-weight: 700;
+}
+.hint small {
+  display: block;
+  margin-top: 0.4rem;
+  color: #adc6ef;
+}
+.exchange {
+  min-height: 85dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: 1rem;
+}
+.exchange b {
+  letter-spacing: 0.14em;
+  color: #ffdc65;
+}
+.exchange button {
+  max-width: 20rem;
+  min-height: 3.3rem;
+}
+.exchange button:first-of-type {
+  background: #ffdf62;
+  color: #19183f;
+}
+.exchange small {
+  max-width: 32ch;
+  color: #c2daff;
 }
