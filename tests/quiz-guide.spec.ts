@@ -10,7 +10,7 @@ test("le guide simule une attaque sans créer de salon", async ({ page }) => {
   await page.getByText("Comment jouer ?").tap();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeInViewport({ ratio: 1 });
-  await expect(dialog.locator("option")).toHaveCount(22);
+  await expect(dialog.locator("option")).toHaveCount(17);
   const target = dialog.getByText("Player B", { exact: false });
   await page.clock.runFor(1500);
   await expect(target).toHaveAttribute("data-state", "selected");
@@ -24,10 +24,15 @@ test("le guide simule une attaque sans créer de salon", async ({ page }) => {
   await expect(target).toHaveAttribute("data-state", "idle");
   await dialog.getByRole("button", { name: "English" }).tap();
   await expect(dialog.getByRole("heading")).toHaveText("Attack");
-  for (let i = 1; i < 22; i++) {
+  for (let i = 1; i < 17; i++) {
     await dialog.locator("select").selectOption(String(i));
     await page.clock.runFor(1800);
-    await expect(dialog.locator("[data-demo]")).toBeVisible();
+    await expect(dialog).not.toContainText(/red planet|Mars|Jupiter/i);
+    if (await dialog.getByRole("heading", { name: "Mini-games" }).count()) {
+      await expect(dialog.getByRole("listitem")).toHaveCount(5);
+      await expect(dialog.locator("[data-demo]")).toHaveCount(0);
+      await expect(dialog.getByText("Pause")).toHaveCount(0);
+    } else await expect(dialog.locator("[data-demo]")).toBeVisible();
     expect(
       await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
     ).toBe(true);
@@ -53,4 +58,25 @@ test("lien direct sans connexion à un salon", async ({ page }) => {
   expect(sockets).toHaveLength(0);
   await page.getByRole("button", { name: "Fermer" }).tap();
   await expect(page.getByLabel("Pseudo")).toBeVisible();
+});
+
+test("guide français sans question du quiz, avec une seule liste des mini-jeux", async ({
+  page,
+}) => {
+  await page.goto("/jouer?guide=quiz");
+  const guide = page.getByRole("dialog");
+  const select = guide.locator("select");
+  await expect(select.locator("option")).not.toContainText(["Répondre"]);
+  await select.selectOption({ label: "Sphère mystère" });
+  await expect(guide).toContainText("Remporte un mini-jeu");
+  await select.selectOption({ label: "Conserver ou échanger" });
+  await expect(guide).toContainText(
+    "Si tu perds ou ne choisis rien, tu gardes ton objet",
+  );
+  await select.selectOption({ label: "Mini-jeux" });
+  await expect(guide.getByRole("listitem")).toHaveCount(5);
+  await expect(guide.getByText("Bonneteau")).toBeVisible();
+  await select.selectOption({ label: "Perturbateur" });
+  await expect(guide).not.toContainText(/planète rouge|Mars|Jupiter/i);
+  await expect(guide).toContainText("Réponse A");
 });

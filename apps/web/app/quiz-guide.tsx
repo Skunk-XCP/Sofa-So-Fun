@@ -7,7 +7,7 @@ import {
   type QuizItem,
   type MiniGameId,
 } from "@sofa/shared/quiz";
-import { miniGames } from "./mini-games";
+import { miniGameLabels } from "@sofa/shared/quiz";
 import { GuideDemo } from "./quiz-guide-demo";
 import s from "./quiz-guide.module.css";
 
@@ -32,41 +32,34 @@ const englishItems: Record<QuizItem, [string, string]> = {
     "Doubles your points, including your speed bonus, for a correct answer.",
   ],
 };
-const englishGames: Record<MiniGameId, [string, string]> = {
-  memory: [
-    "Colour memory",
-    "Watch the lights, then tap the colours in the same order.",
-  ],
-  cups: [
-    "Shell game",
-    "Follow the cup hiding the ball and tap it after the shuffle.",
-  ],
-  tap: [
-    "Tap Tap",
-    "Tap the ticks to reach 10 points. Each cross costs you one point.",
-  ],
-  puzzle: [
-    "Quick puzzle",
-    "Slide the tiles into order. Leave the bottom right corner empty.",
-  ],
-  shooter: [
-    "Space shooter",
-    "Move on the bottom pad and tap fire. Destroy 8 enemies before time or lives run out.",
-  ],
+const games: Record<MiniGameId, [string, string, string]> = {
+  memory: ["Mémoire", "Colour memory", "Memory"],
+  cups: ["Observation", "Shell game", "Observation"],
+  tap: ["Réflexes", "Tap Tap", "Reflexes"],
+  puzzle: ["Logique", "Quick puzzle", "Logic"],
+  shooter: ["Adresse et tir", "Space shooter", "Arcade shooter"],
 };
-
+function Games({ en }: { en: boolean }) {
+  return (
+    <ul className={s.games}>
+      {miniGameIds.map((id) => {
+        const [type, name, englishType] = games[id];
+        return (
+          <li key={id}>
+            <strong>{en ? name : miniGameLabels[id]}</strong>
+            <span>{en ? englishType : type}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 const lessons = {
   attack: [
     "Attaquer",
     "Pendant les 5 secondes avant la question, choisis un adversaire puis touche ton objet. Les autres joueurs ne peuvent plus viser cette cible.",
     "Attack",
     "During the 5 seconds before the question, pick a rival and tap your item. Other players can no longer target them.",
-  ],
-  answer: [
-    "Répondre",
-    "Lis la question sur la TV et touche une réponse sur ton téléphone. Ton premier choix est définitif. Une bonne réponse vaut 1 point.",
-    "Answer",
-    "Read the TV question and tap one answer on your phone. Your first choice is final. A correct answer earns 1 point.",
   ],
   speed: [
     "Bonus rapidité",
@@ -76,15 +69,15 @@ const lessons = {
   ],
   win: [
     "Sphère mystère",
-    "La roue choisit le mini-jeu. Gagne pour obtenir un objet. Touche la sphère pour ralentir le tirage ou attends 3 secondes.",
+    "Remporte un mini-jeu pour gagner un objet. Touche la sphère ou laisse le tirage se faire automatiquement.",
     "Mystery sphere",
-    "The wheel picks a mini-game. Win to earn an item. Tap the sphere to slow it down or wait 3 seconds.",
+    "Win a mini-game to earn an item. Tap the sphere or let it draw automatically.",
   ],
   trade: [
     "Conserver ou échanger",
-    "À ta prochaine victoire, tu as 5 secondes pour échanger ton objet contre un tirage inconnu. Sans choix ou en cas de défaite, tu gardes ton objet.",
+    "Si tu remportes le prochain mini-jeu, tu as 5 secondes pour garder ton objet ou l’échanger contre un nouvel objet tiré au hasard. Si tu perds ou ne choisis rien, tu gardes ton objet.",
     "Keep or swap",
-    "When you win again, you have 5 seconds to trade your item for a mystery draw. Do nothing or lose and you keep your item.",
+    "If you win the next mini-game, you have 5 seconds to keep your item or swap it for a random draw. If you lose or make no choice, you keep your item.",
   ],
   defend: [
     "Se défendre",
@@ -99,9 +92,14 @@ const lessons = {
     "Tap your bonus during the break to use it on the next question. If you wait, you keep it.",
   ],
 };
-export type DemoId = keyof typeof lessons | MiniGameId | QuizItem;
+export type DemoId = keyof typeof lessons | QuizItem;
 function pages(en: boolean) {
-  const list: { id: DemoId; group: string; title: string; body: string }[] = [];
+  const list: {
+    id: DemoId | "games";
+    group: string;
+    title: string;
+    body: string;
+  }[] = [];
   for (const id of Object.keys(lessons) as (keyof typeof lessons)[]) {
     const entry = lessons[id];
     list.push({
@@ -111,22 +109,14 @@ function pages(en: boolean) {
       body: entry[en ? 3 : 1],
     });
   }
-  for (const id of miniGameIds) {
-    const game = miniGames[id];
-    list.push({
-      id,
-      group: en ? "Mini-games" : "Mini-jeux",
-      title: en ? englishGames[id][0] : game.label,
-      body: en
-        ? englishGames[id][1]
-        : game.instruction +
-          (id === "shooter"
-            ? " Objectif : 8 ennemis."
-            : id === "tap"
-              ? " Objectif : 10 points."
-              : ""),
-    });
-  }
+  list.push({
+    id: "games",
+    group: en ? "How to play" : "Les bases",
+    title: en ? "Mini-games" : "Mini-jeux",
+    body: en
+      ? "The wheel picks one mini-game for everyone."
+      : "La roue choisit un mini-jeu pour tout le monde.",
+  });
   for (const id of quizItemIds) {
     const item = quizItems[id];
     list.push({
@@ -181,7 +171,7 @@ function Guide({ close }: { close: () => void }) {
         </button>
       </header>
       <select
-        aria-label={en ? "Demonstration" : "Démonstration"}
+        aria-label={en ? "Guide topic" : "Rubrique du guide"}
         value={index}
         onChange={(e) => setIndex(Number(e.target.value))}
       >
@@ -198,13 +188,16 @@ function Guide({ close }: { close: () => void }) {
           </optgroup>
         ))}
       </select>
-      <GuideDemo key={current.id} id={current.id} en={en} paused={paused} />
+      {current.id !== "games" && (
+        <GuideDemo key={current.id} id={current.id} en={en} paused={paused} />
+      )}
       <section aria-live="polite">
         <small>
           {current.group} · {index + 1} / {all.length}
         </small>
         <h2 id="guide-title">{current.title}</h2>
         <p>{current.body}</p>
+        {current.id === "games" && <Games en={en} />}
       </section>
       <footer>
         <button
@@ -213,9 +206,11 @@ function Guide({ close }: { close: () => void }) {
         >
           ←
         </button>
-        <button onClick={() => setPaused(!paused)}>
-          {paused ? (en ? "Play" : "Lire") : "Pause"}
-        </button>
+        {current.id !== "games" && (
+          <button onClick={() => setPaused(!paused)}>
+            {paused ? (en ? "Play" : "Lire") : "Pause"}
+          </button>
+        )}
         <button onClick={() => setIndex((index + 1) % all.length)}>
           {en ? "Next" : "Suivant"} →
         </button>

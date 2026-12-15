@@ -43,7 +43,7 @@ Les tests de placement couvrent les effectifs de 2 à 12. Les tests moteur utili
 
 ## Guide et inventaire
 
-« Comment jouer ? » ouvre un guide local depuis les écrans hôte et joueur avant la partie. Les 22 démonstrations de six secondes sont disponibles en français et anglais. Le lien direct `/jouer?guide=quiz` ouvre le guide sans connexion au salon. Le sélecteur permet de passer directement à un mini-jeu ou à un objet. Les animations démarrent en pause si la réduction des mouvements est activée. La pression sur un objet dans le guide ne transmet aucune commande.
+« Comment jouer ? » ouvre un guide local depuis les écrans hôte et joueur avant la partie. Le guide propose 16 animations de six secondes et une liste des cinq mini-jeux, en français et en anglais. Les exemples utilisent des réponses fictives pour préserver les questions du quiz. Le lien direct `/jouer?guide=quiz` ouvre le guide sans connexion au salon. Le sélecteur permet de passer directement à la liste des mini-jeux ou à un objet. Les animations démarrent en pause si la réduction des mouvements est activée. La pression sur un objet dans le guide ne transmet aucune commande.
 
 L’inventaire contient au plus un objet. Un échec ou une absence de résultat le laisse intact. Si un gagnant possède déjà un objet, le serveur ouvre une phase de décision privée de cinq secondes maximum. Le premier choix est définitif. Sans réponse, l’objet est conservé. Un échange abandonne l’objet avant le tirage aléatoire, qui peut redonner le même objet. Seuls les gagnants sans objet ou ayant confirmé un échange accèdent à la sphère. Si aucun tirage n’est nécessaire, le serveur passe directement à l’interlude.
 
