@@ -574,7 +574,7 @@ describe("moteur multijoueur", () => {
     });
     expect(host.self.view?.sabotage).toEqual({
       held: false,
-      reserved: [target.self.id],
+      reserved: [],
     });
     expect(tv.room.match?.view).not.toHaveProperty("sabotage");
     const rejectedAtDeadline = { ...fire(), target: host.self.id };
@@ -624,10 +624,13 @@ describe("moteur multijoueur", () => {
     expect(play(host, "open-reward")).toBe(false);
     expect(play(host, "mini-win")).toBe(true);
     expect(play(auto, "mini-win")).toBe(true);
+    jump(8000);
+    expect(match().view.stage).toBe("mini");
+    const epoch = match().epoch;
     expect(play(loser, "mini-loss")).toBe(true);
+    expect(match().epoch).toBe(epoch + 1);
     expect(play(loser, "mini-win")).toBe(false);
 
-    jump(quizStageMs.mini);
     expect(match().view.stage).toBe("reward");
     expect(host.self.view?.reward).toEqual({ item: null });
     expect(loser.self.view?.reward).toBeUndefined();
@@ -647,13 +650,48 @@ describe("moteur multijoueur", () => {
     expect(quizItemIds).toContain(auto.self.view?.inventory);
     expect(host.self.view?.inventory).toBe(drawn);
     expect(loser.self.view?.inventory).toBeUndefined();
-    jump(2_000);
+    jump(quizStageMs.rewardReveal - 1);
+    expect(match().view.stage).toBe("rewardReveal");
+    jump(1);
     expect(match().view.stage).toBe("interlude");
     expect(auto.self.view?.reward).toBeUndefined();
     expect(quizItemIds).toContain(auto.self.view?.inventory);
     expect(play(auto, "open-reward")).toBe(false);
   });
 
+  it.each([true, false])(
+    "enchaîne dès le dernier résultat et le dernier toucher (%s)",
+    (win) => {
+      const { actor, host, join, pair, match, jump } = fixture(
+        false,
+        true,
+        true,
+      );
+      const other = actor();
+      join(other, "Autre");
+      pair(actor());
+      host.submit({ type: "select", game: "quiz-sabotage" });
+      host.submit({ type: "start", revision: host.room.revision });
+      jump(quizStageMs.countdown);
+      const play = (p: typeof host, action: string) =>
+        p.submit({
+          type: "action",
+          match: match().id,
+          epoch: match().epoch,
+          action,
+        });
+      expect(play(host, win ? "mini-win" : "mini-loss").ok).toBe(true);
+      expect(match().view.stage).toBe("mini");
+      expect(play(other, "mini-loss").ok).toBe(true);
+      if (win) {
+        expect(match().view.stage).toBe("reward");
+        expect(play(host, "open-reward").ok).toBe(true);
+        expect(match().view.stage).toBe("rewardReveal");
+        jump(quizStageMs.rewardReveal);
+      }
+      expect(match().view.stage).toBe("interlude");
+    },
+  );
   it("démarre la recette au mini-jeu puis conserve les quatre choix sur la question suivante", () => {
     const { actor, host, join, pair, jump, match } = fixture(true, true);
     const target = actor();

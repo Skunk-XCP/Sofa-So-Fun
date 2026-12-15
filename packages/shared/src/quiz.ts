@@ -9,6 +9,7 @@ export const wheelTiming = {
   stop: 11500,
   end: 14400,
 } as const;
+export const rewardBrakeMs = 3_000;
 export const quizStageMs = {
   intro: 13500,
   question: 20_000,
@@ -18,7 +19,7 @@ export const quizStageMs = {
   countdown: 3_000,
   mini: 18_000,
   reward: 3_000,
-  rewardReveal: 2_000,
+  rewardReveal: rewardBrakeMs + 1_500,
   interlude: 5_000,
 } as const;
 export const miniGameIds = [

@@ -64,7 +64,6 @@ export function QuizReward({
             <>
               <span>Objet récupéré</span>
               <strong>{quizItems[awarded].label}</strong>
-              {awarded !== "disrupt" && <small>Effet à venir</small>}
             </>
           ) : item || pending ? (
             "Tirage en cours…"

@@ -385,11 +385,8 @@
 }
 
 /* Sur la droite du plateau, le regard revient toujours vers le contenu. */
-.stage[data-focus="presenter"] .host,
-.scoreHost {
-  transform: scaleX(-1);
-}
 .stage[data-focus="presenter"] .host {
+  transform: scaleX(-1);
   width: min(63vh, 37vw);
   left: 59%;
   bottom: 6vh;
@@ -463,11 +460,9 @@
     0 0.5vh #152d87,
     0 0 3vh #176eff;
 }
-.scoreHost {
-  position: absolute;
-  bottom: 6vh;
+.stage[data-scene="scores"] .host {
   width: min(29vw, 51vh);
-  right: 3vw;
+  left: calc(97vw - min(29vw, 51vh));
 }
 .ranks {
   position: relative;

@@ -1,8 +1,11 @@
-import { quizItemIds, type QuizItem } from "@sofa/shared/quiz";
+import {
+  rewardBrakeMs as brakeMs,
+  quizItemIds,
+  type QuizItem,
+} from "@sofa/shared/quiz";
 
 const tau = Math.PI * 2;
 const iconMs = 40;
-const brakeMs = 1200;
 
 export function createSphere(c: CanvasRenderingContext2D) {
   function gradient(g: CanvasGradient, colors: string[]) {
@@ -223,7 +226,7 @@ export function createSphere(c: CanvasRenderingContext2D) {
 
     // Land on the awarded sprite without a speed jump at the start of braking.
     const initial = (brakingAt ?? elapsed) / iconMs;
-    const distance = brakeMs / (3 * iconMs);
+    const distance = brakeMs / (2 * iconMs);
     const target = item ? quizItemIds.indexOf(item) : 0;
     const cycles = Math.round(
       (initial + distance - target) / quizItemIds.length,

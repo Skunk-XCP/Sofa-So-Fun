@@ -25,13 +25,10 @@ export function SabotagePanel({
   const [selected, setSelected] = useState<string>();
   const [pending, setPending] = useState(false);
   const held = !!item;
-  const target = item === "fifty" ? player : selected;
+  const target = item === "disrupt" ? selected : player;
   const active = seconds > 0;
-  const targets = players.filter(
-    ({ id }) =>
-      item === "shield" ||
-      (item === "fifty" && id === player) ||
-      (item === "disrupt" && id !== player),
+  const targets = players.filter(({ id }) =>
+    item === "disrupt" ? id !== player : id === player,
   );
   const canLaunch =
     held &&
@@ -57,7 +54,7 @@ export function SabotagePanel({
       {held ? (
         <p>
           {item === "shield"
-            ? "Protège-toi ou protège un autre joueur du Perturbateur."
+            ? "Bloque le Perturbateur à la prochaine question."
             : item === "fifty"
               ? "Élimine deux mauvaises réponses à la prochaine question."
               : "Choisis un joueur pour mélanger ses réponses."}
@@ -69,7 +66,7 @@ export function SabotagePanel({
             : "En attente de la prochaine question."}
         </p>
       )}
-      {item && item !== "fifty" && (
+      {item === "disrupt" && (
         <ul className={styles.targets} aria-label="Cibles">
           {targets.map(({ id, name, available }) => {
             const taken = reserved.includes(id);
@@ -82,7 +79,7 @@ export function SabotagePanel({
                   disabled={!held || !active || pending || taken || !available}
                   onClick={() => setSelected(id)}
                 >
-                  <span>{id === player ? "Moi" : name}</span>
+                  <span>{name}</span>
                   {taken && <small>Cible déjà prise</small>}
                   {!available && !taken && <small>Absent</small>}
                 </button>
@@ -108,7 +105,7 @@ export function SabotagePanel({
           }}
         >
           {item === "shield"
-            ? "Protéger"
+            ? "Activer mon bouclier"
             : item === "fifty"
               ? "Activer le 50/50"
               : "Lancer"}

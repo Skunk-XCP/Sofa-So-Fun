@@ -252,7 +252,7 @@ export function QuizMiniGame({
             <h2 className={gameStyle.outcome} data-victory={outcome}>
               {outcome ? "Victoire" : "Échec"}
             </h2>
-            <p>Le quiz reprend dans quelques secondes.</p>
+            <p role="status">En attente des autres joueurs…</p>
           </section>
         )}
       </div>

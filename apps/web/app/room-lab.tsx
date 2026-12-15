@@ -2,7 +2,7 @@ import { QuizStage } from "./quiz-stage";
 import { QuizReward } from "./quiz-reward";
 import { QuizAnswerOptions } from "./quiz-answer-options";
 import { SabotagePanel } from "./quiz-interlude";
-import { QuizScores } from "./quiz-scores";
+
 import { QuizMiniGame, QuizWheel } from "./quiz-mini-game";
 import {
   createElement,
@@ -671,28 +671,26 @@ export default function RoomLab({ path }: { path: string }) {
       ),
     );
 
-    if (!finished)
-      return (
-        <QuizStage
-          key={match.id}
-          quiz={quiz}
-          players={room?.players ?? []}
-          remaining={remaining}
-          turn={(match.id.charCodeAt(0) + quiz.number - 1) % 4}
-          pause={
-            match.phase === "paused"
-              ? match.ready +
-                " joueurs prêts sur " +
-                match.required +
-                (match.resumeAt !== null
-                  ? " · Reprise dans " + seconds(match.resumeAt) + " s"
-                  : "")
-              : null
-          }
-        />
-      );
     return (
-      <QuizScores quiz={quiz} players={room?.players ?? []} finale={finale} />
+      <QuizStage
+        finished={finished}
+        finale={finale}
+        key={match.id}
+        quiz={quiz}
+        players={room?.players ?? []}
+        remaining={remaining}
+        turn={(match.id.charCodeAt(0) + quiz.number - 1) % 4}
+        pause={
+          match.phase === "paused"
+            ? match.ready +
+              " joueurs prêts sur " +
+              match.required +
+              (match.resumeAt !== null
+                ? " · Reprise dans " + seconds(match.resumeAt) + " s"
+                : "")
+            : null
+        }
+      />
     );
   }
 

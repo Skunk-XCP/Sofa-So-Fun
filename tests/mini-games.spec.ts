@@ -53,7 +53,9 @@ test("le labo mobile rejoue une séquence de mémoire et conserve les résultats
   await page.clock.runFor(64);
   expect(await sample()).not.toEqual(firstFrame);
   await box.tap();
-  await page.clock.runFor(1_500);
+  await page.clock.runFor(2_700);
+  await expect(page.getByText("Objet récupéré")).toHaveCount(0);
+  await page.clock.runFor(400);
   await expect(page.getByRole("status")).toContainText(
     /Perturbateur|Bouclier|50\/50/,
   );
@@ -75,7 +77,9 @@ test("le labo mobile rejoue une séquence de mémoire et conserve les résultats
   await expect(box).toBeVisible();
   await page.clock.runFor(3_000);
   await expect(box).toHaveCount(0);
-  await page.clock.runFor(1_500);
+  await page.clock.runFor(2_700);
+  await expect(page.getByText("Objet récupéré")).toHaveCount(0);
+  await page.clock.runFor(400);
   await expect(page.getByText("Objet récupéré")).toBeVisible();
 });
 

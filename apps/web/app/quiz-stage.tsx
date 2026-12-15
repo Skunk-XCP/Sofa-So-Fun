@@ -1,6 +1,7 @@
 import { useRef, memo, type CSSProperties } from "react";
 import { seating, type Players } from "./seating";
 import { quizStageMs, type quizPublicView } from "@sofa/shared/quiz";
+import { QuizScores } from "./quiz-scores";
 import { PresenterEntrance } from "./presenter-entrance";
 import { Presenter } from "./presenter";
 import s from "./quiz-stage.module.css";
@@ -75,13 +76,23 @@ const Candidates = memo(function Candidates({ players }: { players: Players }) {
 });
 
 type Props = {
+  finished: boolean;
+  finale: boolean;
   quiz: typeof quizPublicView._output;
   players: Players;
   remaining: number;
   turn: number;
   pause: string | null;
 };
-export function QuizStage({ quiz, players, remaining, turn, pause }: Props) {
+export function QuizStage({
+  finished,
+  finale,
+  quiz,
+  players,
+  remaining,
+  turn,
+  pause,
+}: Props) {
   const { stage, correct } = quiz;
   const intro = stage === "intro";
   const question = stage === "question";
@@ -160,8 +171,11 @@ export function QuizStage({ quiz, players, remaining, turn, pause }: Props) {
             : lines.right[n];
 
   // Leave the central text area before the next panel opens.
-  const clearing = spotlight && remaining <= (buildUp ? 2600 : 900);
+  const finalHandoff = handoff && quiz.number === quiz.total;
+  const clearing =
+    !finalHandoff && spotlight && remaining <= (buildUp ? 2600 : 900);
   function presenterMood() {
+    if (finished) return finale ? "Fin de partie" : "Scores";
     if (pause) return "Pause";
     if (intro) {
       if (elapsed < 3500) return "Accueil";
@@ -180,7 +194,7 @@ export function QuizStage({ quiz, players, remaining, turn, pause }: Props) {
   return (
     <main
       className={s.stage}
-      data-scene={stage}
+      data-scene={finished ? "scores" : stage}
       data-focus={
         candidates ? "players" : spotlight && !clearing ? "presenter" : "panel"
       }
@@ -194,7 +208,7 @@ export function QuizStage({ quiz, players, remaining, turn, pause }: Props) {
           <i key={i} />
         ))}
       </div>
-      {spotlight && !candidates && !clearing && (
+      {!finished && spotlight && !candidates && !clearing && (
         <div lang={quiz.locale} className={s.speech}>
           <b>{quiz.presenter}</b>
           {line}
@@ -227,7 +241,8 @@ export function QuizStage({ quiz, players, remaining, turn, pause }: Props) {
           />
         </div>
       )}
-      {!spotlight && (
+      {finished && <QuizScores quiz={quiz} players={players} />}
+      {!finished && !spotlight && (
         <>
           {question && (
             <header>

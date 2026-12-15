@@ -16,6 +16,7 @@ export type GameInstance = {
     target: string,
   ) => "ok" | "cible_prise" | "objet_indisponible";
   onLeave: (player: string) => boolean;
+  stageComplete?: () => boolean;
   onDeadline?: () => number | null;
   onResume?: () => number | undefined;
   expectsInteraction: () => boolean;

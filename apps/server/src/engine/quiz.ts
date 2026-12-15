@@ -29,7 +29,6 @@ export const quizSabotage: GameDefinition = {
     const rewards = new Map<string, QuizItem>();
     const reserved = new Set<string>();
     const used = new Map<string, QuizItem>();
-    const shields = new Set<string>();
     const half = new Map<string, string[]>();
     function choices(player: string) {
       const ids = half.get(player);
@@ -121,13 +120,18 @@ export const quizSabotage: GameDefinition = {
           if (player === target) return "objet_indisponible";
           if (reserved.has(target)) return "cible_prise";
           reserved.add(target);
-        } else if (item === "shield") {
-          if (shields.has(target)) return "cible_prise";
-          shields.add(target);
         } else if (player !== target) return "objet_indisponible";
         used.set(player, item);
         items.delete(player);
         return "ok";
+      },
+      stageComplete() {
+        if (stage === "mini") return outcomes.size === required.size;
+        if (stage === "reward")
+          return [...outcomes].every(
+            ([id, result]) => result !== "win" || rewards.has(id),
+          );
+        return false;
       },
       onDeadline() {
         if (stage === "intro") {
@@ -150,7 +154,6 @@ export const quizSabotage: GameDefinition = {
         if (stage === "reveal") {
           if (index + 1 === quizQuestions.length) return null;
           affected.clear();
-          shields.clear();
           half.clear();
           used.clear();
           if ((index + 1) % 3 === 0) {
@@ -189,7 +192,9 @@ export const quizSabotage: GameDefinition = {
           return quizStageMs.interlude;
         }
         if (stage === "interlude") {
-          affected = new Set([...reserved].filter((id) => !shields.has(id)));
+          affected = new Set(
+            [...reserved].filter((id) => used.get(id) !== "shield"),
+          );
           reserved.clear();
         }
         draw = undefined;
@@ -215,7 +220,6 @@ export const quizSabotage: GameDefinition = {
         rewards.delete(player);
         reserved.delete(player);
         used.delete(player);
-        shields.delete(player);
         half.delete(player);
         affected.delete(player);
         scores.delete(player);
@@ -251,7 +255,7 @@ export const quizSabotage: GameDefinition = {
         ...((stage === "interlude" || stage === "question") && used.has(player)
           ? { used: used.get(player)! }
           : {}),
-        ...(stage === "question" && shields.has(player)
+        ...(stage === "question" && used.get(player) === "shield"
           ? { protected: true }
           : {}),
         selected: answers.get(player) ?? null,
@@ -272,12 +276,7 @@ export const quizSabotage: GameDefinition = {
           ? {
               sabotage: {
                 held: items.has(player),
-                reserved:
-                  items.get(player) === "shield"
-                    ? [...shields]
-                    : items.get(player) === "fifty"
-                      ? []
-                      : [...reserved],
+                reserved: items.get(player) === "disrupt" ? [...reserved] : [],
               },
             }
           : {}),

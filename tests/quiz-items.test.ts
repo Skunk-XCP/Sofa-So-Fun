@@ -20,19 +20,21 @@ function interlude(items: QuizItem[]) {
   return game;
 }
 it.each([true, false])(
-  "protège un tiers indépendamment de l’ordre des actions (%s)",
+  "se protège indépendamment de l’ordre des actions (%s)",
   (first) => {
     const game = interlude(["disrupt", "shield", "fifty"]);
+    expect(game.sabotage!("1", "2")).toBe("objet_indisponible");
     for (const id of first ? ["0", "1"] : ["1", "0"])
-      expect(game.sabotage!(id, "2")).toBe("ok");
+      expect(game.sabotage!(id, "1")).toBe("ok");
     expect(game.sabotage!("1", "0")).toBe("objet_indisponible");
     expect(game.sabotage!("2", "1")).toBe("objet_indisponible");
     expect(game.sabotage!("2", "2")).toBe("ok");
     expect(game.publicView()).not.toHaveProperty("protected");
     game.onDeadline!();
     const view = game.privateView("2");
-    expect(view.protected).toBe(true);
-    expect(view.perturbed).toBeUndefined();
+    expect(game.privateView("1").protected).toBe(true);
+    expect(game.privateView("1").perturbed).toBeUndefined();
+    expect(view.protected).toBeUndefined();
     expect(view.options).toHaveLength(2);
     expect(game.privateView("0").options).toHaveLength(4);
     expect(game.action("2", "piano:3")).toBe(false);
@@ -47,7 +49,7 @@ it.each([true, false])(
 it("permet de se protéger et garde un objet non utilisé", () => {
   const game = interlude(["shield", "shield"]);
   expect(game.sabotage!("0", "0")).toBe("ok");
-  expect(game.sabotage!("1", "0")).toBe("cible_prise");
+  expect(game.sabotage!("1", "0")).toBe("objet_indisponible");
   game.onDeadline!();
   expect(game.privateView("1").inventory).toBe("shield");
   expect(game.privateView("0").protected).toBe(true);

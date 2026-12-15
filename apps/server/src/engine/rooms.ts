@@ -174,7 +174,10 @@ export function createRoomEngine(
       room.offer ??= { id: randomUUID() };
     if (!match) return true;
     if (match.phase === "running") {
-      if (match.endsAt !== null && now >= match.endsAt) {
+      if (
+        (match.endsAt !== null && now >= match.endsAt) ||
+        match.game.stageComplete?.()
+      ) {
         const duration = match.game.onDeadline?.() ?? null;
         if (duration === null) {
           finish(match, "finished");

@@ -111,6 +111,9 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       await expect(
         page.getByRole("heading", { name: "Victoire" }),
       ).toBeVisible();
+      await expect(
+        page.getByText(/En attente des autres joueurs/),
+      ).toBeVisible();
       const sphere = page.getByRole("button", { name: "Ouvrir la sphère" });
       await expect(sphere).toBeInViewport({ timeout: 22_000 });
       await expect(
@@ -120,7 +123,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
         guest.getByRole("button", { name: "Ouvrir la sphère" }),
       ).toHaveCount(0);
       await expect(page.getByText("Objet récupéré")).toBeVisible({
-        timeout: 5_000,
+        timeout: 8_000,
       });
     } else {
       await expect(tv.getByLabel(/· Accueil/)).toBeVisible();
@@ -249,7 +252,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       ).toHaveCount(0);
     }
     await expect(tv.getByText("Interlude", { exact: true })).toBeVisible({
-      timeout: 24_000,
+      timeout: 28_000,
     });
     await expect(tv.getByText(/Oops|Oups/)).toBeInViewport();
     await expect(tv.getByLabel(/Coin surprise/)).toBeVisible();
@@ -296,9 +299,34 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
         .not.toEqual(next);
       expect(await options(observer)).toEqual(original);
     }
+    const speech = tv.locator('[data-scene="reveal"][data-focus="presenter"]');
+    await expect(speech).toBeVisible({ timeout: 38000 });
+    const hostCanvas = await speech.locator("canvas").elementHandle();
+    // Detect even a brief return to the corner between the last line and the scores.
+    await speech.evaluate((stage) => {
+      const observer = new MutationObserver((records) => {
+        if (
+          records.some((record) => record.oldValue === "panel") ||
+          stage.getAttribute("data-focus") === "panel"
+        )
+          stage.setAttribute("data-corner-flash", "true");
+        if (stage.getAttribute("data-scene") === "scores")
+          observer.disconnect();
+      });
+      observer.observe(stage, {
+        attributes: true,
+        attributeOldValue: true,
+        attributeFilter: ["data-focus", "data-scene"],
+      });
+    });
     await expect(
       tv.getByRole("heading", { name: "Classement final" }),
-    ).toBeVisible({ timeout: 44_000 });
+    ).toBeVisible({ timeout: 10000 });
+    expect(await hostCanvas?.evaluate((el) => el.isConnected)).toBe(true);
+    await expect(tv.locator('[data-scene="scores"]')).not.toHaveAttribute(
+      "data-corner-flash",
+      "true",
+    );
     if (process.env.SOFA_SABOTAGE_FAST_TEST !== "1") {
       const firstPlace = tv.getByRole("listitem").first();
       await expect(firstPlace).toContainText("Jo Quiz");
