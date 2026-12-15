@@ -188,7 +188,20 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
           controller.getByRole("button", { name: "Eight", exact: true }),
         ).toBeInViewport();
       }
-      await guest.getByRole("button", { name: "Eight", exact: true }).click();
+      const equipped = process.env.SOFA_SABOTAGE_TEST_ITEMS === "1";
+      const slot = guest.getByRole("img", {
+        name: equipped ? "Objet : Perturbateur" : "Emplacement d’objet vide",
+      });
+      await expect(slot).toBeInViewport({ ratio: 1 });
+      await expect(slot.locator("canvas")).toHaveCount(equipped ? 1 : 0);
+      const bounds = await slot.boundingBox();
+      expect(Math.abs(bounds!.x + bounds!.width / 2 - 195)).toBeLessThan(1);
+      const answer = guest.getByRole("button", { name: "Eight", exact: true });
+      const position = await answer.boundingBox();
+      await answer.click();
+      await expect(answer).toHaveAttribute("aria-pressed", "true");
+      expect(await answer.boundingBox()).toEqual(position);
+      await expect(slot).toBeInViewport({ ratio: 1 });
       await expect(guest.getByText("Réponse enregistrée.")).toBeVisible();
       await expect(
         guest.getByRole("button", { name: "Six", exact: true }),

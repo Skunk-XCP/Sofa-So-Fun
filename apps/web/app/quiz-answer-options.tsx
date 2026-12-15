@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { RoomReply } from "@sofa/shared/rooms";
 import { randomNumber } from "./mini-game-random";
-import styles from "./room-lab.module.css";
+import styles from "./quiz-phone.module.css";
 
 type Choice = { id: string; label: string };
 
@@ -95,6 +95,16 @@ export function QuizAnswerOptions({
           >
             {label}
           </span>
+          {selected === id && (
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                stroke="currentColor"
+                fill="none"
+                strokeWidth="3"
+                d="m3 12 6 6L21 5"
+              />
+            </svg>
+          )}
         </button>
       ))}
       {selected !== null && <p role="status">Réponse enregistrée.</p>}

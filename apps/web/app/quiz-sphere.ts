@@ -41,7 +41,7 @@ export function reelPosition(initial: number, age: number, target: number) {
   return end;
 }
 
-export function createSphere(c: CanvasRenderingContext2D) {
+export function createQuizGraphics(c: CanvasRenderingContext2D) {
   function gradient(g: CanvasGradient, colors: string[]) {
     colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
     return g;
@@ -164,6 +164,10 @@ export function createSphere(c: CanvasRenderingContext2D) {
     }
     c.restore();
   }
+  return { icon, oval, glow, star };
+}
+export function createSphere(c: CanvasRenderingContext2D) {
+  const { icon, oval, glow, star } = createQuizGraphics(c);
   function ring(phase: number, front: boolean) {
     // Rigid rotation around one inclined world axis, one revolution in five seconds.
     const tilt = 0.49,

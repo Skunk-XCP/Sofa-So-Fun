@@ -1,3 +1,4 @@
+import { QuizPhone } from "./quiz-phone";
 import { QuizStage } from "./quiz-stage";
 import { QuizReward } from "./quiz-reward";
 import { QuizAnswerOptions } from "./quiz-answer-options";
@@ -449,36 +450,6 @@ export default function RoomLab({ path }: { path: string }) {
           {privateQuiz?.inventory && (
             <p>Objet : {quizItems[privateQuiz.inventory].label}</p>
           )}
-          {me && privateQuiz && active && quiz.stage === "question" && (
-            <QuizAnswerOptions
-              key={`${match.id}:${quiz.number}`}
-              options={privateQuiz.options}
-              selected={privateQuiz.selected}
-              perturbed={Boolean(privateQuiz.perturbed)}
-              disabled={match.phase !== "running" || !ready}
-              locale={quiz.locale}
-              elapsed={
-                quizStageMs.question -
-                Math.min(
-                  quizStageMs.question,
-                  Math.max(
-                    0,
-                    match.endsAt === null
-                      ? match.remaining
-                      : match.endsAt - (clock + offset.current),
-                  ),
-                )
-              }
-              onAnswer={(id) =>
-                send({
-                  type: "action",
-                  match: match.id,
-                  epoch: match.epoch,
-                  action: id,
-                })
-              }
-            />
-          )}
         </div>
       ) : (
         match.game.id === "demo" && (
@@ -766,6 +737,82 @@ export default function RoomLab({ path }: { path: string }) {
 
   if (me && match && quiz && (me.host || dismissedQuiz !== match.id)) {
     const score = scores.get(me.id);
+    if (
+      match.phase === "running" &&
+      privateQuiz &&
+      (quiz.stage === "question" ||
+        quiz.stage === "intro" ||
+        quiz.stage === "suspense" ||
+        quiz.stage === "reveal")
+    ) {
+      const duration = quizStageMs[quiz.stage];
+      const remaining = Math.min(
+        duration,
+        Math.max(
+          0,
+          match.endsAt === null
+            ? match.remaining
+            : match.endsAt - (clock + offset.current),
+        ),
+      );
+      const asking = quiz.stage === "question";
+      const effect =
+        asking && privateQuiz.protected
+          ? "Bouclier actif"
+          : asking && privateQuiz.used === "fifty"
+            ? "50/50 actif"
+            : null;
+      return (
+        <QuizPhone
+          score={score ?? 0}
+          number={quiz.number}
+          total={quiz.total}
+          item={privateQuiz.inventory}
+          remaining={remaining}
+          duration={duration}
+          notice={notice || effect}
+          onPause={
+            ready
+              ? () => void send({ type: "pause", match: match.id })
+              : undefined
+          }
+          onStop={
+            me.host
+              ? () => {
+                  if (confirm("Interrompre la partie ?"))
+                    void send({
+                      type: "stop",
+                      match: match.id,
+                      confirmed: true,
+                    });
+                }
+              : undefined
+          }
+        >
+          {asking ? (
+            <QuizAnswerOptions
+              key={`${match.id}:${quiz.number}`}
+              options={privateQuiz.options}
+              selected={privateQuiz.selected}
+              perturbed={Boolean(privateQuiz.perturbed)}
+              disabled={!ready}
+              locale={quiz.locale}
+              elapsed={duration - remaining}
+              onAnswer={(id) =>
+                send({
+                  type: "action",
+                  match: match.id,
+                  epoch: match.epoch,
+                  action: id,
+                })
+              }
+            />
+          ) : (
+            <h2>Regarde la TV</h2>
+          )}
+        </QuizPhone>
+      );
+    }
     const place = quiz.ranking.findIndex((row) => row.score === score) + 1;
     return (
       <main className={lab.quizScreen} data-final={match.phase === "finished"}>
