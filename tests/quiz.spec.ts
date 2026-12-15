@@ -88,6 +88,11 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     await page.getByRole("button", { name: "Lancer la partie" }).click();
 
     if (process.env.SOFA_SABOTAGE_FAST_TEST === "1") {
+      const start = page.getByLabel("Départ du mini-jeu");
+      await expect(start).toBeVisible();
+      await expect(tv.getByLabel("Départ du mini-jeu")).toBeVisible();
+      await expect(page.locator('[data-lit="true"]')).toHaveCount(0);
+      await expect(start).toHaveCount(0);
       await expect(
         tv.getByText("À vous de jouer sur vos téléphones"),
       ).toBeVisible();
@@ -119,7 +124,17 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       });
     } else {
       await expect(tv.getByLabel(/· Accueil/)).toBeVisible();
+      await expect(
+        tv
+          .locator('[data-focus="presenter"] > div')
+          .filter({ has: tv.getByLabel(/· Accueil/) }),
+      ).toHaveCSS("transform", "matrix(-1, 0, 0, 1, 0, 0)");
       await expect(tv.getByLabel(/· Candidats/)).toBeVisible();
+      await expect(
+        tv
+          .locator('[data-focus="players"] > div')
+          .filter({ has: tv.getByLabel(/· Candidats/) }),
+      ).toHaveCSS("transform", "none");
       await expect(tv.locator('[data-seat="occupied"]')).toHaveCount(3);
       await expect(tv.locator('[data-seat="empty"]')).toHaveCount(5);
       await expect(tv.getByText("Alice Quiz")).toBeInViewport();
@@ -295,6 +310,11 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     await expect(
       page.getByRole("heading", { name: "Classement final" }),
     ).toBeVisible();
+    await expect(
+      tv
+        .locator("main > div")
+        .filter({ has: tv.getByLabel(/· (Scores|Fin de partie)/) }),
+    ).toHaveCSS("transform", "matrix(-1, 0, 0, 1, 0, 0)");
     await guest.getByRole("button", { name: "Quitter mon classement" }).click();
     await expect(
       tv.getByRole("heading", { name: "Classement final" }),

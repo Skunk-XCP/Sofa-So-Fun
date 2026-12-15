@@ -617,6 +617,10 @@ describe("moteur multijoueur", () => {
         action,
       }).ok;
     }
+    expect(match().view.stage).toBe("countdown");
+    jump(quizStageMs.countdown - 1);
+    expect(play(host, "mini-win")).toBe(false);
+    jump(1);
     expect(play(host, "open-reward")).toBe(false);
     expect(play(host, "mini-win")).toBe(true);
     expect(play(auto, "mini-win")).toBe(true);
@@ -661,6 +665,12 @@ describe("moteur multijoueur", () => {
       host.submit({ type: "start", revision: host.room.revision, locale: "en" })
         .ok,
     ).toBe(true);
+    expect(match()).toMatchObject({
+      remaining: 3000,
+      view: { stage: "countdown", number: 3 },
+    });
+    expect(tv.room.match?.view.stage).toBe("countdown");
+    jump(quizStageMs.countdown);
     expect(match()).toMatchObject({
       remaining: 18_000,
       view: { stage: "mini", number: 3 },

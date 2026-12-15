@@ -11,6 +11,7 @@ function interlude(items: QuizItem[]) {
     directMiniGame: true,
     miniRewards: true,
   });
+  expect(game.onDeadline!()).toBe(quizStageMs.mini);
   ids.forEach((id) => expect(game.action(id, "mini-win")).toBe(true));
   expect(game.onDeadline!()).toBe(quizStageMs.reward);
   for (const item of items) draw.mockReturnValueOnce(quizItemIds.indexOf(item));

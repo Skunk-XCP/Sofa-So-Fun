@@ -38,7 +38,7 @@ export const quizSabotage: GameDefinition = {
     let affected = new Set<string>();
     let index = recipe.directMiniGame ? 2 : 0;
     let stage: keyof typeof quizStageMs = recipe.directMiniGame
-      ? "mini"
+      ? "countdown"
       : "intro";
     let draw: { game: MiniGameId; seed: number } | undefined =
       recipe.directMiniGame
@@ -75,7 +75,9 @@ export const quizSabotage: GameDefinition = {
     }
 
     return {
-      initialDuration: recipe.directMiniGame ? quizStageMs.mini : undefined,
+      initialDuration: recipe.directMiniGame
+        ? quizStageMs.countdown
+        : undefined,
       required: () => [...required],
       action(player, choice) {
         if (recipe.miniRewards && required.has(player)) {

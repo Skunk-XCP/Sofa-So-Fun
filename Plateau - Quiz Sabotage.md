@@ -2,7 +2,7 @@
 
 ## Déroulement
 
-Le serveur pilote les échéances. L’ouverture dure 13,5 secondes. Le présentateur salue le public au centre avec son animation Accueil, s’écarte à 3,5 secondes pour présenter les candidats et reprend la parole à 8 secondes. Le téléphone invite à regarder la TV. Le serveur ne transmet ni le texte de la question ni les choix et refuse les réponses anticipées. La recette de développement qui démarre au mini-jeu conserve son raccourci.
+Le serveur pilote les échéances. L’ouverture dure 13,5 secondes. Le présentateur salue le public à droite avec son animation Accueil, s’écarte à 3,5 secondes pour présenter les candidats et reprend la parole à 8 secondes. Le téléphone invite à regarder la TV. Le serveur ne transmet ni le texte de la question ni les choix et refuse les réponses anticipées. La recette de développement qui démarre au mini-jeu saute la roue et conserve le décompte commun de trois secondes avant la première couleur.
 
 Chaque question dispose de 20 secondes. Une fois les réponses verrouillées, le présentateur commente les votes pendant 5,1 secondes, déplacement inclus. « La réponse est… » reste ensuite à l’écran pendant 1,7 seconde. Le serveur publie alors la solution et les scores. La TV présente la réponse en doré pendant 4,4 secondes. Le présentateur dispose de 7 secondes pour réagir et relancer l’émission. Ces interventions utilisent les gestes Rive existants, sans piste de voix. Les pauses collectives suspendent la progression des étapes.
 
@@ -22,6 +22,8 @@ La roue reste centrée sur la TV. Le tirage côté serveur reste inchangé. La s
 Le fichier packages/shared/src/quiz.ts définit les repères de la roue. La position angulaire est calculée à partir du temps écoulé pour retrouver le bon secteur après une reconnexion, y compris si des images ont été sautées.
 
 ## Placement
+
+Le présentateur regarde vers le contenu. À droite, son conteneur est inversé horizontalement pour les répliques et le classement. À gauche, il garde sa pose native. Les textes et les scores restent indépendants de cette transformation. La roue et les entrées animées gèrent déjà leur orientation.
 
 Chaque membre admis reçoit côté serveur un numéro de silhouette aléatoire disponible. Il est lié à son identité dans le salon, sans information de genre. Une déconnexion conserve le numéro. Un départ définitif le libère. Les demandes en attente ne réservent aucune silhouette.
 
