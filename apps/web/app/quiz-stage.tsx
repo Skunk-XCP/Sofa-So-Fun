@@ -174,6 +174,17 @@ export function QuizStage({
   const finalHandoff = handoff && quiz.number === quiz.total;
   const clearing =
     !finalHandoff && spotlight && remaining <= (buildUp ? 2600 : 900);
+  // Derive blocking from the shared timeline, including after a reconnect.
+  const questionRight = quiz.number % 2 === 0;
+  const answerSide =
+    finished || stage === "reveal" || (stage === "suspense" && !buildUp);
+  const onRight = intro
+    ? elapsed < 3500
+    : interlude
+      ? turn % 2 === 0
+      : answerSide
+        ? !questionRight
+        : questionRight;
   function presenterMood() {
     if (finished) return finale ? "Fin de partie" : "Scores";
     if (pause) return "Pause";
@@ -194,6 +205,8 @@ export function QuizStage({
   return (
     <main
       className={s.stage}
+      data-exiting={buildUp && clearing}
+      data-host-side={onRight ? "right" : "left"}
       data-scene={finished ? "scores" : stage}
       data-focus={
         candidates ? "players" : spotlight && !clearing ? "presenter" : "panel"
@@ -219,12 +232,14 @@ export function QuizStage({
           <div className={s.cue}>
             <span>Interlude</span> · {seconds} s
           </div>
-          <PresenterEntrance
-            name={quiz.presenter}
-            kind="Coin surprise"
-            elapsed={Math.min(2400, elapsed)}
-            paused={!!pause || elapsed >= 2400}
-          />
+          <div className={s.entrance}>
+            <PresenterEntrance
+              name={quiz.presenter}
+              kind="Coin surprise"
+              elapsed={Math.min(2400, elapsed)}
+              paused={!!pause || elapsed >= 2400}
+            />
+          </div>
         </>
       ) : (
         <div className={s.host}>

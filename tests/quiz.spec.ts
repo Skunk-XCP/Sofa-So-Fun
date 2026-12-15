@@ -159,6 +159,10 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       await expect(
         tv.getByRole("img", { name: "QR code d’invitation" }),
       ).toHaveCount(0);
+      await expect(tv.locator("main[data-host-side]")).toHaveAttribute(
+        "data-host-side",
+        "left",
+      );
       const timer = tv.getByRole("progressbar", { name: "Temps restant" });
       await expect(timer).toBeInViewport({ ratio: 1 });
       await expect(timer).toHaveCSS("direction", "rtl");
@@ -200,6 +204,10 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       await expect(
         tv.getByText("How many arms does an octopus have?"),
       ).toHaveCount(0);
+      await expect(tv.locator("main[data-host-side]")).toHaveAttribute(
+        "data-host-side",
+        "right",
+      );
       await expect(guest.getByText("Ton score : 1")).toBeVisible();
       await expect(
         tv.getByText("Which planet is nicknamed the Red Planet?"),
@@ -207,6 +215,10 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       await expect(
         guest.getByRole("button", { name: "Mars", exact: true }),
       ).toBeEnabled();
+      await expect(tv.locator("main[data-host-side]")).toHaveAttribute(
+        "data-host-side",
+        "right",
+      );
       await page.getByRole("button", { name: "Mettre en pause" }).click();
       await expect(tv.getByText("En pause")).toBeVisible();
       const pausedValue = await timer.getAttribute("value");
@@ -319,6 +331,16 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     }
     const speech = tv.locator('[data-scene="reveal"][data-focus="presenter"]');
     await expect(speech).toBeVisible({ timeout: 38000 });
+    await expect(speech).toHaveAttribute("data-host-side", "left");
+    await expect
+      .poll(() =>
+        speech.evaluate(
+          (el) =>
+            el.querySelector("canvas")!.getBoundingClientRect().right <=
+            el.querySelector("[lang]")!.getBoundingClientRect().left,
+        ),
+      )
+      .toBe(true);
     const hostCanvas = await speech.locator("canvas").elementHandle();
     // Detect even a brief return to the corner between the last line and the scores.
     await speech.evaluate((stage) => {
@@ -360,7 +382,16 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       tv
         .locator("main > div")
         .filter({ has: tv.getByLabel(/· (Scores|Fin de partie)/) }),
-    ).toHaveCSS("transform", "matrix(-1, 0, 0, 1, 0, 0)");
+    ).toHaveCSS("transform", "none");
+    expect(
+      await tv
+        .locator('main[data-scene="scores"]')
+        .evaluate(
+          (el) =>
+            el.querySelector("canvas")!.getBoundingClientRect().right <=
+            el.querySelector("ol")!.getBoundingClientRect().left,
+        ),
+    ).toBe(true);
     await guest.getByRole("button", { name: "Quitter mon classement" }).click();
     await expect(
       tv.getByRole("heading", { name: "Classement final" }),
