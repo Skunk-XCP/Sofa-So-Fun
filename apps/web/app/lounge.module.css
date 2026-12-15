@@ -501,7 +501,10 @@ html:has(.travel) {
   .camera {
     width: clamp(100vw, 56.25dvh, 109vw);
     /* Keep the right edge of the TV in frame on tall phones. */
-    left: calc(50% - var(--tv-focus, 0) * clamp(0px, 28.125dvh - 50vw, 4.5vw));
+    translate: calc(
+        -1 * var(--tv-focus, 0) * clamp(0px, 28.125dvh - 50vw, 4.5vw)
+      )
+      0;
     height: max(100dvh, 177.78vw);
     transform-origin: 54% 49%;
   }

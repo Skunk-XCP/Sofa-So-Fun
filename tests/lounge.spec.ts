@@ -226,6 +226,9 @@ test("Le mobile prépare seulement le prochain plan du salon", async ({
     .toBe(true);
   await page.waitForLoadState("networkidle");
   expect(images).toHaveLength(13);
+  expect(images.findIndex((path) => path.includes("/phone012-"))).toBeLessThan(
+    images.findIndex((path) => path.includes("/phone011-")),
+  );
   expect(
     images.every((path) =>
       /\/(mobile-salon|phone0(0[1-9]|1[0-2]))-/.test(path),
@@ -238,5 +241,9 @@ test("Le mobile prépare seulement le prochain plan du salon", async ({
     .poll(() => images.some((path) => path.includes("/mobile-meuble-")))
     .toBe(true);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(844);
+  await page.waitForLoadState("networkidle");
+  expect(
+    images.findIndex((path) => path.includes("/mobile-meuble-")),
+  ).toBeLessThan(images.findIndex((path) => path.includes("/phone023-")));
   expect(images.some((path) => /phone(File|Quiz)/.test(path))).toBe(false);
 });

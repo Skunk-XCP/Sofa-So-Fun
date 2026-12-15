@@ -100,59 +100,72 @@ function useCamera(preview: Preview) {
     request = requestAnimationFrame(step);
     return () => cancelAnimationFrame(request);
   }, [goal, scene]);
-  // Prepare one leg at a time. Never start the lateral shots at the table.
-  const forward = scene === "home" && progress < 0.25;
-  const second = scene === "home" && progress >= 0.25 && progress < 0.75;
-  const sides =
-    progress >= 0.75 &&
-    (scene === "home" ||
-      scene === "catalog" ||
-      scene === "left" ||
-      scene === "right");
+  // Append the next shot without cancelling the last frames of this one.
+  const leg =
+    scene === "home" && progress < 1
+      ? progress < 0.25
+        ? "table"
+        : "tv"
+      : ["home", "catalog", "left", "right"].includes(scene)
+        ? "sides"
+        : "none";
+  const prepare = useRef<((leg: string) => void) | null>(null);
   useEffect(() => {
-    if (!theme || (!forward && !second && !sides)) return;
+    if (!theme) return;
     const view = matchMedia("(max-aspect-ratio: 1/1)");
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let generation = 0;
-    const warm = () => {
+    let active = "none";
+    const reset = () => {
       const current = ++generation;
-      if (motion.matches) return;
       const mobile = view.matches;
       const count = mobile ? 24 : 36;
       const queue: string[] = [];
-      if (sides)
-        for (let i = 1; i <= 10; i++) {
-          queue.push(frame(theme, mobile, 1, i), frame(theme, mobile, 1, -i));
-        }
-      if (forward || second) {
-        for (
-          let i = second ? count / 2 + 1 : 1;
-          i <= (second ? count : count / 2);
-          i++
-        )
-          queue.push(frame(theme, mobile, i / count, 0));
-      }
-      async function prepare() {
+      const seen = new Set<string>();
+      let running = 0;
+      async function worker() {
+        running++;
         while (current === generation && queue.length) {
           const image = new Image();
           image.fetchPriority = "low";
           image.src = queue.shift()!;
-          // A missed preload must not block subsequent views.
           await image.decode().catch(() => undefined);
         }
+        running--;
       }
-      void prepare();
-      void prepare();
+      prepare.current = (shot) => {
+        active = shot;
+        if (motion.matches || shot === "none" || seen.has(shot)) return;
+        seen.add(shot);
+        if (shot === "sides") {
+          for (let i = 1; i <= 10; i++)
+            queue.push(frame(theme, mobile, 1, i), frame(theme, mobile, 1, -i));
+        } else {
+          const end = shot === "table" ? count / 2 : count;
+          // Start decoding the larger stop view while the camera is approaching.
+          for (let i = end - count / 2 + 1; i < end; i++) {
+            queue.push(frame(theme, mobile, i / count, 0));
+            if (i === end - count / 2 + 3)
+              queue.push(frame(theme, mobile, end / count, 0));
+          }
+        }
+        while (running < 3 && queue.length) void worker();
+      };
+      prepare.current(active);
     };
-    warm();
-    view.addEventListener("change", warm);
-    motion.addEventListener("change", warm);
+    reset();
+    view.addEventListener("change", reset);
+    motion.addEventListener("change", reset);
     return () => {
       generation++;
-      view.removeEventListener("change", warm);
-      motion.removeEventListener("change", warm);
+      prepare.current = null;
+      view.removeEventListener("change", reset);
+      motion.removeEventListener("change", reset);
     };
-  }, [forward, second, sides, theme]);
+  }, [theme]);
+  useEffect(() => {
+    prepare.current?.(leg);
+  }, [leg, theme]);
   return angle;
 }
 export function Lounge({
@@ -192,7 +205,8 @@ export function Lounge({
         style={
           {
             "--tv-focus":
-              Math.max(0, progress * 2 - 1) * (1 - Math.abs(angle) / 10),
+              ((1 - Math.cos(Math.PI * Math.max(0, progress * 2 - 1))) / 2) *
+              (1 - Math.abs(angle) / 10),
           } as React.CSSProperties
         }
       >

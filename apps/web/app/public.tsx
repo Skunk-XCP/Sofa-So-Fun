@@ -489,10 +489,12 @@ function PublicScene() {
       const count = portrait.matches ? 24 : 36;
       const goal = Math.round(target * count);
       let index = Math.round(shown * count);
-      if (now >= nextFrame && index !== goal) {
+      if (now + 1 >= nextFrame && index !== goal) {
         index += Math.sign(goal - index);
         const interval = 800 / count;
-        nextFrame = Math.max(now + interval / 2, nextFrame + interval);
+        // Allow for sub-millisecond jitter on 60/120 Hz screens without a catch-up burst.
+        nextFrame =
+          (now - nextFrame > interval / 2 ? now : nextFrame) + interval;
         display(index / count);
       }
       if (index !== goal) request = requestAnimationFrame(advance);
