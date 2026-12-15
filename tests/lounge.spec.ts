@@ -160,6 +160,7 @@ test("La FAQ explique le pass de groupe hors des règles de jeu", async ({
     await page.goto("/" + lang + "/faq");
     await page.getByText(question, { exact: true }).click();
     await expect(page.getByText(guests)).toBeVisible();
+    await expect(page.locator("article a, article button")).toHaveCount(0);
     await expect(page.locator("article")).not.toContainText(
       /quiz|mini-jeu|mini-game|sabotage/i,
     );

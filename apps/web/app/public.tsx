@@ -643,9 +643,11 @@ function PublicScene() {
                       : "",
                 ].join(" ")}
               >
-                <Link className={s.back} to={paths.home + "#jeux"}>
-                  ← {w.back}
-                </Link>
+                {page !== "faq" && (
+                  <Link className={s.back} to={paths.home + "#jeux"}>
+                    ← {w.back}
+                  </Link>
+                )}
                 {page === "murder" && (
                   <strong className={s.stamp}>
                     {fr ? "CLASSÉ CONFIDENTIEL" : "CLASSIFIED"}
@@ -699,24 +701,14 @@ function PublicScene() {
                     </div>
                   </>
                 ) : (
-                  page !== "murder" && (
+                  page !== "murder" &&
+                  page !== "faq" && (
                     <div className={s.actions}>
                       <Link
                         className={s.primary}
-                        to={
-                          page === "faq"
-                            ? paths.pass
-                            : page === "pass"
-                              ? paths.quiz
-                              : host
-                        }
+                        to={page === "pass" ? paths.quiz : host}
                       >
-                        {page === "faq"
-                          ? w.pass[0]
-                          : page === "pass"
-                            ? "Quiz Sabotage"
-                            : w.host}{" "}
-                        →
+                        {page === "pass" ? "Quiz Sabotage" : w.host} →
                       </Link>
                       <Link to={join}>{w.join}</Link>
 
