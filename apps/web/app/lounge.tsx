@@ -1,20 +1,119 @@
 import "@fontsource/lilita-one/latin-400.css";
 import "@fontsource-variable/nunito/index.css";
+import { useEffect, useState, useRef } from "react";
 import { Link, useLocation } from "react-router";
 import type { Preview } from "./room-cast";
 import { publicCatalog } from "@sofa/shared/public-routes";
 import s from "./lounge.module.css";
-import desktop from "./set.webp";
-import mobile from "./set-mobile.webp";
-import foreground from "./foreground.webp";
 
-export function Decor() {
+// Vite only bundles URLs here. The browser requests the selected framing.
+const files = import.meta.glob<string>("./salon/*.webp", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+function still(name: string) {
+  return files["./salon/" + name + ".webp"];
+}
+function frame(mobile: boolean, progress: number, angle: number) {
+  const prefix = mobile ? "mobile-" : "";
+  const track = mobile ? "phone" : "wide";
+  if (Math.abs(angle) === 10)
+    return still(prefix + (angle < 0 ? "dossier" : "quiz"));
+  if (angle !== 0)
+    return still(
+      track +
+        (angle < 0 ? "File" : "Quiz") +
+        String(Math.abs(angle)).padStart(3, "0"),
+    );
+  const total = mobile ? 24 : 36;
+  const index = Math.round(total * progress);
+  if (index === 0) return still(mobile ? "mobile-salon" : "wide-start");
+  if (index === total) return still(prefix + "meuble");
+  return still(track + String(index).padStart(3, "0"));
+}
+export function Decor({
+  progress = 0,
+  angle = 0,
+}: {
+  progress?: number;
+  angle?: number;
+}) {
   return (
     <picture className={s.decor}>
-      <source media="(max-aspect-ratio: 1/1)" srcSet={mobile} />
-      <img fetchPriority="high" src={desktop} alt="" />
+      <source
+        media="(max-aspect-ratio: 1/1)"
+        srcSet={frame(true, progress, angle)}
+      />
+      <img fetchPriority="high" src={frame(false, progress, angle)} alt="" />
     </picture>
   );
+}
+
+function useCamera(preview: Preview) {
+  const { scene, progress } = preview;
+  const fromSide = useLocation().state?.side;
+  const goal =
+    scene === "left" || scene === "murder"
+      ? -10
+      : scene === "right" || scene === "quiz"
+        ? 10
+        : 0;
+  const [angle, setAngle] = useState(() =>
+    (scene === "quiz" && fromSide === 1) ||
+    (scene === "murder" && fromSide === -1)
+      ? goal
+      : 0,
+  );
+  const previous = useRef(angle);
+  useEffect(() => {
+    const start = previous.current;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (start === goal || reduced) {
+      previous.current = goal;
+      setAngle(goal);
+      return;
+    }
+    let request = 0;
+    const then = performance.now();
+    function step(now: number) {
+      const t = Math.min(
+        1,
+        Math.max(0, now - then) / (scene === "start" ? 735 : 550),
+      );
+      previous.current = Math.round(start + (goal - start) * t);
+      setAngle(previous.current);
+      if (t < 1) request = requestAnimationFrame(step);
+    }
+    request = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(request);
+  }, [goal, scene]);
+  const near = progress >= 0.4;
+  useEffect(() => {
+    const view = matchMedia("(max-aspect-ratio: 1/1)");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    function warm() {
+      const mobile = view.matches;
+      const count = mobile ? 24 : 36;
+      const preload = (url: string) => {
+        const img = new Image();
+        img.fetchPriority = "low";
+        img.src = url;
+      };
+      if (near) {
+        for (let side = 1; side <= 10; side++) {
+          preload(frame(mobile, 1, side));
+          preload(frame(mobile, 1, -side));
+        }
+      }
+      if (scene === "home")
+        for (let i = 1; i <= count; i++) preload(frame(mobile, i / count, 0));
+    }
+    warm();
+    view.addEventListener("change", warm);
+    return () => view.removeEventListener("change", warm);
+  }, [near, scene]);
+  return angle;
 }
 export function Lounge({
   preview,
@@ -25,7 +124,7 @@ export function Lounge({
   display?: boolean;
   onTurn?: (side: -1 | 0 | 1) => void;
 }) {
-  const fromSide = useLocation().state?.side;
+  const angle = useCamera(preview);
   const { lang, scene, progress } = preview,
     fr = lang === "fr";
   const side = scene === "left" ? -1 : scene === "right" ? 1 : 0;
@@ -34,16 +133,13 @@ export function Lounge({
   const detail = scene === "quiz" || scene === "murder";
   const ready = scene === "start";
   const links = publicCatalog[lang];
-  const lift = Math.sin(progress * Math.PI);
+
   return (
     <div
       className={s.stage}
       data-scene={scene}
       data-display={display}
-      data-focused={
-        (scene === "quiz" && fromSide === 1) ||
-        (scene === "murder" && fromSide === -1)
-      }
+      data-angle={angle}
       onKeyDown={(e) => {
         if (!selecting || e.altKey || e.ctrlKey) return;
         if (e.key === "ArrowLeft") onTurn?.(side === 1 ? 0 : -1);
@@ -51,25 +147,13 @@ export function Lounge({
         if (e.key === "Escape") onTurn?.(0);
       }}
     >
-      <div
-        className={s.camera}
-        style={{ ["--p" as string]: progress, ["--dip" as string]: lift }}
-      >
-        <Decor />
-        <div className={s.screen}>
-          <div className={s.logo}>
-            SOFA
-            <br />
-            <em>SO FUN</em>
-          </div>
-          <span>
-            {fr
-              ? "Une télé. Vos téléphones. À vous de jouer !"
-              : "One TV. Your phones. Game on!"}
-          </span>
-        </div>
+      <div className={s.camera}>
+        <Decor progress={Math.min(1, progress / 0.82)} angle={angle} />
         {!display && !detail && !ready && (
-          <div className={s.objects} inert={!selecting}>
+          <div
+            className={s.objects}
+            inert={!selecting || (angle !== 0 && Math.abs(angle) !== 10)}
+          >
             <Link
               className={s.file}
               aria-label="Murder Party"
@@ -87,19 +171,7 @@ export function Lounge({
           </div>
         )}
       </div>
-      <img
-        className={s.foreground}
-        alt=""
-        src={foreground}
-        style={{
-          transform:
-            "translate(-50%, " +
-            (135 * progress * progress - 36 * lift) +
-            "%) scale(" +
-            (1 + 1.2 * progress) +
-            ")",
-        }}
-      />
+
       {!display && selecting && (
         <div className={s.turn}>
           {side !== -1 && (

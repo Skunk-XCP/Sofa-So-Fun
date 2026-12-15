@@ -9,8 +9,26 @@ for (const [width, height] of [
     await expect(
       page.getByText(/Découvrir les jeux|Rejoindre avec un code/),
     ).toHaveCount(0);
+    const mobile = width < height;
+    const picture = page.locator("[data-scene] picture img");
+    async function checkView(name: string) {
+      await expect
+        .poll(() =>
+          picture.evaluate((image: HTMLImageElement) =>
+            image.complete && image.naturalWidth
+              ? new URL(image.currentSrc).pathname
+              : "",
+          ),
+        )
+        .toContain("/" + name + "-");
+    }
+    await checkView(mobile ? "mobile-salon" : "wide-start");
+    await page.evaluate(() => window.scrollTo(0, window.innerHeight * 0.41));
+    await checkView(mobile ? "phone012" : "wide018");
     await page.mouse.wheel(0, 2000);
+    await checkView(mobile ? "mobile-meuble" : "meuble");
     await page.getByRole("button", { name: "Vers le buzzer" }).click();
+    await checkView(mobile ? "mobile-quiz" : "quiz");
     await page.getByRole("link", { name: "Quiz Sabotage" }).click();
     await page.getByLabel("Pseudo").fill("Alice");
     await page.getByRole("button", { name: "Jouer", exact: true }).click();

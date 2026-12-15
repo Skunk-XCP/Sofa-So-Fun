@@ -22,3 +22,11 @@ Placer les valeurs locales dans .env.recette à la racine, ignoré par Git. Les 
 ## Vérification automatisée
 
 Le workflow de qualité utilise une origine fictive et un identifiant Cast factice. Les messages du récepteur et de l’émetteur sont simulés par Playwright. Les tests de signature Stripe sont locaux. La validation matérielle reste indépendante. Pour tester avec PostgreSQL, transmettre DATABASE_URL au processus Playwright. Les connexions du laboratoire ne doivent jamais utiliser la base de production.
+
+## Décor Blender
+
+La scène utilisée est **01 · Noël** de la livraison « Sofa So Fun - 7 decors.blend ». Les rendus exportés sont sous `apps/web/app/salon`. Le navigateur conserve le logo, les éléments et les lumières du rendu. Il ne charge aucun fichier Blender. Le changement de saison automatique reste hors de cette version.
+
+- En paysage, les poses de début et de fin sont les vues Salon et Meuble. Les 35 vues intermédiaires proviennent de « Noel - Arrivee devant la TV.mp4 ».
+- En portrait, les quatre poses fixes viennent des caméras Mobile 01 à 04. Les 23 vues intermédiaires du travelling et les 9 vues de chaque approche sont calculées dans Blender en interpolant la pose et la focale entre les caméras. Les approches paysage utilisent les caméras 03 à 05 avec le même principe. Le retour depuis le buzzer utilise ces images en sens inverse, puis le navigateur effectue le zoom vers la dalle.
+- Les cartes interactives, les textes et la salle d’attente restent des composants web. Le récepteur Cast affiche les mêmes plans en paysage. Les boutons transparents sont alignés sur les objets dans chaque cadrage. Les essais Playwright vérifient les ressources réellement chargées dans les deux orientations.
