@@ -115,7 +115,7 @@ export function createQuizGraphics(c: CanvasRenderingContext2D) {
     pink = ["#ff9bdf", "#ff3184", "#ed0053", "#a50058"],
     blue = ["#abffff", "#00edfe", "#0999fb", "#1741d9"];
 
-  function icon(item: QuizItem) {
+  function icon(item: QuizItem | "blur") {
     c.save();
     if (item === "disrupt") {
       const arrow =
@@ -127,15 +127,60 @@ export function createQuizGraphics(c: CanvasRenderingContext2D) {
       candy(arrow, pink);
       oval(85, 51, 17, 5, "#ffffffbc", 0.55);
     } else if (item === "shrink") {
-      for (let i = 0; i < 4; i++) {
-        c.rotate(Math.PI / 2);
+      candy("M7 39L39 7L120 85Q140 104 119 122Q101 140 83 120Z", pink, 10, 122);
+      candy("M14 51L51 14L67 30L30 67Z", gold, 14, 67);
+      candy(
+        "M-33 -129A96 96 0 1 1 -33 63A96 96 0 1 1 -33 -129Z",
+        gold,
+        -129,
+        63,
+      );
+      candy(
+        "M-33 -109A76 76 0 1 1 -33 43A76 76 0 1 1 -33 -109Z",
+        blue,
+        -109,
+        43,
+        6,
+      );
+      candy(
+        "M-72 -46H6Q18 -46 18 -33Q18 -20 6 -20H-72Q-84 -20 -84 -33Q-84 -46 -72 -46Z",
+        ["#ffffff", "#d8f8ff"],
+        -46,
+        -20,
+        6,
+      );
+      oval(-68, -81, 20, 7, "#fffe", -0.6);
+      star(35, -99, 29);
+    } else if (item === "blur") {
+      c.rotate(-0.1);
+      candy(
+        "M-138 -47L-96 -99Q-74 -106 -80 -83L-113 -19H-138ZM138 -47L96 -99Q74 -106 80 -83L113 -19H138Z",
+        pink,
+        -100,
+        -20,
+      );
+      candy(
+        "M-143 -57Q-78 -75 -15 -46Q0 -41 15 -46Q78 -75 143 -57V-26L133 -19Q130 61 74 66Q16 71 10 -7Q0 -18 -10 -7Q-16 71 -74 66Q-130 61 -133 -19L-143 -26Z",
+        gold,
+        -67,
+        66,
+      );
+      for (const sign of [-1, 1]) {
+        c.save();
+        c.scale(sign, 1);
         candy(
-          "M-126 -95L-95 -126L-52 -83L-26 -108V-26H-108L-83 -52Z",
-          i % 2 ? pink : gold,
-          -125,
-          -25,
+          "M32 -27Q69 -46 113 -35Q120 44 73 44Q31 44 32 -27Z",
+          ["#dcffff", "#54eafa", "#488bfa", "#7037ee"],
+          -40,
+          46,
+          6,
         );
+        c.restore();
+        oval(sign * 73 - 10, -9, 24, 6, "#fffd", -0.86);
+        oval(sign * 73 + 4, -3, 20, 3, "#fffb", -0.86);
       }
+      star(110, -55, 31);
+      star(-94, 56, 19);
     } else if (item === "flip") {
       candy(
         "M-128 -18A123 123 0 0 1 101 -65L135 -83L121 12L37 -31L68 -46A82 82 0 0 0 -87 -12Z",

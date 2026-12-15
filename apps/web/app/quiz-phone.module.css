@@ -427,10 +427,25 @@
 }
 
 .shrink {
+  font-size: max(10px, 0.42em);
+}
+.controller[data-size="1"] .shrink {
   font-size: max(12px, 0.54em);
 }
-.controller[data-size="2"] .shrink {
-  font-size: max(10px, 0.42em);
+.controller[data-blur] .quizOptions button span {
+  filter: blur(var(--blur-strength));
+}
+.controller[data-blur="1"] {
+  --blur-strength: 0.045em;
+}
+.controller[data-blur="2"] {
+  --blur-strength: 0.065em;
+}
+.controller[data-blur="3"] {
+  --blur-strength: 0.085em;
+}
+.controller[data-blur] .trial nav {
+  grid-template-columns: repeat(4, 1fr);
 }
 .flip {
   display: inline-block;

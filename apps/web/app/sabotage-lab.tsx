@@ -37,8 +37,10 @@ const samples = [
   "Constellation",
   "Station spatiale internationale",
 ].map((label, i) => ({ label, id: String(i) }));
-function Comparison({ chrono }: { chrono: boolean }) {
-  const [mode, setMode] = useState(1);
+function Comparison({ preview }: { preview: "chrono" | "shrink" | "blur" }) {
+  const chrono = preview === "chrono";
+  const blur = preview === "blur";
+  const [mode, setMode] = useState(2);
   const [start, setStart] = useState<number>();
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -52,13 +54,19 @@ function Comparison({ chrono }: { chrono: boolean }) {
   }, [start]);
   const remaining = quizStageMs.question - elapsed;
   const timer = personalTime("chrono", remaining, quizStageMs.question);
-  const sizes = ["Normal", "Actuel", "Renforcé"];
+  const sizes = blur
+    ? ["Net", "Léger", "Moyen", "Fort"]
+    : ["Normal", "Ancien", "Renforcé"];
   return (
     <main className={s.stage}>
-      <div className={s.controller} data-size={mode}>
+      <div
+        className={s.controller}
+        data-size={preview === "shrink" ? mode : undefined}
+        data-blur={blur ? mode : undefined}
+      >
         <div className={s.trial}>
           <small>Quiz Sabotage · Essai</small>
-          <h1>{chrono ? "Chronophage" : "Rétrécissement"}</h1>
+          <h1>{blur ? "Flou" : chrono ? "Chronophage" : "Rétrécissement"}</h1>
           {chrono ? (
             <>
               <div className={s.timer}>
@@ -80,7 +88,7 @@ function Comparison({ chrono }: { chrono: boolean }) {
               </button>
             </>
           ) : (
-            <nav aria-label="Taille du texte">
+            <nav aria-label={blur ? "Intensité du flou" : "Taille du texte"}>
               {sizes.map((label, i) => (
                 <button
                   key={label}
@@ -98,19 +106,23 @@ function Comparison({ chrono }: { chrono: boolean }) {
             ? timer.remaining === 0
               ? "Temps écoulé"
               : "7 secondes en moins"
-            : ["Sans sabotage", "54 % · minimum 12 px", "42 % · minimum 10 px"][
-                mode
-              ]}
+            : blur
+              ? ["Sans sabotage", "Flou léger", "Flou moyen", "Flou fort"][mode]
+              : [
+                  "Sans sabotage",
+                  "54 % · minimum 12 px",
+                  "42 % · minimum 10 px",
+                ][mode]}
         </p>
         <QuizAnswerOptions
           options={samples}
           selected={null}
           elapsed={elapsed}
-          effect={chrono ? "chrono" : mode === 0 ? undefined : "shrink"}
+          effect={chrono ? "chrono" : blur || mode === 0 ? undefined : "shrink"}
           disabled={chrono && timer.remaining === 0}
           locale="fr"
         />
-        <ItemSlot item={chrono ? "chrono" : "shrink"} />
+        <ItemSlot item={preview} />
       </div>
     </main>
   );
@@ -118,8 +130,8 @@ function Comparison({ chrono }: { chrono: boolean }) {
 export default function SabotageLab() {
   const [params] = useSearchParams();
   const preview = params.get("effet");
-  return preview === "shrink" || preview === "chrono" ? (
-    <Comparison chrono={preview === "chrono"} />
+  return preview === "blur" || preview === "shrink" || preview === "chrono" ? (
+    <Comparison key={preview} preview={preview} />
   ) : (
     <Cycle />
   );

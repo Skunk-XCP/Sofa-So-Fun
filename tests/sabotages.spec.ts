@@ -46,7 +46,7 @@ test("chaque sabotage dure cinq secondes sans vote et le labo boucle", async ({
           .first()
           .locator("span")
           .evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
-      ).toBeLessThan(18);
+      ).toBe(10);
       expect(
         (await choices.first().boundingBox())!.height,
       ).toBeGreaterThanOrEqual(44);
@@ -95,7 +95,7 @@ test("compare les tailles sans diminuer les zones tactiles", async ({
     [384, 824],
   ]) {
     await page.setViewportSize({ width, height });
-    await page.getByText("Actuel", { exact: true }).tap();
+    await page.getByText("Ancien", { exact: true }).tap();
     const normalEffect = await size();
     const bounds = await first.boundingBox();
     await page.getByText("Renforcé", { exact: true }).tap();
@@ -117,4 +117,32 @@ test("Chronophage ferme à 13 secondes et la TV continue", async ({ page }) => {
   await expect(
     page.getByRole("group").getByRole("button").first(),
   ).toHaveJSProperty("disabled", true);
+});
+
+test("les lunettes ne floutent que les libellés, sur trois intensités", async ({
+  page,
+}) => {
+  await page.goto("/labo-sabotages?effet=blur");
+  await expect(page.getByRole("img", { name: "Objet : Flou" })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(page.getByRole("button", { name: "Moyen" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const choice = page.getByRole("group").getByRole("button").first();
+  const box = await choice.boundingBox();
+  let last = -1;
+  for (const label of ["Net", "Léger", "Moyen", "Fort"]) {
+    await page.getByText(label, { exact: true }).tap();
+    const filter = await choice
+      .locator("span")
+      .evaluate((el) => getComputedStyle(el).filter);
+    const radius = filter === "none" ? 0 : parseFloat(filter.slice(5));
+    if (label === "Net") expect(radius).toBe(0);
+    expect(radius).toBeGreaterThan(last);
+    last = radius;
+    await expect(choice).toHaveCSS("filter", "none");
+    expect(await choice.boundingBox()).toEqual(box);
+  }
 });
