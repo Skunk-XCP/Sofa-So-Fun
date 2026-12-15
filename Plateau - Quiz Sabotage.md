@@ -1,5 +1,13 @@
 # Plateau TV de Quiz Sabotage
 
+## Score
+
+Chaque bonne réponse rapporte un point. Chaque joueur qui répond juste en moins de 2 000 ms gagne un point supplémentaire. À 2 000 ms exactement, seul le point de base est acquis. Le multiplicateur ×2 double le gain complet du joueur, soit deux ou quatre points. Une erreur ou une absence de réponse vaut zéro.
+
+Le serveur mesure le temps actif à la réception de la première réponse valide, depuis l’ouverture des choix. La pause et le décompte de reprise sont exclus. Le sabotage Chrono avance la fermeture individuelle sans modifier le départ. La latence réseau reste comprise dans cette mesure. Aucun horodatage fourni par le téléphone ne fait foi.
+
+Le classement évolue à la révélation. Chaque téléphone reçoit alors son propre gain et les bonus appliqués. La vue publique conserve uniquement les scores cumulés et les informations collectives.
+
 ## Déroulement
 
 Le serveur pilote les échéances. L’ouverture dure 13,5 secondes. Le présentateur salue le public à droite avec son animation Accueil, s’écarte à 3,5 secondes pour présenter les candidats et reprend la parole à 8 secondes. Le téléphone invite à regarder la TV. Le serveur ne transmet ni le texte de la question ni les choix et refuse les réponses anticipées. La recette de développement qui démarre au mini-jeu saute la roue et conserve le décompte commun de trois secondes avant la première couleur.

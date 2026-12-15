@@ -24,7 +24,7 @@ export const quizSabotage: GameDefinition = {
     const presenter = quizPresenters[randomInt(quizPresenters.length)];
     const required = new Set(players);
     const scores = new Map(players.map((player) => [player, 0]));
-    const answers = new Map<string, string>();
+    const answers = new Map<string, { choice: string; rapid: boolean }>();
     const items = new Map<string, QuizItem>(
       recipe.testItems ? players.map((player) => [player, "disrupt"]) : [],
     );
@@ -59,6 +59,17 @@ export const quizSabotage: GameDefinition = {
       return slots;
     });
 
+    function gain(player: string) {
+      const answer = answers.get(player);
+      if (!answer || answer.choice !== current().correct.id)
+        return { points: 0, rapid: false, multiplied: false };
+      const multiplied = used.get(player) === "double";
+      return {
+        points: (answer.rapid ? 2 : 1) * (multiplied ? 2 : 1),
+        rapid: answer.rapid,
+        multiplied,
+      };
+    }
     function award(player: string) {
       if (outcomes.get(player) !== "win" || rewards.has(player)) return;
       const item =
@@ -116,7 +127,10 @@ export const quizSabotage: GameDefinition = {
         )
           return false;
         if (!choices(player).some(({ id }) => id === choice)) return false;
-        answers.set(player, choice);
+        answers.set(player, {
+          choice,
+          rapid: quizStageMs.question - remainingMs < 2_000,
+        });
         return true;
       },
       sabotage(player, target) {
@@ -155,14 +169,8 @@ export const quizSabotage: GameDefinition = {
           return quizStageMs.suspense;
         }
         if (stage === "suspense") {
-          const { correct } = current();
-          for (const [player, choice] of answers) {
-            if (choice === correct.id)
-              scores.set(
-                player,
-                (scores.get(player) ?? 0) +
-                  (used.get(player) === "double" ? 2 : 1),
-              );
+          for (const player of answers.keys()) {
+            scores.set(player, (scores.get(player) ?? 0) + gain(player).points);
           }
           stage = "reveal";
           return quizStageMs.reveal;
@@ -264,8 +272,9 @@ export const quizSabotage: GameDefinition = {
           ...(stage === "reveal"
             ? {
                 correct,
-                wrong: [...answers.values()].filter((id) => id !== correct.id)
-                  .length,
+                wrong: [...answers.values()].filter(
+                  ({ choice }) => choice !== correct.id,
+                ).length,
               }
             : {}),
           ...(draw ? { draw } : {}),
@@ -279,7 +288,8 @@ export const quizSabotage: GameDefinition = {
         ...(stage === "question" && used.get(player) === "shield"
           ? { protected: true }
           : {}),
-        selected: answers.get(player) ?? null,
+        selected: answers.get(player)?.choice ?? null,
+        ...(stage === "reveal" ? { gain: gain(player) } : {}),
         ...((stage === "mini" ||
           stage === "reward" ||
           stage === "rewardReveal") &&

@@ -813,6 +813,27 @@ export default function RoomLab({ path }: { path: string }) {
                 })
               }
             />
+          ) : privateQuiz.gain ? (
+            <div role="status" style={{ textAlign: "center" }}>
+              <h2>
+                {privateQuiz.gain.points
+                  ? "Bonne réponse !"
+                  : privateQuiz.selected
+                    ? "Mauvaise réponse"
+                    : "Sans réponse"}
+              </h2>
+              <strong
+                style={{
+                  fontSize: "clamp(2rem, 9vw, 4rem)",
+                  color: privateQuiz.gain.points ? "#ffe577" : "inherit",
+                }}
+              >
+                +{privateQuiz.gain.points}{" "}
+                {privateQuiz.gain.points > 1 ? "points" : "point"}
+              </strong>
+              {privateQuiz.gain.rapid && <p>⚡ Bonus rapidité</p>}
+              {privateQuiz.gain.multiplied && <p>Multiplicateur ×2</p>}
+            </div>
           ) : (
             <h2>Regarde la TV</h2>
           )}

@@ -456,10 +456,17 @@ describe("moteur multijoueur", () => {
       stage: "reveal",
       correct: { label: "Eight" },
       ranking: [
-        { player: returning.self.id, score: 1 },
+        { player: returning.self.id, score: 2 },
         { player: host.self.id, score: 0 },
       ],
     });
+    expect(returning.self.view?.gain).toEqual({
+      points: 2,
+      rapid: true,
+      multiplied: false,
+    });
+    expect(host.self.view?.gain).toMatchObject({ points: 0 });
+    expect(tv.room.match?.view).not.toHaveProperty("gain");
     expect(host.submit({ ...answer, epoch: match().epoch }).ok).toBe(false);
 
     jump(quizStageMs.reveal);
@@ -468,6 +475,7 @@ describe("moteur multijoueur", () => {
     expect(match().view).not.toHaveProperty("correct");
     expect(host.submit(answer).ok).toBe(false);
     expect(returning.self.view?.selected).toBeNull();
+    expect(returning.self.view).not.toHaveProperty("gain");
     jump(20_000);
     jump(quizStageMs.suspense);
     expect(match().view).toMatchObject({ stage: "reveal", number: 2 });
@@ -518,7 +526,7 @@ describe("moteur multijoueur", () => {
     jump(quizStageMs.reveal);
     expect(match()).toMatchObject({
       phase: "finished",
-      view: { ranking: [{ score: 1 }, { score: 0 }] },
+      view: { ranking: [{ score: 2 }, { score: 0 }] },
     });
     expect(returning.submit(returnToLobby).ok).toBe(false);
     expect(host.submit(returnToLobby).ok).toBe(true);

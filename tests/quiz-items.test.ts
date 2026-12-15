@@ -121,14 +121,46 @@ it("double uniquement les points gagnés par le propriétaire", () => {
   g.sabotage!("0", "0");
   g.sabotage!("1", "1");
   g.onDeadline!();
-  g.action("0", "piano:1");
+  g.action("0", "piano:1", 18000);
   g.action("1", "piano:0");
-  g.action("2", "piano:1");
+  g.action("2", "piano:1", 17999);
   g.onDeadline!();
   g.onDeadline!();
   expect(g.publicView().ranking).toEqual([
     { player: "0", score: 2 },
     { player: "2", score: 1 },
     { player: "1", score: 0 },
+  ]);
+});
+
+it("réserve le bonus aux bonnes réponses avant 2 s et attend la révélation", () => {
+  const g = interlude(["double", "chrono", "shield", "shield", "shield"]);
+  g.sabotage!("0", "0");
+  g.sabotage!("1", "2");
+  g.onDeadline!();
+  expect(g.action("0", "piano:1", 18001)).toBe(true);
+  g.action("1", "piano:0", 19999);
+  g.action("2", "piano:1", 18001);
+  g.action("3", "piano:1", 18000);
+  expect(g.privateView("0")).not.toHaveProperty("gain");
+  g.onDeadline!();
+  expect(g.privateView("0")).not.toHaveProperty("gain");
+  expect(g.publicView().ranking).toMatchObject(Array(5).fill({ score: 0 }));
+  g.onDeadline!();
+  expect(g.privateView("0").gain).toEqual({
+    points: 4,
+    rapid: true,
+    multiplied: true,
+  });
+  expect(g.privateView("1").gain).toMatchObject({ points: 0, rapid: false });
+  expect(g.privateView("2").gain).toMatchObject({ points: 2, rapid: true });
+  expect(g.privateView("3").gain).toMatchObject({ points: 1, rapid: false });
+  expect(g.privateView("4").gain).toMatchObject({ points: 0, rapid: false });
+  expect(g.publicView().ranking).toMatchObject([
+    { score: 4 },
+    { score: 2 },
+    { score: 1 },
+    { score: 0 },
+    { score: 0 },
   ]);
 });

@@ -150,6 +150,13 @@ export function personalTime(
 export const quizPrivateView = z.object({
   options: z.array(option),
   selected: z.string().nullable(),
+  gain: z
+    .object({
+      points: z.number().int().min(0).max(4),
+      rapid: z.boolean(),
+      multiplied: z.boolean(),
+    })
+    .optional(),
   sabotage: z
     .object({ held: z.boolean(), reserved: z.array(z.string()) })
     .optional(),

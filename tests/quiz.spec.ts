@@ -197,6 +197,9 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       const bounds = await slot.boundingBox();
       expect(Math.abs(bounds!.x + bounds!.width / 2 - 195)).toBeLessThan(1);
       const answer = guest.getByRole("button", { name: "Eight", exact: true });
+      await expect
+        .poll(async () => Number(await timer.getAttribute("value")))
+        .toBeLessThan(17500);
       const position = await answer.boundingBox();
       await answer.click();
       await expect(answer).toHaveAttribute("aria-pressed", "true");
@@ -221,6 +224,9 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
         "data-host-side",
         "right",
       );
+      await expect(
+        guest.getByRole("status").filter({ hasText: "+1 point" }),
+      ).toBeVisible();
       await expect(guest.getByText("Ton score : 1")).toBeVisible();
       await expect(
         tv.getByText("Which planet is nicknamed the Red Planet?"),
