@@ -28,6 +28,10 @@ export const quizSabotage: GameDefinition = {
     const items = new Map<string, QuizItem>(
       recipe.testItems ? players.map((player) => [player, "disrupt"]) : [],
     );
+    if (recipe.trialDefense) {
+      items.set("phone", recipe.trialDefense);
+      items.set("pc", "disrupt");
+    }
     const outcomes = new Map<string, "win" | "loss">();
     const rewards = new Map<string, QuizItem>();
     const reserved = new Map<string, { effect: Sabotage; source: string }>();

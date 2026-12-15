@@ -64,3 +64,7 @@ Dans le labo, les catégories Attaque, Défense et Bonus permettent de sauter au
 - **Bonus** — Le 50/50 conserve deux choix dont la bonne réponse. Le multiplicateur ×2 double le gain d’une bonne réponse.
 
 Défenses et bonus s’appliquent exclusivement à leur propriétaire. Chaque effet dure une question. Le Gel et le Brouillard ont été retirés du catalogue.
+
+## Duel de défenses
+
+Avec le serveur de développement, ouvrir `/labo-defenses` puis appuyer sur Commencer. Chaque connexion crée son propre essai, sans accès aux salons. Les deux manches de six secondes se suivent automatiquement. Les quatre premières secondes permettent d’activer le Bouclier, puis le Miroir défensif à la manche suivante. À 4 000 ms, le serveur envoie le Perturbateur du joueur PC et clôt l’interlude de test. L’activation doit être reçue avant cette limite. Les deux dernières secondes affichent les réponses avec les effets issus des vues privées du moteur, puis le bilan reste visible. Une manche sans activation sert de témoin et doit perturber le téléphone. La durée des interludes ordinaires ne change pas.

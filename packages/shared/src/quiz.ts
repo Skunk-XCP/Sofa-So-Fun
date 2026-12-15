@@ -160,3 +160,13 @@ export const quizPrivateView = z.object({
   inventory: quizItem.optional(),
   reward: z.object({ item: quizItem.nullable() }).optional(),
 });
+
+export const defenseTiming = { attack: 4000, end: 6000 } as const;
+export type Defense = "shield" | "reflect";
+export type DefenseResult = {
+  defense: Defense;
+  sent: boolean;
+  activated: boolean;
+  phone: boolean;
+  pc: boolean;
+};

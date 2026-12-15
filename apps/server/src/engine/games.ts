@@ -1,9 +1,10 @@
 import type { GameData } from "@sofa/shared/rooms";
-import type { QuizLocale } from "@sofa/shared/quiz";
+import type { Defense, QuizLocale } from "@sofa/shared/quiz";
 import { quizSabotage } from "./quiz";
 
 export type GameRecipe = {
   testItems?: boolean;
+  trialDefense?: Defense;
   testShield?: boolean;
   directMiniGame?: boolean;
   miniRewards?: boolean;

@@ -82,6 +82,14 @@ if (
       app.get(path + "/", (_request, reply) => reply.redirect(path, 308));
   }
   if (lab) {
+    const { attachDefenseLab } = await import("./defense-lab");
+    attachDefenseLab(io.of("/defense-lab"));
+    app.get("/labo-defenses", (_request, reply) =>
+      reply
+        .header("Cache-Control", "no-store")
+        .header("X-Robots-Tag", "noindex")
+        .sendFile("__spa-fallback.html", { cacheControl: false }),
+    );
     app.get("/labo-presentateurs", (_request, reply) =>
       reply
         .header("Cache-Control", "no-store")

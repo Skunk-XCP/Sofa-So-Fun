@@ -1,0 +1,152 @@
+:global(body):has(.stage) {
+  margin: 0;
+  background: #030723;
+}
+.stage,
+.stage * {
+  box-sizing: border-box;
+}
+.stage {
+  background:
+    radial-gradient(ellipse at 50% 0, #163a8b, transparent 58%), #030723;
+  font: 700 1rem system-ui;
+  color: white;
+  text-align: center;
+}
+.panel {
+  max-width: 500px;
+  min-height: 100dvh;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(10px, 2.4dvh, 26px);
+  padding: 4dvh 4vw;
+}
+.panel h1,
+.panel h2,
+.panel p {
+  margin: 0;
+  text-wrap: balance;
+}
+.panel h1 {
+  font-size: clamp(24px, 7vw, 34px);
+  line-height: 1.05;
+}
+.panel h2 {
+  font-size: 1.1rem;
+}
+.panel small {
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #9be6ff;
+}
+.panel strong,
+.panel p[role="status"] {
+  color: #ffdc54;
+}
+.panel > button {
+  cursor: pointer;
+  background: linear-gradient(#ffe676, #ffb314);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 5px #b75500;
+  color: #1b1234;
+  font: 900 clamp(17px, 5vw, 22px) system-ui;
+  padding: 0.8em 0.4em;
+  touch-action: manipulation;
+}
+.panel > button:disabled {
+  background: #123a78;
+  color: #abfaff;
+  box-shadow: 0 4px #071a49;
+}
+.icons,
+.duel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.icons {
+  margin: 2dvh 0;
+}
+.icons footer {
+  font-size: 11px;
+}
+.icons footer div::before,
+.icons footer div::after {
+  display: none;
+}
+.duel {
+  flex: 1;
+  max-height: 53dvh;
+}
+.duel section,
+.panel article {
+  border-radius: 18px;
+  border: 1px solid #518fe6;
+  background: #07173b;
+  padding: 12px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.duel strong {
+  font-size: 14px;
+  color: #90ebff;
+}
+.duel section[data-hit="true"] {
+  border-color: #ff4889;
+  background: #390f38;
+}
+.duel section[data-hit="true"] strong {
+  color: #ff96c9;
+}
+.duel [role="group"] {
+  gap: 10px;
+}
+.duel [role="group"]::after {
+  display: none;
+}
+.duel section button {
+  min-height: 32px;
+  font-size: clamp(16px, 4vw, 20px);
+  padding: 0.2em;
+  pointer-events: none;
+  border-radius: 12px;
+}
+.bar {
+  height: 9px;
+  position: relative;
+  background: #0b1539;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #408cff;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #ffcf24;
+}
+.bar::after {
+  content: "";
+  position: absolute;
+  left: 66.6667%;
+  top: -4px;
+  width: 4px;
+  height: 17px;
+  border-radius: 2px;
+  background: white;
+}
+@media (max-height: 620px) {
+  .panel {
+    gap: 9px;
+    padding-block: 12px;
+  }
+  .duel section {
+    padding-block: 7px;
+  }
+  .panel h2 {
+    font-size: 16px;
+  }
+}
