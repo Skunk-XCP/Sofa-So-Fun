@@ -11,6 +11,9 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
   page,
 }) => {
   test.setTimeout(270_000);
+  const shield =
+    process.env.SOFA_SABOTAGE_TEST_SHIELD === "1" &&
+    process.env.SOFA_SABOTAGE_FAST_TEST === "1";
   const tvContext = await browser.newContext({
     viewport: { width: 854, height: 480 },
   });
@@ -257,6 +260,14 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     await expect(tv.getByText("Interlude", { exact: true })).toBeVisible({
       timeout: 28_000,
     });
+    if (shield) {
+      await expect(page.getByRole("list", { name: "Cibles" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Jo Quiz" })).toHaveCount(
+        0,
+      );
+      await page.getByRole("button", { name: "Activer mon bouclier" }).tap();
+      await expect(page.getByText(/Bouclier activé/)).toBeVisible();
+    }
     await expect(tv.getByText(/Oops|Oups/)).toBeInViewport();
     await expect(tv.getByLabel(/Coin surprise/)).toBeVisible();
     if (process.env.SOFA_SABOTAGE_TEST_ITEMS === "1") {
@@ -282,7 +293,11 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     await expect(
       guest.getByRole("button", { name: "Piano", exact: true }),
     ).toBeEnabled();
-    if (process.env.SOFA_SABOTAGE_TEST_ITEMS === "1") {
+    if (shield) {
+      await expect(page.getByText("Bouclier actif")).toBeVisible();
+      await expect(page.getByText("Perturbateur actif")).toHaveCount(0);
+      await expect(guest.getByText("Bouclier actif")).toHaveCount(0);
+    } else if (process.env.SOFA_SABOTAGE_TEST_ITEMS === "1") {
       await expect(page.getByText("Perturbateur actif")).toBeInViewport();
       await expect(guest.getByText("Perturbateur actif")).toHaveCount(0);
       const options = (controller: typeof page) =>

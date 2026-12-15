@@ -25,19 +25,19 @@ export function SabotagePanel({
   const [selected, setSelected] = useState<string>();
   const [pending, setPending] = useState(false);
   const held = !!item;
-  const target = item === "disrupt" ? selected : player;
+  const offensive = item && quizItems[item].target === "opponent";
+  const target = offensive ? selected : player;
+  const targets = offensive ? players.filter(({ id }) => id !== player) : [];
   const active = seconds > 0;
-  const targets = players.filter(({ id }) =>
-    item === "disrupt" ? id !== player : id === player,
-  );
   const canLaunch =
     held &&
     active &&
     !pending &&
-    targets.some(
-      ({ id, available }) =>
-        id === target && available && !reserved.includes(id),
-    );
+    (!offensive ||
+      targets.some(
+        ({ id, available }) =>
+          id === target && available && !reserved.includes(id),
+      ));
 
   return (
     <main className={styles.controller}>
@@ -66,7 +66,7 @@ export function SabotagePanel({
             : "En attente de la prochaine question."}
         </p>
       )}
-      {item === "disrupt" && (
+      {offensive && (
         <ul className={styles.targets} aria-label="Cibles">
           {targets.map(({ id, name, available }) => {
             const taken = reserved.includes(id);

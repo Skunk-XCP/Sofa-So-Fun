@@ -15,6 +15,7 @@ export function attachRoomEngine(
   namespace: Namespace,
   enabled: boolean,
   recipe: GameRecipe = {},
+  roomBundle?: string,
 ) {
   const engine = createRoomEngine(
     undefined,
@@ -23,6 +24,9 @@ export function attachRoomEngine(
   );
   namespace.use((socket, next) => {
     if (!enabled) return next(new Error("laboratoire_desactive"));
+    const bundle = socket.handshake.auth.bundle;
+    if (bundle !== "vite-dev" && (!roomBundle || bundle !== roomBundle))
+      return next(new Error("version_obsolete"));
     const origin = socket.handshake.headers.origin;
     if (origin) {
       try {

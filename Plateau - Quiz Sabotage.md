@@ -40,3 +40,11 @@ Les répliques françaises et anglaises dépendent de la question et des résult
 Le Perturbateur vise un adversaire. Le Bouclier protège uniquement son propriétaire, indépendamment de l’ordre des actions. Seul le Perturbateur affiche les cibles et réserve un adversaire. Le 50/50 garde la bonne réponse et un distracteur aléatoire sur le téléphone de son propriétaire. Les réponses éliminées sont refusées côté serveur. Les effets concernent la question suivante uniquement.
 
 Le présentateur reste à droite pendant la dernière réplique et conserve le même canevas lors du passage aux scores. Le classement TV regroupe les ex æquo au même rang et passe à deux colonnes dès sept joueurs. L’hôte ferme les résultats pour tous. Un invité peut seulement quitter ses résultats localement. Les tests Playwright utilisent le port local 3101 pour laisser le salon matériel sur 3001.
+
+## Recette du Bouclier
+
+En laboratoire uniquement, combiner SOFA_SABOTAGE_FAST_TEST=1 et SOFA_SABOTAGE_TEST_SHIELD=1 pour garantir un Bouclier après une victoire. Ajouter SOFA_SABOTAGE_TEST_ITEMS=1 pour équiper les joueurs d’un Perturbateur initial et permettre une attaque de contrôle par un perdant. Le Bouclier et le 50/50 ciblent leur propriétaire. La liste des adversaires est réservée au Perturbateur.
+
+Les six derniers passages dans la sphère durent respectivement 200, 240, 310, 410, 580 et 830 ms. Le tirage reste privé. En mode mouvements réduits la durée reste identique.
+
+Le serveur du laboratoire compare à chaque connexion le nom du module chargé par le navigateur au fichier compilé du salon. Redémarrer le laboratoire après compilation. Les clients compatibles tentent une actualisation en cas de décalage. Un ancien onglet sans ce contrôle doit être rouvert. Le nom du fichier sert uniquement à repérer une incompatibilité, les autorisations restent contrôlées par le serveur.

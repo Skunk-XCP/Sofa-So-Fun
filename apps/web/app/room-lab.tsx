@@ -178,8 +178,11 @@ export default function RoomLab({ path }: { path: string }) {
     return reply;
   }
   useEffect(() => {
+    const bundle = import.meta.env.DEV
+      ? "vite-dev"
+      : new URL(import.meta.url).pathname.split("/").pop();
     const socket = io("/rooms", {
-      auth: { attempt: localStorage.getItem("sofa.invite-attempt") },
+      auth: { bundle, attempt: localStorage.getItem("sofa.invite-attempt") },
     });
     connection.current = socket;
     let pendingPair = tv
@@ -192,7 +195,7 @@ export default function RoomLab({ path }: { path: string }) {
     };
     socket.on("room:hello", async (attempt: string) => {
       localStorage.setItem("sofa.invite-attempt", attempt);
-      socket.auth = { attempt };
+      socket.auth = { attempt, bundle };
       if (pendingPair) {
         const value = pendingPair;
         pendingPair = null;
@@ -229,9 +232,19 @@ export default function RoomLab({ path }: { path: string }) {
       setNotice("Connexion interrompue. Reconnexion en cours…");
     });
     socket.on("connect", () => setNotice(""));
-    socket.on("connect_error", () =>
-      setNotice("Le laboratoire multijoueur est indisponible."),
-    );
+    socket.on("connect_error", (error) => {
+      if (error.message === "version_obsolete") {
+        const url = new URL(location.href);
+        if (url.searchParams.get("refresh") !== bundle && bundle) {
+          url.searchParams.set("refresh", bundle);
+          location.replace(url);
+          return;
+        }
+        setNotice("Version obsolète. Actualise cette page.");
+        return;
+      }
+      setNotice("Le laboratoire multijoueur est indisponible.");
+    });
     document.addEventListener("visibilitychange", visibility);
     const cleanup = castReceiver
       ? receiveCast(
@@ -839,6 +852,9 @@ export default function RoomLab({ path }: { path: string }) {
               ? "Créer un salon"
               : "Rejoindre un salon"}
         </h1>
+        {hostPage && (
+          <small>Quiz Sabotage · Tirage 3,8 s · Bouclier personnel</small>
+        )}
         {notice && <p role="status">{notice}</p>}
         {state?.kind === "ended" && (
           <p role="status">

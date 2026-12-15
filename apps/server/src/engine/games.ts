@@ -4,6 +4,7 @@ import { quizSabotage } from "./quiz";
 
 export type GameRecipe = {
   testItems?: boolean;
+  testShield?: boolean;
   directMiniGame?: boolean;
   miniRewards?: boolean;
 };

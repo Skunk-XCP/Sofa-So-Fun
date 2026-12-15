@@ -71,9 +71,9 @@ export const quizPublicView = z.object({
   ranking: z.array(z.object({ player: z.string(), score: z.number().int() })),
 });
 export const quizItems = {
-  disrupt: { label: "Perturbateur" },
-  shield: { label: "Bouclier" },
-  fifty: { label: "50/50" },
+  disrupt: { label: "Perturbateur", target: "opponent" },
+  shield: { label: "Bouclier", target: "self" },
+  fifty: { label: "50/50", target: "self" },
 } as const;
 const quizItem = z.enum(["disrupt", "shield", "fifty"]);
 export type QuizItem = z.infer<typeof quizItem>;

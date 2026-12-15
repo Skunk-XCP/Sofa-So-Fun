@@ -3,6 +3,7 @@ import {
   miniGameIds,
   quizId,
   quizItemIds,
+  quizItems,
   quizPresenters,
   quizStageMs,
 } from "@sofa/shared/quiz";
@@ -54,7 +55,10 @@ export const quizSabotage: GameDefinition = {
 
     function award(player: string) {
       if (outcomes.get(player) !== "win" || rewards.has(player)) return;
-      const item = quizItemIds[randomInt(quizItemIds.length)];
+      const item =
+        recipe.testShield && recipe.directMiniGame
+          ? "shield"
+          : quizItemIds[randomInt(quizItemIds.length)];
       rewards.set(player, item);
       items.set(player, item);
     }
@@ -116,7 +120,7 @@ export const quizSabotage: GameDefinition = {
           !required.has(target)
         )
           return "objet_indisponible";
-        if (item === "disrupt") {
+        if (quizItems[item].target === "opponent") {
           if (player === target) return "objet_indisponible";
           if (reserved.has(target)) return "cible_prise";
           reserved.add(target);

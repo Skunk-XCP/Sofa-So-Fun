@@ -7,6 +7,40 @@ import {
 const tau = Math.PI * 2;
 const iconMs = 40;
 
+// Centre each of the last six icons long enough to recognise it.
+const intervals = [200, 240, 310, 410, 580, 830];
+const fastMs = brakeMs - intervals.reduce((sum, ms) => sum + ms, 0);
+export function reelPosition(initial: number, age: number, target: number) {
+  const count = quizItemIds.length;
+  const startSpeed = 1 / iconMs;
+  const endSpeed = 1 / intervals[0];
+  const distance = (fastMs * (startSpeed + endSpeed)) / 2;
+  const end =
+    target +
+    count *
+      Math.round((initial + distance + intervals.length - target) / count);
+  const pivot = end - intervals.length;
+  if (age < fastMs) {
+    const t = Math.max(0, age / fastMs);
+    // Match the exact sector while preserving the entry and exit speeds.
+    return (
+      initial +
+      fastMs * t * (startSpeed + ((endSpeed - startSpeed) * t) / 2) +
+      (pivot - initial - distance) * t * t * (3 - 2 * t)
+    );
+  }
+  let remaining = age - fastMs;
+  for (const [index, duration] of intervals.entries()) {
+    if (remaining < duration) {
+      const t = remaining / duration;
+      const ease = t * t * (3 - 2 * t);
+      return pivot + index + (index === 0 ? t + t * t - t * t * t : ease);
+    }
+    remaining -= duration;
+  }
+  return end;
+}
+
 export function createSphere(c: CanvasRenderingContext2D) {
   function gradient(g: CanvasGradient, colors: string[]) {
     colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
@@ -224,14 +258,11 @@ export function createSphere(c: CanvasRenderingContext2D) {
 
     // Land on the awarded sprite without a speed jump at the start of braking.
     const initial = (brakingAt ?? elapsed) / iconMs;
-    const distance = brakeMs / (2 * iconMs);
-    const target = item ? quizItemIds.indexOf(item) : 0;
-    const cycles = Math.round(
-      (initial + distance - target) / quizItemIds.length,
+    const position = reelPosition(
+      initial,
+      progress * brakeMs,
+      item ? quizItemIds.indexOf(item) : 0,
     );
-    const travel = target + cycles * quizItemIds.length - initial;
-    const position =
-      initial + travel * (1 - (1 - progress) ** (brakeMs / (iconMs * travel)));
     const slot = Math.floor(position);
     const revealAge = elapsed - (brakingAt ?? elapsed) - brakeMs;
     const pulse =

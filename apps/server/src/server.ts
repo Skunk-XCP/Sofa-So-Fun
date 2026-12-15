@@ -1,6 +1,6 @@
 import Fastify from "fastify";
 import fastifyStatic from "@fastify/static";
-import { access } from "node:fs/promises";
+import { access, readdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { Server } from "socket.io";
 import type { ClientEvents, ServerEvents } from "@sofa/shared/protocol";
@@ -17,10 +17,26 @@ const app = Fastify({
 const io = new Server<ClientEvents, ServerEvents>(app.server);
 const lab =
   process.argv.includes("--room-lab") && process.env.NODE_ENV !== "production";
-const stopEngine = attachRoomEngine(io.of("/rooms"), lab, {
-  testItems: process.env.SOFA_SABOTAGE_TEST_ITEMS === "1",
-  directMiniGame: process.env.SOFA_SABOTAGE_FAST_TEST === "1",
-});
+const client = fileURLToPath(
+  new URL("../../web/build/client/", import.meta.url),
+);
+const roomBundle = lab
+  ? (
+      await readdir(
+        new URL("../../web/build/client/assets/", import.meta.url),
+      ).catch(() => [] as string[])
+    ).find((file) => /^room-lab-[\w-]+\.js$/.test(file))
+  : undefined;
+const stopEngine = attachRoomEngine(
+  io.of("/rooms"),
+  lab,
+  {
+    testShield: lab && process.env.SOFA_SABOTAGE_TEST_SHIELD === "1",
+    testItems: process.env.SOFA_SABOTAGE_TEST_ITEMS === "1",
+    directMiniGame: process.env.SOFA_SABOTAGE_FAST_TEST === "1",
+  },
+  roomBundle,
+);
 const results = await connectResults(process.env.DATABASE_URL, app.log);
 const stopRooms = lab
   ? attachMultiplayer(io, { roundMs, resetScores, scoreTap }, (room) => {
@@ -40,9 +56,6 @@ app.get("/api/status", async () => ({
   database: results ? await results.health() : null,
 }));
 
-const client = fileURLToPath(
-  new URL("../../web/build/client/", import.meta.url),
-);
 if (
   await access(client).then(
     () => true,
@@ -70,15 +83,24 @@ if (
   }
   if (lab) {
     app.get("/labo-presentateurs", (_request, reply) =>
-      reply.header("X-Robots-Tag", "noindex").sendFile("__spa-fallback.html"),
+      reply
+        .header("Cache-Control", "no-store")
+        .header("X-Robots-Tag", "noindex")
+        .sendFile("__spa-fallback.html", { cacheControl: false }),
     );
     app.get("/labo-mini-jeux", (_request, reply) =>
-      reply.header("X-Robots-Tag", "noindex").sendFile("__spa-fallback.html"),
+      reply
+        .header("Cache-Control", "no-store")
+        .header("X-Robots-Tag", "noindex")
+        .sendFile("__spa-fallback.html", { cacheControl: false }),
     );
   }
   for (const path of operationalPaths) {
     app.get(path, (_request, reply) =>
-      reply.header("X-Robots-Tag", "noindex").sendFile("__spa-fallback.html"),
+      reply
+        .header("Cache-Control", "no-store")
+        .header("X-Robots-Tag", "noindex")
+        .sendFile("__spa-fallback.html", { cacheControl: false }),
     );
   }
 }
