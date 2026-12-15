@@ -82,13 +82,13 @@ export const quizItems = {
     label: "Rétrécissement",
     category: "offense",
     description:
-      "Le texte reste petit pendant la première moitié du temps, puis retrouve progressivement sa taille normale.",
+      "Le texte des réponses rétrécit. Dès que 50 % du temps est écoulé, il retrouve progressivement sa taille normale jusqu’à la fin du chrono.",
   },
   blur: {
     label: "Flou",
     category: "offense",
     description:
-      "Les réponses restent floues pendant la première moitié du temps, puis redeviennent progressivement nettes.",
+      "Les réponses sont floues. Dès que 50 % du temps est écoulé, elles redeviennent progressivement nettes jusqu’à la fin du chrono.",
   },
   flip: {
     label: "Renversement",

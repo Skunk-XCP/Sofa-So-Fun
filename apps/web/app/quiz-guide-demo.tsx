@@ -177,6 +177,9 @@ function Content({ id, t, en }: { id: DemoId; t: number; en: boolean }) {
       </>
     );
   }
+  const fading = effect === "blur" || effect === "shrink";
+  // Show the full recovery and hold the final state for the last second of the loop.
+  const previewDuration = 5000;
   const hit = id === "speed" || id === "double";
   const at = 1200;
   const active = t >= at;
@@ -187,23 +190,35 @@ function Content({ id, t, en }: { id: DemoId; t: number; en: boolean }) {
   return (
     <>
       <strong className={s.message}>
-        {id === "chrono" && active
-          ? "20 s → 13 s"
-          : hit && active
-            ? id === "speed"
-              ? "⚡ +2"
-              : "⚡ 2 × 2 = 4"
-            : en
-              ? "Example"
-              : "Exemple"}
+        {fading
+          ? t >= previewDuration
+            ? en
+              ? "Back to normal"
+              : "Retour à la normale"
+            : t >= previewDuration / 2
+              ? en
+                ? "50% · Recovery"
+                : "50 % · Retour progressif"
+              : en
+                ? "Full effect"
+                : "Effet maximal"
+          : id === "chrono" && active
+            ? "20 s → 13 s"
+            : hit && active
+              ? id === "speed"
+                ? "⚡ +2"
+                : "⚡ 2 × 2 = 4"
+              : en
+                ? "Example"
+                : "Exemple"}
       </strong>
       <div className={s.answers}>
         <QuizAnswerOptions
           options={id === "fifty" && active ? options.slice(0, 2) : options}
           selected={hit && active ? "1" : null}
-          elapsed={effect === "blur" || effect === "shrink" ? t - at : t}
-          duration={6000 - at}
-          effect={active ? effect : undefined}
+          elapsed={t}
+          duration={previewDuration}
+          effect={fading || active ? effect : undefined}
           disabled={false}
           locale={en ? "en" : "fr"}
         />

@@ -80,3 +80,40 @@ test("guide français sans question du quiz, avec une seule liste des mini-jeux"
   await expect(guide).not.toContainText(/planète rouge|Mars|Jupiter/i);
   await expect(guide).toContainText("Réponse A");
 });
+
+for (const [id, title, english] of [
+  ["shrink", "Rétrécissement", "Shrink"],
+  ["blur", "Flou", "Blur"],
+]) {
+  test(
+    title + " dans le guide : récupération à 50 % en français et anglais",
+    async ({ page }) => {
+      await page.clock.install();
+      await page.goto("/jouer?guide=quiz");
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      await page.clock.pauseAt(
+        new Date(await page.evaluate(() => Date.now() + 250)),
+      );
+      await dialog.locator("select").selectOption({ label: title });
+      await expect(dialog.locator("section p")).toContainText("50 %");
+      const demo = dialog.locator("[data-demo=" + id + "]");
+      const intensity = () =>
+        demo
+          .locator('[role="group"]')
+          .evaluate((el) =>
+            Number(getComputedStyle(el).getPropertyValue("--intensity")),
+          );
+      await page.clock.runFor(2480);
+      expect(await intensity()).toBe(1);
+      await dialog.getByRole("button", { name: "English" }).tap();
+      await expect(dialog.getByRole("heading")).toHaveText(english);
+      await expect(dialog.locator("section p")).toContainText("50%");
+      await page.clock.runFor(1280);
+      expect(await intensity()).toBeCloseTo(0.5, 1);
+      await page.clock.runFor(1400);
+      expect(await intensity()).toBe(0);
+      await expect(demo).toContainText("Back to normal");
+    },
+  );
+}

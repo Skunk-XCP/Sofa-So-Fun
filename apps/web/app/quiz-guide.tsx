@@ -15,11 +15,11 @@ const englishItems: Record<QuizItem, [string, string]> = {
   disrupt: ["Shuffle", "Your opponent’s choices move every second."],
   shrink: [
     "Shrink",
-    "Text stays small for the first half of the timer, then gradually returns to full size.",
+    "Answer text shrinks. Once 50% of the time has elapsed, it gradually returns to full size by the end of the question.",
   ],
   blur: [
     "Blur",
-    "Answers stay blurry for the first half of the timer, then gradually come back into focus.",
+    "Answers appear blurry. Once 50% of the time has elapsed, they gradually come back into focus by the end of the question.",
   ],
   flip: ["Upside down", "Rotates the text by 180 degrees."],
   mirror: ["Mirror writing", "Flips the answers horizontally."],

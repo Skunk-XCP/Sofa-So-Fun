@@ -836,6 +836,7 @@ function ConnectedRoom({ path }: { path: string }) {
               disabled={!ready || timer.remaining <= 0}
               locale={quiz.locale}
               elapsed={duration - remaining}
+              duration={duration}
               onAnswer={(id) =>
                 send({
                   type: "action",
