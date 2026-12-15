@@ -1,3 +1,4 @@
+import { themeAt, type Theme } from "./salon-calendar";
 import {
   Link,
   useLocation,
@@ -414,6 +415,17 @@ function PublicScene() {
   const [side, turn] = useState<-1 | 0 | 1>(0);
   const [launch, setLaunch] = useState("");
   const detail = page === "quiz" || page === "murder";
+  const [theme, setTheme] = useState<Theme>();
+  useEffect(() => {
+    const refresh = () => setTheme(themeAt(new Date()));
+    refresh();
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const [progress, setProgress] = useState(0);
   const home = page === "home",
     catalog = page === "catalog",
@@ -527,6 +539,7 @@ function PublicScene() {
     };
   }, [home, pathname, hash, navigate, lang, key]);
   const preview: Preview = {
+    theme,
     scene: launch
       ? "start"
       : side === 1
@@ -627,7 +640,7 @@ function PublicScene() {
             </div>
           ) : (
             <div className={s.backdrop}>
-              <Decor />
+              <Decor theme={theme} />
             </div>
           )}
           {page === "quiz" && !launch && <div className={s.spot} />}{" "}

@@ -39,6 +39,26 @@ test("le récepteur personnalisé simulé s’associe et reçoit une projection 
       Reflect.get(
         window,
         "receivePairing",
+      )({ scene: "catalog", lang: "en", progress: 1, theme: "summer" }),
+    );
+    await expect(tv.locator("picture[data-theme]")).toHaveAttribute(
+      "data-theme",
+      "summer",
+    );
+    await tv.evaluate(() =>
+      Reflect.get(
+        window,
+        "receivePairing",
+      )({ scene: "home", lang: "en", progress: 0, theme: "invalid" }),
+    );
+    await expect(tv.locator("picture[data-theme]")).toHaveAttribute(
+      "data-theme",
+      "summer",
+    );
+    await tv.evaluate(() =>
+      Reflect.get(
+        window,
+        "receivePairing",
       )({ scene: "login", lang: "fr", progress: 1 }),
     );
     await expect(tv.locator('[data-scene="catalog"]')).toBeVisible();
@@ -95,6 +115,7 @@ window.__onGCastApiAvailable(true);
 `,
     }),
   );
+  await page.clock.setFixedTime(new Date("2027-03-20T12:00:00Z"));
   await page.goto("/fr");
   await page.getByRole("button", { name: "Diffuser" }).click();
   await page.mouse.wheel(0, 2000);
@@ -103,6 +124,9 @@ window.__onGCastApiAvailable(true);
       page.evaluate(() => Reflect.get(window, "sent").at(-1)?.progress),
     )
     .toBe(0.5);
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, "sent").at(-1)?.theme))
+    .toBe("spring");
   await page.mouse.wheel(0, 2000);
   await expect
     .poll(() =>

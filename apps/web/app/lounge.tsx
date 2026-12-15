@@ -1,3 +1,4 @@
+import type { Theme } from "./salon-calendar";
 import "@fontsource/lilita-one/latin-400.css";
 import "@fontsource-variable/nunito/index.css";
 import { useEffect, useState, useRef } from "react";
@@ -7,15 +8,14 @@ import { publicCatalog } from "@sofa/shared/public-routes";
 import s from "./lounge.module.css";
 
 // Vite only bundles URLs here. The browser requests the selected framing.
-const files = import.meta.glob<string>("./salon/*.webp", {
+const files = import.meta.glob<string>("./salon/**/*.webp", {
   eager: true,
   query: "?url",
   import: "default",
 });
-function still(name: string) {
-  return files["./salon/" + name + ".webp"];
-}
-function frame(mobile: boolean, progress: number, angle: number) {
+function frame(theme: Theme, mobile: boolean, progress: number, angle: number) {
+  const folder = theme === "christmas" ? "" : theme + "/";
+  const still = (name: string) => files["./salon/" + folder + name + ".webp"];
   const prefix = mobile ? "mobile-" : "";
   const track = mobile ? "phone" : "wide";
   if (Math.abs(angle) === 10)
@@ -33,25 +33,37 @@ function frame(mobile: boolean, progress: number, angle: number) {
   return still(track + String(index).padStart(3, "0"));
 }
 export function Decor({
+  theme,
   progress = 0,
   angle = 0,
 }: {
+  theme?: Theme;
   progress?: number;
   angle?: number;
 }) {
+  if (!theme)
+    return (
+      <noscript>
+        <Decor theme="classic" progress={progress} angle={angle} />
+      </noscript>
+    );
   return (
-    <picture className={s.decor}>
+    <picture data-theme={theme} className={s.decor}>
       <source
         media="(max-aspect-ratio: 1/1)"
-        srcSet={frame(true, progress, angle)}
+        srcSet={frame(theme, true, progress, angle)}
       />
-      <img fetchPriority="high" src={frame(false, progress, angle)} alt="" />
+      <img
+        fetchPriority="high"
+        src={frame(theme, false, progress, angle)}
+        alt=""
+      />
     </picture>
   );
 }
 
 function useCamera(preview: Preview) {
-  const { scene, progress } = preview;
+  const { scene, progress, theme } = preview;
   const fromSide = useLocation().state?.side;
   const goal =
     scene === "left" || scene === "murder"
@@ -90,9 +102,10 @@ function useCamera(preview: Preview) {
   }, [goal, scene]);
   const near = progress >= 0.4;
   useEffect(() => {
+    if (!theme) return;
     const view = matchMedia("(max-aspect-ratio: 1/1)");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    function warm() {
+    const warm = () => {
       const mobile = view.matches;
       const count = mobile ? 24 : 36;
       const preload = (url: string) => {
@@ -102,17 +115,18 @@ function useCamera(preview: Preview) {
       };
       if (near) {
         for (let side = 1; side <= 10; side++) {
-          preload(frame(mobile, 1, side));
-          preload(frame(mobile, 1, -side));
+          preload(frame(theme, mobile, 1, side));
+          preload(frame(theme, mobile, 1, -side));
         }
       }
       if (scene === "home")
-        for (let i = 1; i <= count; i++) preload(frame(mobile, i / count, 0));
-    }
+        for (let i = 1; i <= count; i++)
+          preload(frame(theme, mobile, i / count, 0));
+    };
     warm();
     view.addEventListener("change", warm);
     return () => view.removeEventListener("change", warm);
-  }, [near, scene]);
+  }, [near, scene, theme]);
   return angle;
 }
 export function Lounge({
@@ -156,7 +170,11 @@ export function Lounge({
           } as React.CSSProperties
         }
       >
-        <Decor progress={progress} angle={angle} />
+        <Decor
+          theme={preview.theme ?? (display ? "classic" : undefined)}
+          progress={progress}
+          angle={angle}
+        />
         {!display && !detail && !ready && (
           <div
             className={s.objects}

@@ -25,7 +25,24 @@ Le workflow de qualité utilise une origine fictive et un identifiant Cast facti
 
 ## Décor Blender
 
-La scène utilisée est **01 · Noël** de la livraison « Sofa So Fun - 7 decors.blend ». Les rendus exportés sont sous `apps/web/app/salon`. Le navigateur conserve le logo, les éléments et les lumières du rendu. Il ne charge aucun fichier Blender. Le changement de saison automatique reste hors de cette version.
+Le **salon classique** vient de `sources/Salon.blend`, la base des décors de la livraison Blender. Il s’affiche hors événement. Les scènes 01 à 06 fournissent les variantes. La scène 07 (anniversaire) n’a pas de date commune à tous les joueurs et reste hors calendrier. Chaque série comporte 102 images WebP sous `apps/web/app/salon`. Les fichiers de Noël sont à la racine pour conserver les chemins historiques. Le navigateur ne demande que les vues du décor en cours et de son orientation.
+
+### Calendrier
+
+Le téléphone de l’hôte détermine le décor d’après la date civile à Paris, quelle que soit la langue du site. Il transmet son choix au récepteur Cast. La vérification a lieu à l’ouverture, au retour sur l’onglet et toutes les minutes. La page pré-rendue sans JavaScript garde le salon classique. Les fenêtres sont inclusives.
+
+| Événement         | Affichage                                                  |
+| ----------------- | ---------------------------------------------------------- |
+| Nouvel An chinois | Sept jours avant la fête, le jour même et sept jours après |
+| Printemps         | Même fenêtre autour de l’équinoxe de mars                  |
+| Été               | Même fenêtre autour du solstice de juin                    |
+| Halloween         | 15 octobre au 1er novembre                                 |
+| Noël              | 1er au 29 décembre                                         |
+| Réveillon         | 30 décembre au 5 janvier                                   |
+
+Dans `apps/web/app/salon-calendar.ts`, les dates mobiles sont enregistrées sous la forme mois × 100 + jour. Elles couvrent 2026 à 2031. Pour prolonger le calendrier, relever les [équinoxes et solstices en heure de Paris](https://icalendrier.fr/outils/equinoxes-solstices) et le [premier jour du calendrier chinois](https://www.timeanddate.com/holidays/hong-kong/lunar-new-year-day). Compléter le tableau annuel et étendre la vérification dans `tests/salon-calendar.test.ts`. Sans entrée annuelle, seuls les événements à date fixe s’activent.
+
+### Vérification des caméras
 
 - Depuis l’accueil, un premier défilement s’arrête à la table basse (caméra 02), sans flèches. Le suivant rejoint le meuble TV (caméra 03) et dévoile les flèches. Vérifier également le trajet inverse et la navigation avec animations réduites.
 - Chaque étape utilise 12 intervalles en portrait et 18 en paysage. Blender interpole les poses, focales et décentrements, avec un cadrage adapté à la largeur du téléphone et une image haute définition à chaque arrêt. Les approches du buzzer et du dossier rejoignent les caméras Mobile 03 et 04 ou les vues paysage 04 et 05.

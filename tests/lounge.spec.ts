@@ -5,7 +5,12 @@ for (const [width, height] of [
 ]) {
   test("Du canapé au quiz " + width, async ({ page }) => {
     await page.setViewportSize({ width, height });
+    await page.clock.setFixedTime(new Date("2027-07-14T12:00:00Z"));
     await page.goto("/fr");
+    await expect(page.locator("picture[data-theme]")).toHaveAttribute(
+      "data-theme",
+      "classic",
+    );
     await expect(
       page.getByText(/Découvrir les jeux|Rejoindre avec un code/),
     ).toHaveCount(0);
@@ -71,6 +76,7 @@ test("Dossier fermé, retour au meuble et page de paiement", async ({
   await page.setViewportSize({ width: 360, height: 780 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/fr");
+  await expect(page.locator("picture[data-theme]")).toBeVisible();
   await page.mouse.wheel(0, 1200);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(780);
   await page.mouse.wheel(0, 1200);
@@ -165,4 +171,42 @@ test("La FAQ explique le pass de groupe hors des règles de jeu", async ({
       /quiz|mini-jeu|mini-game|sabotage/i,
     );
   }
+});
+
+test("Décors annuels et retour automatique au classique sans recharger", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2027-06-28T21:59:30Z") });
+  await page.goto("/fr");
+  const picture = page.locator("picture[data-theme]");
+  await expect(picture).toHaveAttribute("data-theme", "summer");
+  const image = picture.locator("img");
+  async function loaded() {
+    await expect
+      .poll(() =>
+        image.evaluate((img: HTMLImageElement) =>
+          img.complete && img.naturalWidth ? img.currentSrc : "",
+        ),
+      )
+      .toMatch(/wide-start-/);
+    return image.evaluate((img: HTMLImageElement) => img.currentSrc);
+  }
+  const summer = await loaded();
+  await page.clock.fastForward(61000);
+  await expect(picture).toHaveAttribute("data-theme", "classic");
+  await expect.poll(loaded).not.toBe(summer);
+  const urls = new Set([summer, await loaded()]);
+  for (const [date, theme] of [
+    ["2027-10-31", "halloween"],
+    ["2027-12-25", "christmas"],
+    ["2027-12-31", "new-year"],
+    ["2028-01-26", "lunar"],
+    ["2028-03-20", "spring"],
+  ]) {
+    await page.clock.setFixedTime(new Date(date + "T12:00:00Z"));
+    await page.goto("/en");
+    await expect(picture).toHaveAttribute("data-theme", theme);
+    urls.add(await loaded());
+  }
+  expect(urls.size).toBe(7);
 });

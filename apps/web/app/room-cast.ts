@@ -1,3 +1,4 @@
+import { themes, type Theme } from "./salon-calendar";
 type Receiver = {
   addCustomMessageListener: (
     namespace: string,
@@ -119,6 +120,7 @@ export async function sendPairing(
   }
 }
 export type Preview = {
+  theme?: Theme;
   scene: "home" | "quiz" | "murder" | "catalog" | "left" | "right" | "start";
   lang: "fr" | "en";
   progress: number;
@@ -132,6 +134,7 @@ function isPreview(data: unknown): data is Preview {
   return (
     !!data &&
     typeof data === "object" &&
+    (!("theme" in data) || themes.some((theme) => theme === data.theme)) &&
     "scene" in data &&
     (data.scene === "home" ||
       data.scene === "quiz" ||
