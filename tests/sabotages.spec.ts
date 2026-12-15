@@ -57,9 +57,11 @@ test("chaque sabotage dure cinq secondes sans vote et le labo boucle", async ({
         "matrix(-1, 0, 0, -1, 0, 0)",
       );
     if (id === "chrono") {
-      await page.clock.runFor(3800);
-      await expect(choices.first()).toBeDisabled();
-      await page.clock.runFor(1200);
+      await page.clock.runFor(3000);
+      await expect(choices.first()).toHaveJSProperty("disabled", false);
+      await page.clock.runFor(400);
+      await expect(choices.first()).toHaveJSProperty("disabled", true);
+      await page.clock.runFor(1600);
       continue;
     }
     await expect(page.getByRole("img")).toBeInViewport({ ratio: 1 });
@@ -77,4 +79,42 @@ test("chaque sabotage dure cinq secondes sans vote et le labo boucle", async ({
   await expect(title).toHaveText("Bouclier");
   await page.getByRole("button", { name: "Bonus" }).tap();
   await expect(title).toHaveText("50/50");
+});
+
+test("compare les tailles sans diminuer les zones tactiles", async ({
+  page,
+}) => {
+  await page.goto("/labo-sabotages?effet=shrink");
+  const first = page.getByRole("group").getByRole("button").first();
+  const size = () =>
+    first
+      .locator("span")
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  for (const [width, height] of [
+    [320, 568],
+    [384, 824],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.getByText("Actuel", { exact: true }).tap();
+    const normalEffect = await size();
+    const bounds = await first.boundingBox();
+    await page.getByText("Renforcé", { exact: true }).tap();
+    expect(await size()).toBeLessThan(normalEffect);
+    expect(await first.boundingBox()).toEqual(bounds);
+    await page.getByText("Normal", { exact: true }).tap();
+    expect(await size()).toBeGreaterThan(normalEffect);
+    await expect(page.getByRole("img")).toBeInViewport({ ratio: 1 });
+  }
+});
+test("Chronophage ferme à 13 secondes et la TV continue", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/labo-sabotages?effet=chrono");
+  await expect(page.getByText("Toi · 13 s")).toBeVisible();
+  await page.getByText("Démarrer").tap();
+  await page.clock.runFor(13100);
+  await expect(page.getByText("TV · 7 s")).toBeVisible();
+  await expect(page.getByText("Temps écoulé")).toBeVisible();
+  await expect(
+    page.getByRole("group").getByRole("button").first(),
+  ).toHaveJSProperty("disabled", true);
 });

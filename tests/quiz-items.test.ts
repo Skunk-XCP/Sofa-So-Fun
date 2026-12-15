@@ -106,13 +106,13 @@ it("privilégie une attaque directe au renvoi sans cumul", () => {
   expect(g.privateView("0").effect).toBe("shrink");
   expect(g.privateView("1").effect).toBeUndefined();
 });
-it("ferme à 15 s pour la cible uniquement", () => {
+it("ferme à 13 s pour la cible uniquement", () => {
   const g = interlude(["chrono", "shield", "chrono", "shield"]);
   g.sabotage!("0", "1");
   g.sabotage!("2", "3");
   g.onDeadline!();
-  expect(g.action("1", "piano:0", 5001)).toBe(true);
-  expect(g.action("3", "piano:0", 5000)).toBe(false);
+  expect(g.action("1", "piano:0", 7001)).toBe(true);
+  expect(g.action("3", "piano:0", 7000)).toBe(false);
   expect(g.action("0", "piano:0", 3000)).toBe(true);
 });
 it("double uniquement les points gagnés par le propriétaire", () => {

@@ -1,9 +1,11 @@
+import { useSearchParams } from "react-router";
 import { useEffect, useState } from "react";
 import {
   quizItems,
   quizItemIds,
   isSabotage,
   personalTime,
+  quizStageMs,
 } from "@sofa/shared/quiz";
 import { QuizAnswerOptions } from "./quiz-answer-options";
 import { ItemSlot } from "./quiz-phone";
@@ -29,7 +31,100 @@ const examples = {
   double: "Bonne réponse · 1 point × 2 = 2 points.",
 };
 
+const samples = [
+  "Lune",
+  "Étoile filante",
+  "Constellation",
+  "Station spatiale internationale",
+].map((label, i) => ({ label, id: String(i) }));
+function Comparison({ chrono }: { chrono: boolean }) {
+  const [mode, setMode] = useState(1);
+  const [start, setStart] = useState<number>();
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (start === undefined) return;
+    const interval = setInterval(() => {
+      const now = Math.min(quizStageMs.question, performance.now() - start);
+      setElapsed(now);
+      if (now >= quizStageMs.question) clearInterval(interval);
+    }, 50);
+    return () => clearInterval(interval);
+  }, [start]);
+  const remaining = quizStageMs.question - elapsed;
+  const timer = personalTime("chrono", remaining, quizStageMs.question);
+  const sizes = ["Normal", "Actuel", "Renforcé"];
+  return (
+    <main className={s.stage}>
+      <div className={s.controller} data-size={mode}>
+        <div className={s.trial}>
+          <small>Quiz Sabotage · Essai</small>
+          <h1>{chrono ? "Chronophage" : "Rétrécissement"}</h1>
+          {chrono ? (
+            <>
+              <div className={s.timer}>
+                <b>TV · {Math.ceil(remaining / 1000)} s</b>
+                <b>Toi · {Math.ceil(timer.remaining / 1000)} s</b>
+                <progress
+                  aria-label="Temps personnel"
+                  max={timer.duration}
+                  value={timer.remaining}
+                />
+              </div>
+              <button
+                onClick={() => {
+                  setElapsed(0);
+                  setStart(performance.now());
+                }}
+              >
+                {start === undefined ? "Démarrer" : "Recommencer"}
+              </button>
+            </>
+          ) : (
+            <nav aria-label="Taille du texte">
+              {sizes.map((label, i) => (
+                <button
+                  key={label}
+                  aria-pressed={i === mode}
+                  onClick={() => setMode(i)}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          )}
+        </div>
+        <p role="status">
+          {chrono
+            ? timer.remaining === 0
+              ? "Temps écoulé"
+              : "7 secondes en moins"
+            : ["Sans sabotage", "54 % · minimum 12 px", "42 % · minimum 10 px"][
+                mode
+              ]}
+        </p>
+        <QuizAnswerOptions
+          options={samples}
+          selected={null}
+          elapsed={elapsed}
+          effect={chrono ? "chrono" : mode === 0 ? undefined : "shrink"}
+          disabled={chrono && timer.remaining === 0}
+          locale="fr"
+        />
+        <ItemSlot item={chrono ? "chrono" : "shrink"} />
+      </div>
+    </main>
+  );
+}
 export default function SabotageLab() {
+  const [params] = useSearchParams();
+  const preview = params.get("effet");
+  return preview === "shrink" || preview === "chrono" ? (
+    <Comparison chrono={preview === "chrono"} />
+  ) : (
+    <Cycle />
+  );
+}
+function Cycle() {
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -62,7 +157,7 @@ export default function SabotageLab() {
     ? effect === "chrono"
       ? timer.remaining === 0
         ? "Temps écoulé"
-        : "Temps personnel réduit de 25 %"
+        : "Temps personnel réduit de 35 %"
       : null
     : examples[effect];
   return (

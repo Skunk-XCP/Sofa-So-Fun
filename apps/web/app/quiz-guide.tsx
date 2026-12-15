@@ -19,7 +19,7 @@ const englishItems: Record<QuizItem, [string, string]> = {
   reverse: ["Reverse reading", "Reverses the letters of each answer."],
   chrono: [
     "Time thief",
-    "Cuts the target’s time by a quarter, from 20 to 15 seconds.",
+    "Takes 7 seconds off the target’s timer, leaving 13 seconds out of 20.",
   ],
   shield: ["Shield", "Blocks an incoming attack. Neither player gets hit."],
   reflect: [

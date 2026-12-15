@@ -68,7 +68,7 @@ export function QuizAnswerOptions({
             <span>
               {disabled && selected === null
                 ? "Temps écoulé"
-                : "Temps de réponse réduit de 25 %"}
+                : "Chronophage · 7 secondes en moins"}
             </span>
           )}
           {perturbed && (

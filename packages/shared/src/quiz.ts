@@ -101,7 +101,8 @@ export const quizItems = {
   chrono: {
     label: "Chronophage",
     category: "offense",
-    description: "Retire un quart du temps de réponse de l’adversaire.",
+    description:
+      "Retire 7 secondes à l’adversaire, qui dispose de 13 secondes sur 20.",
   },
   shield: {
     label: "Bouclier",
@@ -142,7 +143,8 @@ export function personalTime(
   remaining: number,
   duration: number,
 ) {
-  const penalty = effect === "chrono" ? duration / 4 : 0;
+  const penalty =
+    effect === "chrono" ? (duration * 7_000) / quizStageMs.question : 0;
   return {
     remaining: Math.max(0, remaining - penalty),
     duration: duration - penalty,

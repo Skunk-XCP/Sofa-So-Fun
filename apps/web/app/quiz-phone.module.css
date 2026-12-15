@@ -429,6 +429,9 @@
 .shrink {
   font-size: max(12px, 0.54em);
 }
+.controller[data-size="2"] .shrink {
+  font-size: max(10px, 0.42em);
+}
 .flip {
   display: inline-block;
   transform: rotate(180deg);

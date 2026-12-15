@@ -75,7 +75,7 @@ Le Perturbateur déplace chaque choix toutes les secondes. Le Miroir réfléchit
 
 Dans le labo, les catégories Attaque, Défense et Bonus permettent de sauter au premier objet du groupe. Le cycle complet dure 50 secondes. Les défenses et les points utilisent des exemples sans adversaire. Les tests du moteur vérifient leur résolution en partie.
 
-- **Attaque** — Perturbateur, Rétrécissement (texte à 54 % avec un minimum de 12 px), Renversement (180°), Miroir horizontal, Lecture inversée et Chronophage. Le délai personnel du Chronophage est réduit de 25 % à titre expérimental. Sur une question de 20 secondes, le serveur refuse la réponse dès 15 secondes écoulées hors pause. Le timer TV est inchangé. Dans le labo, l’échéance est à 3,75 secondes sur 5.
+- **Attaque** — Perturbateur, Rétrécissement (texte à 54 % avec un minimum de 12 px), Renversement (180°), Miroir horizontal, Lecture inversée et Chronophage. Le délai personnel du Chronophage est réduit de 35 % à titre expérimental. Sur une question de 20 secondes, le serveur refuse la réponse dès 13 secondes écoulées hors pause. Le timer TV est inchangé. Dans le labo, l’échéance est à 3,25 secondes sur 5. Le lien `/labo-sabotages?effet=chrono` compare les deux chronos en temps réel. Le lien `/labo-sabotages?effet=shrink` compare le texte normal, le réglage actuel et un essai à 42 % avec un minimum de 10 px, limité au labo.
 - **Défense** — Le Bouclier bloque l’attaque. Le Miroir défensif la renvoie au lanceur encore en jeu, sauf s’il a déjà été ciblé. Dans ce cas l’attaque directe est prioritaire et la défense bloque tout de même l’attaque reçue.
 - **Bonus** — Le 50/50 conserve deux choix dont la bonne réponse. Le multiplicateur ×2 double le gain d’une bonne réponse.
 

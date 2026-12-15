@@ -188,7 +188,7 @@ function Content({ id, t, en }: { id: DemoId; t: number; en: boolean }) {
     <>
       <strong className={s.message}>
         {id === "chrono" && active
-          ? "20 s → 15 s"
+          ? "20 s → 13 s"
           : hit && active
             ? id === "speed"
               ? "⚡ +2"
