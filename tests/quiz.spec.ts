@@ -122,9 +122,12 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       await expect(
         guest.getByRole("button", { name: "Ouvrir la sphère" }),
       ).toHaveCount(0);
-      await expect(page.getByText("Objet récupéré")).toBeVisible({
-        timeout: 8_000,
-      });
+      await sphere.tap();
+      await expect(page.getByText("Tirage en cours…")).toBeVisible();
+      await page.clock.runFor(3200);
+      await expect(page.getByText("Objet récupéré")).toHaveCount(0);
+      await page.clock.runFor(700);
+      await expect(page.getByText("Objet récupéré")).toBeVisible();
     } else {
       await expect(tv.getByLabel(/· Accueil/)).toBeVisible();
       await expect(

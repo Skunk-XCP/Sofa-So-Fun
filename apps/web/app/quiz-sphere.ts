@@ -193,11 +193,9 @@ export function createSphere(c: CanvasRenderingContext2D) {
     if (stopping && brakingAt === undefined) brakingAt = elapsed;
     if (!stopping) brakingAt = undefined;
     const progress =
-      reduced && item
-        ? 1
-        : brakingAt === undefined
-          ? 0
-          : Math.min(1, (elapsed - brakingAt) / brakeMs);
+      brakingAt === undefined
+        ? 0
+        : Math.min(1, Math.max(0, (elapsed - brakingAt) / brakeMs));
     const settled = Boolean(item) && progress === 1;
     const phase = reduced ? 0 : (tau * elapsed) / 5000;
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -245,12 +243,21 @@ export function createSphere(c: CanvasRenderingContext2D) {
     if (settled && item) icon(item);
     else if (reduced) star(0, 0, 90);
     else {
-      const index = slot % quizItemIds.length;
-      const mix = Math.max(0, (position - slot - 0.75) * 4);
-      c.globalAlpha = 1 - mix;
-      icon(quizItemIds[index]);
-      c.globalAlpha = mix;
-      icon(quizItemIds[(index + 1) % quizItemIds.length]);
+      // Roll both neighbours along the inside of the glass, including the last fraction of a turn.
+      c.beginPath();
+      c.arc(0, 0, 193, 0, tau);
+      c.clip();
+      for (const i of [slot, slot + 1]) {
+        const offset = i - position;
+        const depth = Math.cos((offset * Math.PI) / 2);
+        if (depth < 0.01) continue;
+        c.save();
+        c.translate(0, 185 * Math.sin((offset * Math.PI) / 2));
+        c.scale(0.7 + 0.3 * depth, depth);
+        c.globalAlpha = depth;
+        icon(quizItemIds[i % quizItemIds.length]);
+        c.restore();
+      }
     }
     c.restore();
     if (pulse > 0)

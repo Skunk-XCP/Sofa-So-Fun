@@ -32,7 +32,8 @@ export function QuizReward({
     function tick(now: number) {
       const done = draw(now, pending || Boolean(item), item, reduced);
       if (done && !settled) setSettled(true);
-      if (!reduced) frame = requestAnimationFrame(tick);
+      if (!reduced || (!done && (pending || item)))
+        frame = requestAnimationFrame(tick);
     }
     tick(performance.now());
     return () => cancelAnimationFrame(frame);

@@ -9,7 +9,7 @@ export const wheelTiming = {
   stop: 11500,
   end: 14400,
 } as const;
-export const rewardBrakeMs = 3_000;
+export const rewardBrakeMs = 3_800;
 export const quizStageMs = {
   intro: 13500,
   question: 20_000,

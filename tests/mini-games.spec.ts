@@ -6,82 +6,98 @@ test.use({
   hasTouch: true,
 });
 
-test("le labo mobile rejoue une séquence de mémoire et conserve les résultats", async ({
-  page,
-}) => {
-  await page.clock.install();
-  const response = await page.goto("/labo-mini-jeux");
-  expect(response?.headers()["x-robots-tag"]).toBe("noindex");
-  await page.getByText("Réglages", { exact: true }).click();
-  await page.getByRole("slider", { name: "Longueur de la séquence" }).fill("3");
-  await page.getByRole("button", { name: "Lancer l’essai" }).click();
-  await expect(page.locator('button[data-lit="false"]')).toHaveCount(5);
-  const countdown = page.getByRole("status", { name: "Départ du mini-jeu" });
-  for (const number of [3, 2, 1]) {
-    await expect(countdown).toContainText(String(number));
-    await expect(page.locator('[inert] button[data-lit="false"]')).toHaveCount(
-      5,
-    );
-    await page.clock.runFor(1000);
-  }
-  await expect(countdown).toHaveCount(0);
-  await expect(page.locator("[inert]")).toHaveCount(0);
-  const lit = page.locator('[data-lit="true"]');
-  const sequence: string[] = [];
-  for (let index = 0; index < 3; index++) {
-    await expect(lit).toBeVisible();
-    sequence.push((await lit.getAttribute("aria-label"))!);
-    await page.clock.runFor(850);
-  }
-  for (const label of sequence)
-    await page.getByRole("button", { name: label, exact: true }).tap();
-  await expect(page.getByRole("heading", { name: "Victoire" })).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Sphère mystère" }),
-  ).toBeVisible();
-  await expect(page.locator('[data-touched="true"]')).toHaveCount(0);
-  const box = page.getByRole("button", { name: "Ouvrir la sphère" });
-  await expect(box).toBeVisible();
-  await expect(page.getByText("Objet récupéré")).toHaveCount(0);
-  const orb = page.locator("canvas");
-  const sample = () =>
-    orb.evaluate((element) => {
-      const context = (element as HTMLCanvasElement).getContext("2d")!;
-      return Array.from(context.getImageData(310, 310, 20, 20).data);
-    });
-  const firstFrame = await sample();
-  await page.clock.runFor(64);
-  expect(await sample()).not.toEqual(firstFrame);
-  await box.tap();
-  await page.clock.runFor(2_700);
-  await expect(page.getByText("Objet récupéré")).toHaveCount(0);
-  await page.clock.runFor(400);
-  await expect(page.getByRole("status")).toContainText(
-    /Perturbateur|Bouclier|50\/50/,
+for (const mode of ["no-preference", "reduce"] as const)
+  test(
+    "Tirage tactile et automatique en mémoire · " + mode,
+    async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: mode });
+      await page.clock.install();
+      const response = await page.goto("/labo-mini-jeux");
+      expect(response?.headers()["x-robots-tag"]).toBe("noindex");
+      await page.getByText("Réglages", { exact: true }).click();
+      await page
+        .getByRole("slider", { name: "Longueur de la séquence" })
+        .fill("3");
+      await page.getByRole("button", { name: "Lancer l’essai" }).click();
+      await expect(page.locator('button[data-lit="false"]')).toHaveCount(5);
+      const countdown = page.getByRole("status", {
+        name: "Départ du mini-jeu",
+      });
+      for (const number of [3, 2, 1]) {
+        await expect(countdown).toContainText(String(number));
+        await expect(
+          page.locator('[inert] button[data-lit="false"]'),
+        ).toHaveCount(5);
+        await page.clock.runFor(1000);
+      }
+      await expect(countdown).toHaveCount(0);
+      await expect(page.locator("[inert]")).toHaveCount(0);
+      const lit = page.locator('[data-lit="true"]');
+      const sequence: string[] = [];
+      for (let index = 0; index < 3; index++) {
+        await expect(lit).toBeVisible();
+        sequence.push((await lit.getAttribute("aria-label"))!);
+        await page.clock.runFor(850);
+      }
+      for (const label of sequence)
+        await page.getByRole("button", { name: label, exact: true }).tap();
+      await expect(
+        page.getByRole("heading", { name: "Victoire" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Sphère mystère" }),
+      ).toBeVisible();
+      await expect(page.locator('[data-touched="true"]')).toHaveCount(0);
+      const box = page.getByRole("button", { name: "Ouvrir la sphère" });
+      await expect(box).toBeVisible();
+      await expect(page.getByText("Objet récupéré")).toHaveCount(0);
+      const orb = page.locator("canvas");
+      const sample = () =>
+        orb.evaluate((element) => {
+          const context = (element as HTMLCanvasElement).getContext("2d")!;
+          return Array.from(context.getImageData(300, 240, 40, 160).data);
+        });
+      const firstFrame = await sample();
+      await page.clock.runFor(64);
+      if (mode === "no-preference")
+        expect(await sample()).not.toEqual(firstFrame);
+      async function checkBrake() {
+        await page.clock.runFor(2800);
+        const lateFrame = await sample();
+        await page.clock.runFor(600);
+        if (mode === "no-preference")
+          expect(await sample()).not.toEqual(lateFrame);
+        await expect(page.getByText("Objet récupéré")).toHaveCount(0);
+        await expect(page.getByText("Tirage en cours…")).toBeVisible();
+        await page.clock.runFor(500);
+      }
+      await box.tap();
+      await checkBrake();
+      await expect(page.getByRole("status")).toContainText(
+        /Perturbateur|Bouclier|50\/50/,
+      );
+      await expect(box).toHaveCount(0);
+      await page.getByRole("button", { name: "Retour au labo" }).click();
+      await page.reload();
+      await expect(
+        page.getByText("1 essais · 1 réussis · 0 échoués"),
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Rejouer", exact: true }).click();
+      await page.clock.runFor(3000);
+      for (const label of sequence) {
+        await expect(lit).toHaveAttribute("aria-label", label);
+        await page.clock.runFor(850);
+      }
+      await expect(page.getByText(/Reproduis la séquence/)).toBeVisible();
+      for (const label of sequence)
+        await page.getByRole("button", { name: label, exact: true }).tap();
+      await expect(box).toBeVisible();
+      await page.clock.runFor(3_000);
+      await expect(box).toHaveCount(0);
+      await checkBrake();
+      await expect(page.getByText("Objet récupéré")).toBeVisible();
+    },
   );
-  await expect(box).toHaveCount(0);
-  await page.getByRole("button", { name: "Retour au labo" }).click();
-  await page.reload();
-  await expect(
-    page.getByText("1 essais · 1 réussis · 0 échoués"),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Rejouer", exact: true }).click();
-  await page.clock.runFor(3000);
-  for (const label of sequence) {
-    await expect(lit).toHaveAttribute("aria-label", label);
-    await page.clock.runFor(850);
-  }
-  await expect(page.getByText(/Reproduis la séquence/)).toBeVisible();
-  for (const label of sequence)
-    await page.getByRole("button", { name: label, exact: true }).tap();
-  await expect(box).toBeVisible();
-  await page.clock.runFor(3_000);
-  await expect(box).toHaveCount(0);
-  await page.clock.runFor(2_700);
-  await expect(page.getByText("Objet récupéré")).toHaveCount(0);
-  await page.clock.runFor(400);
-  await expect(page.getByText("Objet récupéré")).toBeVisible();
-});
 
 test("les quatre autres mini-jeux sont jouables sans salon ni télé", async ({
   page,
