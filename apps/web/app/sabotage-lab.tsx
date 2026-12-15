@@ -7,7 +7,6 @@ import {
 } from "@sofa/shared/quiz";
 import { QuizAnswerOptions } from "./quiz-answer-options";
 import { ItemSlot } from "./quiz-phone";
-import "./app.module.css";
 import s from "./quiz-phone.module.css";
 
 export const meta = () => [

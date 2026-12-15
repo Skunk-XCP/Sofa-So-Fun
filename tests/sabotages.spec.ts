@@ -33,6 +33,12 @@ test("chaque sabotage dure cinq secondes sans vote et le labo boucle", async ({
   await page.clock.runFor(Math.ceil(remaining) + 60);
   for (const id of quizItemIds.slice(1)) {
     await expect(title).toHaveText(quizItems[id].label);
+    expect(
+      await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.documentElement.scrollHeight,
+      ]),
+    ).toEqual([320, 568]);
     await expect(choices).toHaveCount(id === "fifty" ? 2 : 4);
     if (id === "shrink") {
       expect(

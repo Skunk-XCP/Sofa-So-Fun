@@ -471,3 +471,17 @@
     margin-bottom: 4px;
   }
 }
+
+:global(body):has(.trial) {
+  margin: 0;
+  background: #030723;
+}
+.stage,
+.stage * {
+  box-sizing: border-box;
+}
+.trial button {
+  border-radius: 12px;
+  font-family: inherit;
+  font-weight: 700;
+}
