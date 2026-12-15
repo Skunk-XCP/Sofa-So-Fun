@@ -535,7 +535,7 @@ export function createRoomEngine(
           !available(p)
         )
           return playerOnly;
-        if (p.id === c.target || !available(room.players.get(c.target)))
+        if (!available(room.players.get(c.target)))
           return fail("cible_indisponible");
         const result = match.game.sabotage?.(p.id, c.target);
         if (!result) return playerOnly;

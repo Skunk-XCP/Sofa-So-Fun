@@ -2,9 +2,9 @@
 
 ## Déroulement
 
-Le serveur pilote les échéances. L’ouverture dure 10,5 secondes. Le présentateur salue le public au centre avec son animation Accueil, s’écarte à 3,5 secondes pour présenter les candidats et reprend la parole à 8,15 secondes. Le téléphone invite à regarder la TV. Le serveur ne transmet ni le texte de la question ni les choix et refuse les réponses anticipées. La recette de développement qui démarre au mini-jeu conserve son raccourci.
+Le serveur pilote les échéances. L’ouverture dure 13,5 secondes. Le présentateur salue le public au centre avec son animation Accueil, s’écarte à 3,5 secondes pour présenter les candidats et reprend la parole à 8 secondes. Le téléphone invite à regarder la TV. Le serveur ne transmet ni le texte de la question ni les choix et refuse les réponses anticipées. La recette de développement qui démarre au mini-jeu conserve son raccourci.
 
-Chaque question dispose de 20 secondes. Une fois les réponses verrouillées, le présentateur reprend le centre pendant 3,1 secondes. « La réponse est… » reste ensuite à l’écran pendant 1,7 seconde. Le serveur publie alors la solution et les scores. La TV présente la réponse en doré pendant 4,4 secondes. Le présentateur dispose de 3,4 secondes pour réagir et relancer l’émission. Ces interventions utilisent les gestes Rive existants, sans piste de voix. Les pauses collectives suspendent la progression des étapes.
+Chaque question dispose de 20 secondes. Une fois les réponses verrouillées, le présentateur commente les votes pendant 5,1 secondes, déplacement inclus. « La réponse est… » reste ensuite à l’écran pendant 1,7 seconde. Le serveur publie alors la solution et les scores. La TV présente la réponse en doré pendant 4,4 secondes. Le présentateur dispose de 7 secondes pour réagir et relancer l’émission. Ces interventions utilisent les gestes Rive existants, sans piste de voix. Les pauses collectives suspendent la progression des étapes.
 
 ## Roue des mini-jeux
 
@@ -30,3 +30,11 @@ Les joueurs prennent place dans l’ordre du salon, en commençant par le premie
 ## Recette
 
 Les tests de placement couvrent les effectifs de 2 à 12. Les tests moteur utilisent une horloge contrôlée. Playwright couvre le parcours TV et téléphones dans des contextes indépendants. Pour la validation matérielle, contrôler sur Freebox Pop la fluidité des faisceaux, le freinage du présentateur et la lisibilité à distance, en particulier avec des pseudos longs.
+
+## Interlude et classement
+
+Les répliques françaises et anglaises dépendent de la question et des résultats collectifs. Le nombre d’erreurs est envoyé uniquement à la révélation. Au terme de la distribution, le présentateur surgit du coin et freine à droite. Les téléphones disposent simultanément de cinq secondes pour jouer un objet ou le conserver. Sans gagnant, cette étape suit directement le mini-jeu.
+
+Le Perturbateur vise un adversaire. Le Bouclier protège au choix son propriétaire ou un autre joueur, indépendamment de l’ordre des actions. Une attaque et une protection peuvent viser la même personne. Chaque catégorie réserve sa cible dès validation. Le 50/50 garde la bonne réponse et un distracteur aléatoire sur le téléphone de son propriétaire. Les réponses éliminées sont refusées côté serveur. Les effets concernent la question suivante uniquement.
+
+Le classement TV regroupe les ex æquo au même rang et passe à deux colonnes dès sept joueurs. L’hôte ferme les résultats pour tous. Un invité peut seulement quitter ses résultats localement. Les tests Playwright utilisent le port local 3101 pour laisser le salon matériel sur 3001.

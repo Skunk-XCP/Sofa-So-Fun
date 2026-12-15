@@ -1,6 +1,7 @@
 import { useRef, memo, type CSSProperties } from "react";
 import { seating, type Players } from "./seating";
 import { quizStageMs, type quizPublicView } from "@sofa/shared/quiz";
+import { PresenterEntrance } from "./presenter-entrance";
 import { Presenter } from "./presenter";
 import s from "./quiz-stage.module.css";
 
@@ -88,10 +89,75 @@ export function QuizStage({ quiz, players, remaining, turn, pause }: Props) {
   const start = useRef(intro ? elapsed : 0);
   const seconds = Math.ceil(remaining / 1000);
 
-  const candidates = intro && elapsed >= 3500 && remaining > 2350;
-  const handoff = stage === "reveal" && remaining <= 3400;
+  const candidates = intro && elapsed >= 3500 && remaining > 5500;
+  const handoff = stage === "reveal" && remaining <= 7000;
   const buildUp = stage === "suspense" && remaining > 1700;
-  const spotlight = intro || handoff || buildUp;
+  const interlude = stage === "interlude";
+  const spotlight = intro || handoff || buildUp || interlude;
+  const en = quiz.locale === "en";
+  const lines = en
+    ? {
+        hello: "Welcome to the hottest seat in the house!",
+        start: "Phones ready? Let’s see who’s been paying attention.",
+        wait: [
+          "Pens down! Or… thumbs down?",
+          "Locked in. Any last regrets?",
+          "Let’s see who gambled on that one.",
+          "Last answer in. Drumroll, please!",
+        ],
+        wrong: [
+          "Some of you clearly skipped that class.",
+          "Bold guesses. I admire the confidence.",
+          "Well, that was a creative take on the facts.",
+          "Too late to blame the Wi-Fi now!",
+        ],
+        right: [
+          "Spot on! Who brought the encyclopaedia?",
+          "You made that look easy. Too easy.",
+          "Right on the money! Time for a spin.",
+          "What a finish! Let’s see those scores.",
+        ],
+        silent: "Was that a quiz or a group nap?",
+        objects: "Oops… things are about to get messy!",
+      }
+    : {
+        hello: "Bienvenue ! Le canapé est à vous !",
+        start: "Pouces en place ? On commence en douceur…",
+        wait: [
+          "Haut les mains ! Lâchez les chips !",
+          "C’est verrouillé. Des regrets ?",
+          "Alors, du talent ou du hasard ?",
+          "Dernière réponse… roulement de tambour !",
+        ],
+        wrong: [
+          "Certains ont séché les cours, ça se voit !",
+          "J’admire la confiance. Un peu moins la réponse.",
+          "On va dire que le pouce a glissé…",
+          "Trop tard pour accuser le Wi-Fi !",
+        ],
+        right: [
+          "Bravo ! Qui a caché une encyclopédie sous le canapé ?",
+          "Pas une faute ! Vous avez révisé en cachette ?",
+          "Bien joué ! Et si on faisait tourner la roue ?",
+          "Quel final ! Voyons les scores…",
+        ],
+        silent: "Pardon, j’ai interrompu la sieste ?",
+        objects: "Oups… ça va régler ses comptes sur le canapé !",
+      };
+  const n = (quiz.number - 1) % lines.wait.length;
+  const line = interlude
+    ? lines.objects
+    : intro
+      ? elapsed < 3500
+        ? lines.hello
+        : lines.start
+      : buildUp
+        ? lines.wait[n]
+        : !quiz.answered
+          ? lines.silent
+          : quiz.wrong
+            ? lines.wrong[n]
+            : lines.right[n];
 
   // Leave the central text area before the next panel opens.
   const clearing = spotlight && remaining <= (buildUp ? 2600 : 900);
@@ -104,7 +170,7 @@ export function QuizStage({ quiz, players, remaining, turn, pause }: Props) {
     if (buildUp) return turn % 2 ? "Surprise" : "Parole";
     if (handoff) {
       if (remaining < 1350) return "Parole";
-      if (!quiz.answered) return "Moquerie";
+      if (quiz.wrong || !quiz.answered) return "Moquerie";
       return turn % 2 ? "Célébration" : "Scores";
     }
     if (correct) return "Réponse";
@@ -128,19 +194,39 @@ export function QuizStage({ quiz, players, remaining, turn, pause }: Props) {
           <i key={i} />
         ))}
       </div>
-      <div className={s.host}>
-        <Presenter
-          name={quiz.presenter}
-          variant={
-            correct
-              ? (turn + 2) % 4
-              : question && elapsed >= 4000
-                ? (turn + 1 + Math.floor((elapsed - 4000) / 3800)) % 4
-                : turn
-          }
-          mood={presenterMood()}
-        />
-      </div>
+      {spotlight && !candidates && !clearing && (
+        <div lang={quiz.locale} className={s.speech}>
+          <b>{quiz.presenter}</b>
+          {line}
+        </div>
+      )}
+      {interlude ? (
+        <>
+          <div className={s.cue}>
+            <span>Interlude</span> · {seconds} s
+          </div>
+          <PresenterEntrance
+            name={quiz.presenter}
+            kind="Coin surprise"
+            elapsed={Math.min(2400, elapsed)}
+            paused={!!pause || elapsed >= 2400}
+          />
+        </>
+      ) : (
+        <div className={s.host}>
+          <Presenter
+            name={quiz.presenter}
+            variant={
+              correct
+                ? (turn + 2) % 4
+                : question && elapsed >= 4000
+                  ? (turn + 1 + Math.floor((elapsed - 4000) / 3800)) % 4
+                  : turn
+            }
+            mood={presenterMood()}
+          />
+        </div>
+      )}
       {!spotlight && (
         <>
           {question && (

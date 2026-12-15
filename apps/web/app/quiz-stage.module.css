@@ -386,7 +386,7 @@
 
 .stage[data-focus="presenter"] .host {
   width: min(63vh, 55vw);
-  left: calc(50% - min(31.5vh, 27.5vw));
+  left: 59%;
   bottom: 6vh;
 }
 .stage[data-focus="players"] .host {
@@ -412,4 +412,110 @@
   .stage .host {
     transition: none;
   }
+}
+
+.speech {
+  position: absolute;
+  z-index: 5;
+  left: 6%;
+  width: 48%;
+  box-sizing: border-box;
+  top: 48%;
+  transform: translateY(-50%);
+  padding: 4vh 3vw;
+  border-radius: 4vh;
+  background: linear-gradient(155deg, #102561, #040c2b 82%);
+  border: 0.28vh solid #62caff;
+  box-shadow:
+    0 0 2vh #035eff,
+    inset 0 0 3vh #1144a5;
+  text-align: left;
+  font-size: min(3.55vw, 6.2vh);
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.speech b,
+.cue {
+  display: block;
+  color: #ffdd72;
+  font-size: 3.3vh;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 1.6vh;
+}
+.cue {
+  position: absolute;
+  bottom: 5vh;
+  left: 6vw;
+}
+.scoreTitle {
+  position: relative;
+  font-size: 8vh;
+  line-height: 1.1;
+  margin: 6vh 0 4vh;
+  color: #fff;
+  text-shadow:
+    0 0.5vh #152d87,
+    0 0 3vh #176eff;
+}
+.scoreHost {
+  position: absolute;
+  bottom: 6vh;
+  width: 32vw;
+  right: 1vw;
+}
+.ranks {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 1.3vh;
+  grid-auto-rows: minmax(0, min(12vh, 62vh / var(--rows)));
+  height: 72vh;
+  width: 61%;
+  margin: 0 0 0 6%;
+  padding: 0;
+  list-style: none;
+  font-size: min(5.5vh, 36vh / var(--rows));
+}
+.ranks li {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  padding: 0 1.4vw;
+  min-width: 0;
+  background: linear-gradient(115deg, #183e91, #081537);
+  border: 0.22vh solid #428dff;
+  border-radius: 1.6vh;
+  box-shadow:
+    inset 0 0.25vh #ffffff32,
+    0 0.5vh 1vh #0006;
+  animation: openPanel 0.45s both;
+}
+.ranks b {
+  width: 1.6em;
+  color: #9be7ff;
+}
+.ranks span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ranks strong {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.ranks [data-first="true"] {
+  background: linear-gradient(112deg, #fff1ad, #ffbb35);
+  color: #281845;
+  border-color: #fff6c4;
+  box-shadow: 0 0 2vh #ffb82c66;
+}
+.ranks [data-first="true"] b {
+  color: inherit;
+}
+.ranks[data-many="true"] {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--rows), 10vh);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: 3.4vh;
 }

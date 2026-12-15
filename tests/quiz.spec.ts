@@ -10,7 +10,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
   browser,
   page,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(270_000);
   const tvContext = await browser.newContext({
     viewport: { width: 854, height: 480 },
   });
@@ -196,7 +196,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
         timeout: 10_000,
       });
       const wheel = tv.getByRole("heading", { name: "Roue des mini-jeux" });
-      await expect(wheel).toBeVisible({ timeout: 72_000 });
+      await expect(wheel).toBeVisible({ timeout: 85_000 });
       const disc = tv.locator("[data-spinning]");
       const box = await disc.boundingBox();
       if (!box) throw Error("Roue absente");
@@ -236,6 +236,8 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     await expect(tv.getByText("Interlude", { exact: true })).toBeVisible({
       timeout: 24_000,
     });
+    await expect(tv.getByText(/Oops|Oups/)).toBeInViewport();
+    await expect(tv.getByLabel(/Coin surprise/)).toBeVisible();
     if (process.env.SOFA_SABOTAGE_TEST_ITEMS === "1") {
       const victim = guest.getByRole("button", {
         name: "Alice Quiz",
@@ -281,7 +283,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     }
     await expect(
       tv.getByRole("heading", { name: "Classement final" }),
-    ).toBeVisible({ timeout: 38_000 });
+    ).toBeVisible({ timeout: 44_000 });
     if (process.env.SOFA_SABOTAGE_FAST_TEST !== "1") {
       const firstPlace = tv.getByRole("listitem").first();
       await expect(firstPlace).toContainText("Jo Quiz");
@@ -290,7 +292,20 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     await expect(
       tv.getByRole("img", { name: "QR code d’invitation" }),
     ).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Classement final" }),
+    ).toBeVisible();
+    await guest.getByRole("button", { name: "Quitter mon classement" }).click();
+    await expect(
+      tv.getByRole("heading", { name: "Classement final" }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Retour au salon" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Salle d’attente" }),
+    ).toBeVisible();
+    await expect(
+      tv.getByRole("heading", { name: "Classement final" }),
+    ).toHaveCount(0);
     await expect(tv.getByText("En attente du lancement")).toBeVisible();
     await expect(
       tv.getByRole("img", { name: "QR code d’invitation" }),

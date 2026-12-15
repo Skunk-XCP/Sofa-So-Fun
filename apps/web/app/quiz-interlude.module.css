@@ -5,7 +5,7 @@
   margin: auto;
   padding: clamp(0.9rem, 5vw, 2rem);
   color: #fff3fa;
-  background: #261b3b;
+  background: radial-gradient(ellipse at 30% 0%, #163776, #050b24 62%);
   font:
     1rem/1.35 system-ui,
     sans-serif;
@@ -37,12 +37,12 @@
   min-height: 2.8rem;
   width: 100%;
   border-radius: 0.65rem;
-  border: 1px solid #aa91ca;
+  border: 1px solid #568dfc;
   padding: 0.4rem 0.7rem;
   font: inherit;
   font-weight: 750;
   color: #fff3fa;
-  background: #47345f;
+  background: #11285a;
 }
 .targets button {
   display: grid;
@@ -55,7 +55,7 @@
 .targets button[aria-pressed="true"],
 .controller .launch {
   color: #241838;
-  background: #dcfa80;
+  background: #ffe47b;
 }
 .controller button:disabled {
   background: #524d5c;
@@ -67,5 +67,8 @@
   outline-offset: 2px;
 }
 .controller .launch {
+  position: sticky;
+  bottom: 1rem;
   margin-bottom: 0.5rem;
+  min-height: 3.5rem;
 }

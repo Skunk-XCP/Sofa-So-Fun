@@ -10,10 +10,10 @@ export const wheelTiming = {
   end: 14400,
 } as const;
 export const quizStageMs = {
-  intro: 10500,
+  intro: 13500,
   question: 20_000,
-  suspense: 4800,
-  reveal: 7800,
+  suspense: 6800,
+  reveal: 11400,
   wheel: wheelTiming.end,
   countdown: 3_000,
   mini: 18_000,
@@ -62,6 +62,7 @@ export const quizPublicView = z.object({
   ]),
   answered: z.number().int(),
   eligible: z.number().int(),
+  wrong: z.number().int().optional(),
   correct: option.optional(),
   draw: z
     .object({ game: miniGameId, seed: z.number().int().nonnegative() })
@@ -83,6 +84,8 @@ export const quizPrivateView = z.object({
   sabotage: z
     .object({ held: z.boolean(), reserved: z.array(z.string()) })
     .optional(),
+  used: quizItem.optional(),
+  protected: z.boolean().optional(),
   perturbed: z.boolean().optional(),
   miniOutcome: z.enum(["win", "loss"]).optional(),
   inventory: quizItem.optional(),

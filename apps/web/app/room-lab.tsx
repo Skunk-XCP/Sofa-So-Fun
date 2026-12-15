@@ -2,7 +2,7 @@ import { QuizStage } from "./quiz-stage";
 import { QuizReward } from "./quiz-reward";
 import { QuizAnswerOptions } from "./quiz-answer-options";
 import { SabotagePanel } from "./quiz-interlude";
-import { Presenter } from "./presenter";
+import { QuizScores } from "./quiz-scores";
 import { QuizMiniGame, QuizWheel } from "./quiz-mini-game";
 import {
   createElement,
@@ -399,10 +399,6 @@ export default function RoomLab({ path }: { path: string }) {
   const scores = new Map(
     quiz?.ranking.map(({ player, score }) => [player, score]),
   );
-  const tvPlayers = [...(room?.players ?? [])].sort(
-    (a, b) => (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0),
-  );
-
   const matchPanel = match && (
     <div className={tv ? lab.tvScore : undefined}>
       <h2>
@@ -431,6 +427,12 @@ export default function RoomLab({ path }: { path: string }) {
             </>
           )}
           {me && <p>Ton score : {scores.get(me.id) ?? 0}</p>}
+          {quiz.stage === "question" && privateQuiz?.protected && (
+            <p>Bouclier actif</p>
+          )}
+          {quiz.stage === "question" && privateQuiz?.used === "fifty" && (
+            <p>50/50 actif</p>
+          )}
           {privateQuiz?.inventory && (
             <p>Objet : {quizItems[privateQuiz.inventory].label}</p>
           )}
@@ -633,34 +635,14 @@ export default function RoomLab({ path }: { path: string }) {
       match.endsAt === null
         ? Math.ceil(match.remaining / 1000)
         : seconds(match.endsAt);
-    if (tv)
-      return (
-        <main className={lab.tvQuizScreen}>
-          <Presenter
-            className={lab.presenter}
-            name={quiz.presenter}
-            mood={match.phase === "paused" ? "Pause" : "Moquerie"}
-          />
-          <header>
-            <span>Interlude</span>
-            {match.phase === "paused" && <span>En pause</span>}
-          </header>
-          <div className={lab.tvQuizReveal}>
-            <h1>On reprend son souffle</h1>
-            <p>Certains ont surtout entraîné leur pouce !</p>
-          </div>
-          <footer>
-            <p>Prochaine question · {time} s</p>
-          </footer>
-        </main>
-      );
-    if (me && privateQuiz?.sabotage && match.phase === "running")
+    if (!tv && me && privateQuiz?.sabotage && match.phase === "running")
       return (
         <SabotagePanel
           key={`${match.id}:${quiz.number}`}
           players={room.players}
           player={me.id}
-          held={privateQuiz.sabotage.held}
+          item={privateQuiz.inventory}
+          used={privateQuiz.used}
           reserved={privateQuiz.sabotage.reserved}
           seconds={time}
           notice={notice}
@@ -710,35 +692,13 @@ export default function RoomLab({ path }: { path: string }) {
         />
       );
     return (
-      <main className={lab.tvQuizScreen}>
-        <Presenter
-          className={lab.presenter}
-          name={quiz.presenter}
-          mood={finale ? "Fin de partie" : "Scores"}
-        />
-        <h1>Classement final</h1>
-        <ol
-          className={lab.tvQuizRanking}
-          style={
-            {
-              "--tv-player-count": Math.max(tvPlayers.length, 1),
-            } as CSSProperties
-          }
-        >
-          {tvPlayers.map((player) => (
-            <li key={player.id}>
-              <span>{player.name}</span>
-              <strong>{scores.get(player.id) ?? 0} pts</strong>
-            </li>
-          ))}
-        </ol>
-      </main>
+      <QuizScores quiz={quiz} players={room?.players ?? []} finale={finale} />
     );
   }
 
   if (tv) {
     return (
-      <main className={lab.tvScreen}>
+      <main key="tv-lobby" className={lab.tvScreen}>
         <header className={lab.tvHeader}>
           <div>
             <h1>Écran TV</h1>
@@ -793,13 +753,30 @@ export default function RoomLab({ path }: { path: string }) {
     );
   }
 
-  if (me && match && quiz && dismissedQuiz !== match.id) {
+  if (me && match && quiz && (me.host || dismissedQuiz !== match.id)) {
+    const score = scores.get(me.id);
+    const place = quiz.ranking.findIndex((row) => row.score === score) + 1;
     return (
-      <main className={lab.quizScreen}>
+      <main className={lab.quizScreen} data-final={match.phase === "finished"}>
         <section>
-          <h1>Quiz Sabotage</h1>
+          <h1>
+            {match.phase === "finished" ? "Classement final" : "Quiz Sabotage"}
+          </h1>
           {notice && <p role="status">{notice}</p>}
-          {matchPanel}
+          {match.phase === "finished" && score !== undefined ? (
+            <div className={lab.personalScore}>
+              <span>{room?.players.find((p) => p.id === me.id)?.name}</span>
+              <strong>
+                {place === 1 ? "1er" : place + "e"}
+                {quiz.ranking.filter((row) => row.score === score).length > 1
+                  ? " ex æquo"
+                  : ""}
+              </strong>
+              <span>Ton score : {score}</span>
+            </div>
+          ) : (
+            matchPanel
+          )}
           {match.phase === "running" && (
             <button
               type="button"
@@ -820,6 +797,9 @@ export default function RoomLab({ path }: { path: string }) {
               Interrompre la partie
             </button>
           )}
+          {!active && !me.host && (
+            <p>L’hôte contrôle le retour de la TV au salon.</p>
+          )}
           {!active && (
             <button
               type="button"
@@ -829,7 +809,7 @@ export default function RoomLab({ path }: { path: string }) {
                 else setDismissedQuiz(match.id);
               }}
             >
-              Retour au salon
+              {me.host ? "Retour au salon" : "Quitter mon classement"}
             </button>
           )}
         </section>

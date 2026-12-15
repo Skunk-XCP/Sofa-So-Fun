@@ -1,3 +1,4 @@
+import { quizItems, type QuizItem } from "@sofa/shared/quiz";
 import { useState } from "react";
 import type { PublicRoom, RoomReply } from "@sofa/shared/rooms";
 import styles from "./quiz-interlude.module.css";
@@ -5,7 +6,8 @@ import styles from "./quiz-interlude.module.css";
 export function SabotagePanel({
   players,
   player,
-  held,
+  item,
+  used,
   reserved,
   seconds,
   notice,
@@ -13,7 +15,8 @@ export function SabotagePanel({
 }: {
   players: PublicRoom["players"];
   player: string;
-  held: boolean;
+  item?: QuizItem;
+  used?: QuizItem;
   reserved: string[];
   seconds: number;
   notice: string;
@@ -21,76 +24,97 @@ export function SabotagePanel({
 }) {
   const [selected, setSelected] = useState<string>();
   const [pending, setPending] = useState(false);
-  const [launched, setLaunched] = useState(false);
+  const held = !!item;
+  const target = item === "fifty" ? player : selected;
   const active = seconds > 0;
-  const targets = players.filter(({ id }) => id !== player);
+  const targets = players.filter(
+    ({ id }) =>
+      item === "shield" ||
+      (item === "fifty" && id === player) ||
+      (item === "disrupt" && id !== player),
+  );
   const canLaunch =
     held &&
     active &&
     !pending &&
-    !launched &&
     targets.some(
       ({ id, available }) =>
-        id === selected && available && !reserved.includes(id),
+        id === target && available && !reserved.includes(id),
     );
 
   return (
     <main className={styles.controller}>
       <header>
-        <h1>Perturbateur</h1>
-        <p aria-label="Temps pour attaquer">{seconds} s</p>
+        <h1>
+          {item
+            ? quizItems[item].label
+            : used
+              ? "Objet activé"
+              : "À vos objets !"}
+        </h1>
+        <p aria-label="Temps pour jouer">{seconds} s</p>
       </header>
       {held ? (
         <p>
-          Choisis un joueur pour mélanger ses choix à la prochaine question.
+          {item === "shield"
+            ? "Protège-toi ou protège un autre joueur du Perturbateur."
+            : item === "fifty"
+              ? "Élimine deux mauvaises réponses à la prochaine question."
+              : "Choisis un joueur pour mélanger ses réponses."}
         </p>
       ) : (
         <p>
-          {launched
-            ? "Perturbateur lancé."
+          {used
+            ? quizItems[used].label + " activé pour la prochaine question."
             : "En attente de la prochaine question."}
         </p>
       )}
-      <ul className={styles.targets} aria-label="Cibles">
-        {targets.map(({ id, name, available }) => {
-          const taken = reserved.includes(id);
-          return (
-            <li key={id}>
-              <button
-                type="button"
-                aria-pressed={selected === id && !taken}
-                aria-label={name}
-                disabled={!held || !active || pending || taken || !available}
-                onClick={() => setSelected(id)}
-              >
-                <span>{name}</span>
-                {taken && <small>Cible déjà prise</small>}
-                {!available && !taken && <small>Absent</small>}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      {item && item !== "fifty" && (
+        <ul className={styles.targets} aria-label="Cibles">
+          {targets.map(({ id, name, available }) => {
+            const taken = reserved.includes(id);
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  aria-pressed={selected === id && !taken}
+                  aria-label={name}
+                  disabled={!held || !active || pending || taken || !available}
+                  onClick={() => setSelected(id)}
+                >
+                  <span>{id === player ? "Moi" : name}</span>
+                  {taken && <small>Cible déjà prise</small>}
+                  {!available && !taken && <small>Absent</small>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {held && (
         <button
           type="button"
           className={styles.launch}
           disabled={!canLaunch}
           onClick={async () => {
-            if (!canLaunch || !selected) return;
+            if (!canLaunch || !target) return;
             setPending(true);
             try {
-              const reply = await onLaunch(selected);
-              if (reply.ok) setLaunched(true);
-              else setSelected(undefined);
+              const reply = await onLaunch(target);
+              if (!reply.ok) setSelected(undefined);
             } finally {
               setPending(false);
             }
           }}
         >
-          Lancer
+          {item === "shield"
+            ? "Protéger"
+            : item === "fifty"
+              ? "Activer le 50/50"
+              : "Lancer"}
         </button>
       )}
+      {held && <p>Sans action, tu gardes ton objet.</p>}
       <p role="status">{notice}</p>
     </main>
   );

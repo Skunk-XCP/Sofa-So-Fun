@@ -338,32 +338,6 @@
 .tvQuizScreen strong {
   color: #d9fb71;
 }
-.tvQuizRanking {
-  display: grid;
-  grid-auto-rows: minmax(0, 1fr);
-  width: min(100%, 55rem);
-  margin: 0 auto;
-  padding: 0;
-  list-style: none;
-  font-size: clamp(1rem, min(5vh, 65vh / var(--tv-player-count)), 3rem);
-}
-.tvQuizRanking li {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  border-bottom: 1px solid #625482;
-}
-.tvQuizRanking li span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tvQuizRanking strong {
-  flex: none;
-}
-
 .tvQuizReveal {
   align-self: center;
   justify-self: center;
@@ -398,4 +372,38 @@
 }
 .admission button + button {
   margin: 0;
+}
+
+.quizScreen[data-final="true"] {
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at top, #193a88, #040a20 72%);
+  text-align: center;
+  color: #fff;
+}
+.quizScreen[data-final="true"] button {
+  padding: 1rem;
+  background: #ffdd72;
+  color: #141735;
+  border-radius: 1rem;
+  font-weight: 800;
+}
+.personalScore {
+  display: grid;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+  padding: 2rem 1rem;
+  margin: 1rem 0;
+  background: linear-gradient(140deg, #18357f, #081434);
+  border: 2px solid #6cc9ff;
+  border-radius: 1.75rem;
+  box-shadow:
+    0 0 2rem #005fff88,
+    inset 0 0 1.6rem #0455cb;
+  font-weight: 700;
+  font-size: 1.5rem;
+}
+.personalScore strong {
+  color: #ffdc68;
+  font-size: clamp(2rem, 10vw, 4rem);
+  line-height: 1.1;
 }
