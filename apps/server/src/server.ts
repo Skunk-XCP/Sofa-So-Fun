@@ -88,6 +88,12 @@ if (
         .header("X-Robots-Tag", "noindex")
         .sendFile("__spa-fallback.html", { cacheControl: false }),
     );
+    app.get("/labo-sabotages", (_request, reply) =>
+      reply
+        .header("Cache-Control", "no-store")
+        .header("X-Robots-Tag", "noindex")
+        .sendFile("__spa-fallback.html", { cacheControl: false }),
+    );
     app.get("/labo-mini-jeux", (_request, reply) =>
       reply
         .header("Cache-Control", "no-store")

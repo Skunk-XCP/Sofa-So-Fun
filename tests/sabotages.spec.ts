@@ -1,0 +1,48 @@
+import { test, expect } from "@playwright/test";
+import { sabotageIds, quizItems } from "@sofa/shared/quiz";
+test.use({
+  viewport: { width: 320, height: 568 },
+  isMobile: true,
+  hasTouch: true,
+});
+test("chaque sabotage dure cinq secondes sans vote et le labo boucle", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/labo-sabotages");
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText("Perturbateur");
+  await page.clock.pauseAt(
+    new Date(await page.evaluate(() => Date.now() + 200)),
+  );
+  const choices = page
+    .getByRole("group", { name: "Choix de réponse" })
+    .getByRole("button");
+  const initial = await choices.allTextContents();
+  await page.clock.runFor(1000);
+  expect(
+    (await choices.allTextContents()).every((v, i) => v !== initial[i]),
+  ).toBe(true);
+  await page.getByRole("button", { name: "Pause" }).tap();
+  await page.clock.runFor(5500);
+  await expect(title).toHaveText("Perturbateur");
+  await page.getByRole("button", { name: "Reprendre" }).tap();
+  const remaining = Number(
+    await page.getByRole("progressbar").getAttribute("value"),
+  );
+  await page.clock.runFor(Math.ceil(remaining) + 60);
+  for (const id of sabotageIds.slice(1)) {
+    await expect(title).toHaveText(quizItems[id].label);
+    await expect(choices).toHaveCount(4);
+    await expect(page.getByRole("img")).toBeInViewport({ ratio: 1 });
+    if (id === "mirror")
+      await expect(choices.first().locator("span")).toHaveCSS(
+        "transform",
+        "matrix(-1, 0, 0, 1, 0, 0)",
+      );
+    if (id === "reverse")
+      await expect(choices.first()).toHaveText("reilavac eL");
+    await page.clock.runFor(5000);
+  }
+  await expect(title).toHaveText("Perturbateur");
+});

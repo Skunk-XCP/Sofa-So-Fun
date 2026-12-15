@@ -1,3 +1,4 @@
+import { quizItems, type Sabotage } from "@sofa/shared/quiz";
 import { useRef, useState } from "react";
 import type { RoomReply } from "@sofa/shared/rooms";
 import { randomNumber } from "./mini-game-random";
@@ -31,7 +32,7 @@ export function QuizAnswerOptions({
   options,
   selected,
   elapsed,
-  perturbed,
+  effect,
   disabled,
   locale,
   onAnswer,
@@ -39,13 +40,14 @@ export function QuizAnswerOptions({
   options: Choice[];
   selected: string | null;
   elapsed: number;
-  perturbed: boolean;
+  effect?: Sabotage;
   disabled: boolean;
   locale: string;
-  onAnswer: (id: string) => Promise<RoomReply>;
+  onAnswer?: (id: string) => Promise<RoomReply>;
 }) {
   const pointer = useRef<{ slot: number; id: string } | null>(null);
   const [submittedStep, setSubmittedStep] = useState<number>();
+  const perturbed = effect === "disrupt";
   const step = perturbed ? 1 + Math.floor(elapsed / 1000) : 0;
   const choices = rearrange(options, submittedStep ?? step);
   const moving =
@@ -56,10 +58,15 @@ export function QuizAnswerOptions({
       role="group"
       aria-label="Choix de réponse"
     >
-      {perturbed && (
+      {effect && onAnswer && (
         <p className={styles.quizSabotage} role="status">
-          <strong>Perturbateur actif</strong>
-          <span>Les réponses changent de place chaque seconde.</span>
+          <strong>
+            {quizItems[effect].label}{" "}
+            {effect === "reverse" ? "active" : "actif"}
+          </strong>
+          {perturbed && (
+            <span>Les réponses changent de place chaque seconde.</span>
+          )}
         </p>
       )}
       {choices.map(({ id, label }, slot) => (
@@ -67,6 +74,8 @@ export function QuizAnswerOptions({
           key={slot}
           type="button"
           lang={locale}
+          aria-label={label}
+          aria-disabled={!onAnswer || undefined}
           disabled={
             disabled || selected !== null || submittedStep !== undefined
           }
@@ -79,6 +88,7 @@ export function QuizAnswerOptions({
             pointer.current = null;
           }}
           onClick={async (event) => {
+            if (!onAnswer) return;
             const captured =
               event.detail > 0 && pointer.current?.slot === slot
                 ? pointer.current.id
@@ -91,9 +101,17 @@ export function QuizAnswerOptions({
         >
           <span
             key={id}
-            className={moving ? styles.quizShiftingChoice : undefined}
+            className={
+              effect === "mirror"
+                ? styles.mirror
+                : moving
+                  ? styles.quizShiftingChoice
+                  : undefined
+            }
           >
-            {label}
+            {effect === "reverse"
+              ? Array.from(label.normalize("NFC")).reverse().join("")
+              : label}
           </span>
           {selected === id && (
             <svg aria-hidden="true" viewBox="0 0 24 24">

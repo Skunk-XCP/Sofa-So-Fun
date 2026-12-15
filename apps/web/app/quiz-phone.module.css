@@ -364,3 +364,64 @@
     font-size: 21px;
   }
 }
+
+.mirror {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+.trial {
+  text-align: center;
+  align-self: stretch;
+}
+.trial small {
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #b1dfff;
+}
+.trial h1 {
+  font-size: clamp(23px, min(7.5vw, 4.6dvh), 36px);
+  line-height: 1.1;
+  margin: 0.2em 0;
+  color: #fff;
+  text-shadow:
+    0 2px 3px #05124a,
+    0 0 18px #1387ff;
+}
+.trial button {
+  background: #102763;
+  color: white;
+  font-size: 15px;
+  min-height: 40px;
+  padding: 0 1rem;
+  border: 1px solid #599ee8;
+}
+.controller .prompt {
+  color: white;
+  text-wrap: balance;
+  font-size: clamp(16px, 2.4dvh, 21px);
+}
+.trial ~ .quizOptions {
+  margin: 0;
+}
+.trial ~ .quizOptions::after {
+  display: none;
+}
+.trial ~ .quizOptions button {
+  cursor: default;
+  pointer-events: none;
+}
+.trial progress::-webkit-progress-value {
+  transition: none;
+}
+@media (max-height: 650px) {
+  .trial ~ .inventory {
+    gap: 2px;
+  }
+  .trial ~ .inventory span {
+    display: none;
+  }
+  .trial ~ .quizOptions {
+    gap: 9px;
+  }
+}

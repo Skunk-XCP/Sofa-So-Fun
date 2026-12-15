@@ -126,6 +126,25 @@ export function createQuizGraphics(c: CanvasRenderingContext2D) {
       c.restore();
       candy(arrow, pink);
       oval(85, 51, 17, 5, "#ffffffbc", 0.55);
+    } else if (item === "mirror") {
+      c.save();
+      c.rotate(0.35);
+      candy("M-17 26H17L24 118Q0 141 -24 118Z", gold);
+      candy("M0 -123 A91 94 0 1 1 -0.1 -123Z", gold);
+      candy("M0 -103 A71 74 0 1 1 -0.1 -103Z", blue, -105, 50, 5);
+      oval(-27, -43, 10, 40, "#fff9", 0.2);
+      c.restore();
+      star(106, -95, 33);
+      star(126, -35, 19);
+      star(76, -131, 15);
+    } else if (item === "reverse") {
+      const arrow =
+        "M-110 -9Q-110 -80 -43 -80H57V-116L137 -57 57 1V-36H-40Q-66 -36 -66 -9Z";
+      candy(arrow, ["#ff9990", "#ff312d", "#9f0826"], -120, 0);
+      c.save();
+      c.rotate(Math.PI);
+      candy(arrow, ["#ceff84", "#3cec51", "#009945"], -120, 0);
+      c.restore();
     } else if (item === "shield") {
       candy(
         "M0 -120 Q46 -78 108 -73 Q110 57 0 126 Q-110 57 -108 -73 Q-46 -78 0 -120",

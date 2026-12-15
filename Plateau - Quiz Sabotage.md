@@ -37,7 +37,7 @@ Les tests de placement couvrent les effectifs de 2 à 12. Les tests moteur utili
 
 Les répliques françaises et anglaises dépendent de la question et des résultats collectifs. Le nombre d’erreurs est envoyé uniquement à la révélation. Au terme de la distribution, le présentateur surgit du coin et freine à droite. Les téléphones disposent simultanément de cinq secondes pour jouer un objet ou le conserver. Le dernier résultat déclenche immédiatement la suite, avec une limite de 18 secondes. Les joueurs déjà arrivés voient « En attente des autres joueurs… ». Sans gagnant, cette étape suit directement le mini-jeu. Sinon, le toucher ou le tirage automatique après trois secondes lance 3,8 secondes de freinage. Le défilement vertical ralentit jusqu’au centrage de l’objet. En mode mouvements réduits, une étoile reste fixe pendant le même délai. Le dernier tirage laisse encore 1,5 seconde pour lire l’objet après ce freinage.
 
-Le Perturbateur vise un adversaire. Le Bouclier protège uniquement son propriétaire, indépendamment de l’ordre des actions. Seul le Perturbateur affiche les cibles et réserve un adversaire. Le 50/50 garde la bonne réponse et un distracteur aléatoire sur le téléphone de son propriétaire. Les réponses éliminées sont refusées côté serveur. Les effets concernent la question suivante uniquement.
+Le Perturbateur vise un adversaire. Le Bouclier protège uniquement son propriétaire, indépendamment de l’ordre des actions. Le Perturbateur, le Miroir et la Lecture inversée partagent la réservation exclusive d’un adversaire et sont tous bloqués par le Bouclier. Le 50/50 garde la bonne réponse et un distracteur aléatoire sur le téléphone de son propriétaire. Les réponses éliminées sont refusées côté serveur. Les effets concernent la question suivante uniquement.
 
 Le présentateur reste à droite pendant la dernière réplique et conserve le même canevas lors du passage aux scores. Le classement TV regroupe les ex æquo au même rang et passe à deux colonnes dès sept joueurs. L’hôte ferme les résultats pour tous. Un invité peut seulement quitter ses résultats localement. Les tests Playwright utilisent le port local 3101 pour laisser le salon matériel sur 3001.
 
@@ -48,3 +48,9 @@ En laboratoire uniquement, combiner SOFA_SABOTAGE_FAST_TEST=1 et SOFA_SABOTAGE_T
 Les six derniers passages dans la sphère durent respectivement 200, 240, 310, 410, 580 et 830 ms. Le tirage reste privé. En mode mouvements réduits la durée reste identique.
 
 Le serveur du laboratoire compare à chaque connexion le nom du module chargé par le navigateur au fichier compilé du salon. Redémarrer le laboratoire après compilation. Les clients compatibles tentent une actualisation en cas de décalage. Un ancien onglet sans ce contrôle doit être rouvert. Le nom du fichier sert uniquement à repérer une incompatibilité, les autorisations restent contrôlées par le serveur.
+
+## Recette express des sabotages
+
+Avec `npm run start:lab`, ouvrir `/labo-sabotages` sur le téléphone. La question et les choix sont locaux. Aucun salon, compte ou vote n’est nécessaire. Le composant de réponse du jeu affiche chaque attaque du registre pendant cinq secondes, puis recommence. Pause et passage en arrière-plan suspendent la boucle.
+
+Le Perturbateur déplace chaque choix toutes les secondes. Le Miroir réfléchit horizontalement les libellés. La Lecture inversée renverse leur ordre de caractères. Les identifiants des réponses restent inchangés. En salon, le serveur transmet l’effet uniquement à sa cible pendant la question suivante.

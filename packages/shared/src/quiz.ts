@@ -72,10 +72,21 @@ export const quizPublicView = z.object({
 });
 export const quizItems = {
   disrupt: { label: "Perturbateur", target: "opponent" },
+  mirror: { label: "Miroir", target: "opponent" },
+  reverse: { label: "Lecture inversée", target: "opponent" },
   shield: { label: "Bouclier", target: "self" },
   fifty: { label: "50/50", target: "self" },
 } as const;
-const quizItem = z.enum(["disrupt", "shield", "fifty"]);
+const quizItem = z.enum(Object.keys(quizItems) as (keyof typeof quizItems)[]);
+export type Sabotage = {
+  [
+    K in keyof typeof quizItems
+  ]: (typeof quizItems)[K]["target"] extends "opponent" ? K : never;
+}[keyof typeof quizItems];
+export function isSabotage(item: QuizItem | undefined): item is Sabotage {
+  return item !== undefined && quizItems[item].target === "opponent";
+}
+export const sabotageIds = quizItem.options.filter(isSabotage);
 export type QuizItem = z.infer<typeof quizItem>;
 export const quizItemIds = quizItem.options;
 
@@ -87,7 +98,7 @@ export const quizPrivateView = z.object({
     .optional(),
   used: quizItem.optional(),
   protected: z.boolean().optional(),
-  perturbed: z.boolean().optional(),
+  effect: z.enum(sabotageIds).optional(),
   miniOutcome: z.enum(["win", "loss"]).optional(),
   inventory: quizItem.optional(),
   reward: z.object({ item: quizItem.nullable() }).optional(),

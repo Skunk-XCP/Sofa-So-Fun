@@ -584,7 +584,7 @@ describe("moteur multijoueur", () => {
       remaining: 20_000,
       view: { stage: "question", number: 4 },
     });
-    expect(target.self.view?.perturbed).toBe(true);
+    expect(target.self.view?.effect).toBe("disrupt");
     expect(target.self.view?.options).toEqual(host.self.view?.options);
     expect(Array.isArray(target.self.view?.options)).toBe(true);
     expect(rival.self.view?.options).toEqual(host.self.view?.options);
@@ -734,7 +734,7 @@ describe("moteur multijoueur", () => {
         ),
       ),
     );
-    expect(target.self.view?.perturbed).toBe(true);
-    expect(tv.room.match?.view).not.toHaveProperty("perturbed");
+    expect(target.self.view?.effect).toBe("disrupt");
+    expect(tv.room.match?.view).not.toHaveProperty("effect");
   });
 });

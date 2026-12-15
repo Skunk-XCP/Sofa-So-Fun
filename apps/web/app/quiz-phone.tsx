@@ -3,7 +3,7 @@ import { quizItems, type QuizItem } from "@sofa/shared/quiz";
 import { createQuizGraphics } from "./quiz-sphere";
 import s from "./quiz-phone.module.css";
 
-function ItemSlot({ item }: { item?: QuizItem }) {
+export function ItemSlot({ item }: { item?: QuizItem }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current?.getContext("2d");

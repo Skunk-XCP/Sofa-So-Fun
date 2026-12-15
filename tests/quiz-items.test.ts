@@ -1,6 +1,11 @@
 import { it, expect, vi } from "vitest";
 import { quizSabotage } from "../apps/server/src/engine/quiz";
-import { quizItemIds, quizStageMs, type QuizItem } from "@sofa/shared/quiz";
+import {
+  sabotageIds,
+  quizItemIds,
+  quizStageMs,
+  type QuizItem,
+} from "@sofa/shared/quiz";
 
 const draw = vi.hoisted(() => vi.fn(() => 0));
 vi.mock("node:crypto", () => ({ randomInt: draw }));
@@ -33,7 +38,7 @@ it.each([true, false])(
     game.onDeadline!();
     const view = game.privateView("2");
     expect(game.privateView("1").protected).toBe(true);
-    expect(game.privateView("1").perturbed).toBeUndefined();
+    expect(game.privateView("1").effect).toBeUndefined();
     expect(view.protected).toBeUndefined();
     expect(view.options).toHaveLength(2);
     expect(game.privateView("0").options).toHaveLength(4);
@@ -54,4 +59,31 @@ it("permet de se protéger et garde un objet non utilisé", () => {
   expect(game.privateView("1").inventory).toBe("shield");
   expect(game.privateView("0").protected).toBe(true);
   expect(game.sabotage!("1", "1")).toBe("objet_indisponible");
+});
+
+it.each(sabotageIds)(
+  "réserve une seule cible et garde %s privé pendant une question",
+  (effect) => {
+    const g = interlude([effect, "fifty", "mirror"]);
+    expect(g.sabotage!("0", "0")).toBe("objet_indisponible");
+    expect(g.sabotage!("0", "1")).toBe("ok");
+    expect(g.privateView("2").sabotage).toMatchObject({ reserved: ["1"] });
+    expect(g.sabotage!("2", "1")).toBe("cible_prise");
+    expect(g.privateView("2").inventory).toBe("mirror");
+    expect(g.privateView("1").effect).toBeUndefined();
+    g.onDeadline!();
+    expect(g.privateView("1").effect).toBe(effect);
+    expect(g.privateView("0").effect).toBeUndefined();
+    expect(g.publicView()).not.toHaveProperty("effect");
+    expect(g.action("1", "piano:0")).toBe(true);
+    g.onDeadline!();
+    expect(g.privateView("1").effect).toBeUndefined();
+  },
+);
+it.each(sabotageIds)("le bouclier bloque %s", (effect) => {
+  const g = interlude([effect, "shield"]);
+  expect(g.sabotage!("1", "1")).toBe("ok");
+  expect(g.sabotage!("0", "1")).toBe("ok");
+  g.onDeadline!();
+  expect(g.privateView("1").effect).toBeUndefined();
 });

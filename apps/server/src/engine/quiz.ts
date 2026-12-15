@@ -3,7 +3,8 @@ import {
   miniGameIds,
   quizId,
   quizItemIds,
-  quizItems,
+  isSabotage,
+  type Sabotage,
   quizPresenters,
   quizStageMs,
 } from "@sofa/shared/quiz";
@@ -28,14 +29,14 @@ export const quizSabotage: GameDefinition = {
     );
     const outcomes = new Map<string, "win" | "loss">();
     const rewards = new Map<string, QuizItem>();
-    const reserved = new Set<string>();
+    const reserved = new Map<string, Sabotage>();
     const used = new Map<string, QuizItem>();
     const half = new Map<string, string[]>();
     function choices(player: string) {
       const ids = half.get(player);
       return current().options.filter((o) => !ids || ids.includes(o.id));
     }
-    let affected = new Set<string>();
+    const affected = new Map<string, Sabotage>();
     let index = recipe.directMiniGame ? 2 : 0;
     let stage: keyof typeof quizStageMs = recipe.directMiniGame
       ? "countdown"
@@ -120,10 +121,10 @@ export const quizSabotage: GameDefinition = {
           !required.has(target)
         )
           return "objet_indisponible";
-        if (quizItems[item].target === "opponent") {
+        if (isSabotage(item)) {
           if (player === target) return "objet_indisponible";
           if (reserved.has(target)) return "cible_prise";
-          reserved.add(target);
+          reserved.set(target, item);
         } else if (player !== target) return "objet_indisponible";
         used.set(player, item);
         items.delete(player);
@@ -196,9 +197,8 @@ export const quizSabotage: GameDefinition = {
           return quizStageMs.interlude;
         }
         if (stage === "interlude") {
-          affected = new Set(
-            [...reserved].filter((id) => used.get(id) !== "shield"),
-          );
+          for (const [id, effect] of reserved)
+            if (used.get(id) !== "shield") affected.set(id, effect);
           reserved.clear();
         }
         draw = undefined;
@@ -280,12 +280,14 @@ export const quizSabotage: GameDefinition = {
           ? {
               sabotage: {
                 held: items.has(player),
-                reserved: items.get(player) === "disrupt" ? [...reserved] : [],
+                reserved: isSabotage(items.get(player))
+                  ? [...reserved.keys()]
+                  : [],
               },
             }
           : {}),
         ...(stage === "question" && affected.has(player)
-          ? { perturbed: true }
+          ? { effect: affected.get(player)! }
           : {}),
       }),
     };

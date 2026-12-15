@@ -1,4 +1,4 @@
-import { quizItems, type QuizItem } from "@sofa/shared/quiz";
+import { quizItems, isSabotage, type QuizItem } from "@sofa/shared/quiz";
 import { useState } from "react";
 import type { PublicRoom, RoomReply } from "@sofa/shared/rooms";
 import styles from "./quiz-interlude.module.css";
@@ -25,7 +25,7 @@ export function SabotagePanel({
   const [selected, setSelected] = useState<string>();
   const [pending, setPending] = useState(false);
   const held = !!item;
-  const offensive = item && quizItems[item].target === "opponent";
+  const offensive = isSabotage(item);
   const target = offensive ? selected : player;
   const targets = offensive ? players.filter(({ id }) => id !== player) : [];
   const active = seconds > 0;
@@ -54,10 +54,14 @@ export function SabotagePanel({
       {held ? (
         <p>
           {item === "shield"
-            ? "Bloque le Perturbateur à la prochaine question."
+            ? "Bloque tout sabotage à la prochaine question."
             : item === "fifty"
               ? "Élimine deux mauvaises réponses à la prochaine question."
-              : "Choisis un joueur pour mélanger ses réponses."}
+              : item === "mirror"
+                ? "Choisis un joueur pour refléter ses réponses dans un miroir."
+                : item === "reverse"
+                  ? "Choisis un joueur pour inverser l’ordre des lettres."
+                  : "Choisis un joueur pour mélanger ses réponses."}
         </p>
       ) : (
         <p>

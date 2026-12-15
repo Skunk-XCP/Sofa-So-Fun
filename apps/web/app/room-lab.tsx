@@ -794,7 +794,7 @@ export default function RoomLab({ path }: { path: string }) {
               key={`${match.id}:${quiz.number}`}
               options={privateQuiz.options}
               selected={privateQuiz.selected}
-              perturbed={Boolean(privateQuiz.perturbed)}
+              effect={privateQuiz.effect}
               disabled={!ready}
               locale={quiz.locale}
               elapsed={duration - remaining}
