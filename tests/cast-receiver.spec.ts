@@ -27,6 +27,21 @@ test("le récepteur personnalisé simulé s’associe et reçoit une projection 
         Reflect.get(window, "receiverChannel") ===
         "urn:x-cast:com.sofasofun.room",
     );
+    await tv.evaluate(() =>
+      Reflect.get(
+        window,
+        "receivePairing",
+      )({ scene: "catalog", lang: "en", progress: 1 }),
+    );
+    await expect(tv.locator('[data-scene="catalog"]')).toBeVisible();
+    await expect(tv.getByRole("link")).toHaveCount(0);
+    await tv.evaluate(() =>
+      Reflect.get(
+        window,
+        "receivePairing",
+      )({ scene: "login", lang: "fr", progress: 1 }),
+    );
+    await expect(tv.locator('[data-scene="catalog"]')).toBeVisible();
     await page.goto("/hote");
     await page.getByLabel("Pseudo").fill("Alice Cast");
     await page.getByRole("button", { name: "Créer un salon" }).click();
@@ -55,4 +70,65 @@ test("le récepteur personnalisé simulé s’associe et reçoit une projection 
   } finally {
     await tvContext.close();
   }
+});
+
+test("Projection du salon public puis association automatique du quiz", async ({
+  page,
+}) => {
+  test.skip(
+    !process.env.VITE_CAST_RECEIVER_ID,
+    "Requiert une compilation avec un ID de recette",
+  );
+  await page.route(/cast_sender.js/, (route) =>
+    route.fulfill({
+      contentType: "application/javascript",
+      body: `
+let current=null;
+window.sent=[];
+const context={
+setOptions(){},addEventListener(){},removeEventListener(){},
+getCurrentSession:()=>current,
+async requestSession(){current={async sendMessage(ns,data){window.sent.push(data)}}}
+};
+window.cast={framework:{CastContext:{getInstance:()=>context},CastContextEventType:{SESSION_STATE_CHANGED:"state"},SessionState:{}}};
+window.__onGCastApiAvailable(true);
+`,
+    }),
+  );
+  await page.goto("/fr");
+  await page.getByRole("button", { name: "Diffuser" }).click();
+  await page.mouse.wheel(0, 2000);
+  await expect
+    .poll(() =>
+      page.evaluate(() => Reflect.get(window, "sent").at(-1)?.progress),
+    )
+    .toBe(1);
+  await page.getByRole("button", { name: "Vers le buzzer" }).click();
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, "sent").at(-1)?.scene))
+    .toBe("right");
+  await page.getByRole("link", { name: "Quiz Sabotage" }).click();
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, "sent").at(-1)?.scene))
+    .toBe("quiz");
+
+  await page.getByLabel("Pseudo").fill("Pseudo confidentiel");
+  await page.getByRole("button", { name: "Jouer", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          Reflect.get(window, "sent").filter(
+            (m: { pairing?: string }) => m.pairing,
+          ).length,
+      ),
+    )
+    .toBe(1);
+  expect(
+    await page.evaluate(() =>
+      JSON.stringify(Reflect.get(window, "sent")).includes(
+        "Pseudo confidentiel",
+      ),
+    ),
+  ).toBe(false);
 });

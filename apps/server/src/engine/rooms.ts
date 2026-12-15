@@ -38,6 +38,11 @@ export function createRoomEngine(
   clock = Date.now,
   registry = games,
   recipe: GameRecipe = {},
+  onResult?: (
+    id: string,
+    game: string,
+    view: import("@sofa/shared/rooms").GameData,
+  ) => void,
 ) {
   const rooms = new Map<string, Room>();
   const invites = new Map<string, Room>();
@@ -181,6 +186,7 @@ export function createRoomEngine(
         const duration = match.game.onDeadline?.() ?? null;
         if (duration === null) {
           finish(match, "finished");
+          onResult?.(match.id, match.definition.id, match.game.publicView());
           room.idleSince = now;
         } else {
           match.remaining = duration;

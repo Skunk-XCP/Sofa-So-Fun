@@ -105,7 +105,10 @@ export function pairFromLauncher(
   return () => context.removeEventListener(eventType, onSession);
 }
 
-async function sendPairing(context: Sender, pairing: () => Promise<string>) {
+export async function sendPairing(
+  context: Sender,
+  pairing: () => Promise<string>,
+) {
   const session = context.getCurrentSession();
   if (!session) throw new Error("Session Cast absente");
   const token = await pairing();
@@ -115,9 +118,40 @@ async function sendPairing(context: Sender, pairing: () => Promise<string>) {
     throw castError("Envoi de la demande d’association Cast", error);
   }
 }
+export type Preview = {
+  scene: "home" | "quiz" | "murder" | "catalog" | "left" | "right" | "start";
+  lang: "fr" | "en";
+  progress: number;
+};
+export async function showPreview(context: Sender, preview: Preview) {
+  const session = context.getCurrentSession();
+  if (!session) throw new Error("Session Cast absente");
+  await session.sendMessage(namespace, preview);
+}
+function isPreview(data: unknown): data is Preview {
+  return (
+    !!data &&
+    typeof data === "object" &&
+    "scene" in data &&
+    (data.scene === "home" ||
+      data.scene === "quiz" ||
+      data.scene === "catalog" ||
+      data.scene === "left" ||
+      data.scene === "right" ||
+      data.scene === "start" ||
+      data.scene === "murder") &&
+    "lang" in data &&
+    (data.lang === "fr" || data.lang === "en") &&
+    "progress" in data &&
+    typeof data.progress === "number" &&
+    data.progress >= 0 &&
+    data.progress <= 1
+  );
+}
 export function receiveCast(
   onPair: (token: string) => void,
   onError: () => void,
+  onPreview: (data: Preview) => void,
 ) {
   const script = document.createElement("script");
   script.src =
@@ -138,6 +172,7 @@ export function receiveCast(
           /^[A-Za-z0-9_-]{43}$/.test(data.pairing)
         )
           onPair(data.pairing);
+        else if (isPreview(data)) onPreview(data);
       });
       context.start({ disableIdleTimeout: true });
     } catch {
@@ -147,4 +182,19 @@ export function receiveCast(
   script.onerror = onError;
   document.head.append(script);
   return () => script.remove();
+}
+
+export function observeLauncher(
+  context: Sender,
+  change: (active: boolean) => void,
+) {
+  const framework = sdk.cast?.framework;
+  if (!framework) return;
+  const type = framework.CastContextEventType.SESSION_STATE_CHANGED;
+  const onChange = ({ sessionState }: SessionEvent) => {
+    if (sessionState === framework.SessionState.SESSION_STARTED) change(true);
+    if (sessionState === "SESSION_ENDED") change(false);
+  };
+  context.addEventListener(type, onChange);
+  return () => context.removeEventListener(type, onChange);
 }

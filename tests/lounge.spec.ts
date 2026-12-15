@@ -1,0 +1,91 @@
+import { test, expect } from "@playwright/test";
+for (const [width, height] of [
+  [390, 844],
+  [1440, 810],
+]) {
+  test("Du canapé au quiz " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/fr");
+    await expect(
+      page.getByText(/Découvrir les jeux|Rejoindre avec un code/),
+    ).toHaveCount(0);
+    await page.mouse.wheel(0, 2000);
+    await page.getByRole("button", { name: "Vers le buzzer" }).click();
+    await page.getByRole("link", { name: "Quiz Sabotage" }).click();
+    await page.getByLabel("Pseudo").fill("Alice");
+    await page.getByRole("button", { name: "Jouer", exact: true }).click();
+    await expect(page.getByLabel("Langue des questions")).toHaveValue("fr");
+    await expect(page.getByText("Salle d’attente")).toBeVisible();
+  });
+}
+test("Navigation mobile et préférence de langue", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/fr");
+  await page.getByLabel("Menu", { exact: true }).click();
+  await page.getByRole("link", { name: "FAQ" }).click();
+  await page.getByRole("link", { name: "English" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Frequently asked questions" }),
+  ).toBeVisible();
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/en$/);
+  await page.goto("/en/games/quiz-sabotage");
+
+  await page.getByLabel("Nickname").fill("Bob");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.getByLabel("Question language")).toHaveValue("en");
+});
+test("Navigation sans JavaScript", async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.goto("/fr");
+  await page.getByRole("link", { name: "Jeux de soirée" }).click();
+  await page.getByRole("link", { name: "Murder Party" }).click();
+  await expect(page.getByText(/Prochainement disponible/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Jouer" })).toHaveCount(0);
+  await page.close();
+});
+
+test("Dossier fermé, retour au meuble et page de paiement", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/fr");
+  await page.mouse.wheel(0, 1200);
+  await page.getByRole("button", { name: "Vers le dossier" }).click();
+  await page.getByRole("link", { name: "Murder Party" }).click();
+  await expect(page.getByText("CLASSÉ CONFIDENTIEL")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Jouer", exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole("link", { name: "Retour aux jeux" }).click();
+  await expect(
+    page.getByRole("button", { name: "Vers le buzzer" }),
+  ).toBeVisible();
+  await page.getByLabel("Menu", { exact: true }).click();
+  await page.getByRole("link", { name: "Paiement" }).click();
+  await expect(page.getByRole("heading", { name: "Paiement" })).toBeVisible();
+  await expect(page.getByText(/Pass soirée/)).toBeVisible();
+});
+test("Sitemap et pages bilingues", async ({ request }) => {
+  const robots = await request.get("/robots.txt");
+  expect(robots.ok()).toBe(true);
+  const origin = process.env.VITE_PUBLIC_ORIGIN;
+  if (!origin) return;
+  expect(await robots.text()).toContain(origin + "/sitemap.xml");
+  const xml = await (await request.get("/sitemap.xml")).text();
+  for (const path of [
+    "/fr/faq",
+    "/en/faq",
+    "/fr/jouer-sur-tv",
+    "/en/play-on-tv",
+  ]) {
+    expect(xml).toContain(origin + path);
+    const html = await (await request.get(path)).text();
+    expect(html).toContain("application/ld+json");
+    expect(html).toContain('rel="canonical"');
+  }
+  expect(xml).not.toMatch(
+    /connexion|party-pass|pass-soiree|sign-in|murder-party/,
+  );
+});

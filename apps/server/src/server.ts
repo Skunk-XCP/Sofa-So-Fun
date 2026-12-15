@@ -1,3 +1,4 @@
+import { registerTestCheckout } from "./checkout";
 import Fastify from "fastify";
 import fastifyStatic from "@fastify/static";
 import { access, readdir } from "node:fs/promises";
@@ -27,6 +28,8 @@ const roomBundle = lab
       ).catch(() => [] as string[])
     ).find((file) => /^room-lab-[\w-]+\.js$/.test(file))
   : undefined;
+const results = await connectResults(process.env.DATABASE_URL, app.log);
+if (lab) registerTestCheckout(app, results?.saveTestCheckout);
 const stopEngine = attachRoomEngine(
   io.of("/rooms"),
   lab,
@@ -36,8 +39,22 @@ const stopEngine = attachRoomEngine(
     directMiniGame: process.env.SOFA_SABOTAGE_FAST_TEST === "1",
   },
   roomBundle,
+  (id, game, view) => {
+    if (game !== "quiz-sabotage" || !Array.isArray(view.ranking)) return;
+    const scores = view.ranking.flatMap((row) =>
+      row &&
+      typeof row === "object" &&
+      "score" in row &&
+      typeof row.score === "number"
+        ? [row.score]
+        : [],
+    );
+    void results
+      ?.saveMatch(id, game, scores)
+      .catch((err) => app.log.error({ err }, "Sauvegarde du classement"));
+  },
 );
-const results = await connectResults(process.env.DATABASE_URL, app.log);
+
 const stopRooms = lab
   ? attachMultiplayer(io, { roundMs, resetScores, scoreTap }, (room) => {
       void results
@@ -71,6 +88,7 @@ if (
     decorateReply: false,
     index: false,
   });
+  app.get("/robots.txt", (_request, reply) => reply.sendFile("robots.txt"));
   app.get("/sitemap.xml", (_request, reply) => reply.sendFile("sitemap.xml"));
   for (const path of publicPaths) {
     app.get(path, (_request, reply) =>

@@ -16,11 +16,13 @@ export function attachRoomEngine(
   enabled: boolean,
   recipe: GameRecipe = {},
   roomBundle?: string,
+  onResult?: Parameters<typeof createRoomEngine>[3],
 ) {
   const engine = createRoomEngine(
     undefined,
     undefined,
     enabled ? { ...recipe, miniRewards: true } : {},
+    onResult,
   );
   namespace.use((socket, next) => {
     if (!enabled) return next(new Error("laboratoire_desactive"));

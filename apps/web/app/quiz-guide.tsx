@@ -227,7 +227,20 @@ function Guide({ close }: { close: () => void }) {
 }
 export function QuizGuide({ standalone = false }: { standalone?: boolean }) {
   const [open, setOpen] = useState(standalone);
-  if (standalone) return <Guide close={() => location.replace("/jouer")} />;
+  if (standalone)
+    return (
+      <Guide
+        close={() =>
+          location.replace(
+            new URLSearchParams(location.search).has("lang")
+              ? localStorage.getItem("sofa-language") === "en"
+                ? "/en/games/quiz-sabotage"
+                : "/fr/jeux/quiz-sabotage"
+              : "/jouer",
+          )
+        }
+      />
+    );
   return (
     <>
       <button

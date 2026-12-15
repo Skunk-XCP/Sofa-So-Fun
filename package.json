@@ -16,6 +16,7 @@
     "format:check": "prettier --check apps packages prototypes tests playwright.config.ts vitest.config.ts",
     "db:generate": "npm run db:generate -w @sofa/server",
     "cast:demo": "node prototypes/cast/server.mjs",
+    "recette": "node --env-file-if-exists=.env.recette scripts/recette.mjs",
     "start:lab": "npm run start:lab -w @sofa/server"
   },
   "devDependencies": {

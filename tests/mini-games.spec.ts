@@ -1,3 +1,4 @@
+import { quizItems } from "@sofa/shared/quiz";
 import { expect, test } from "@playwright/test";
 
 test.use({
@@ -73,8 +74,9 @@ for (const mode of ["no-preference", "reduce"] as const)
       }
       await box.tap();
       await checkBrake();
-      await expect(page.getByRole("status")).toContainText(
-        /Perturbateur|Bouclier|50\/50/,
+      await expect(page.getByRole("status")).toContainText("Objet récupéré");
+      expect(Object.values(quizItems).map((item) => item.label)).toContain(
+        await page.getByRole("status").locator("strong").innerText(),
       );
       await expect(box).toHaveCount(0);
       await page.getByRole("button", { name: "Retour au labo" }).click();

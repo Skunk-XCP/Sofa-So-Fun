@@ -12,9 +12,9 @@ Le trajet a trois cadrages fixes, quel que soit le nombre de jeux. Chaque transi
 
 | Moment | Ce que l’on voit | Ce que l’on peut faire |
 |---|---|---|
-| Le salon | Vue debout, canapé en profil, lampe allumée, téléviseur visible au fond. Le titre propose « On joue ce soir ? ». | **Découvrir les jeux** rejoint directement le meuble TV. **Rejoindre avec un code** ouvre la saisie. |
-| La table basse | La caméra descend légèrement. Le bord de la table passe au premier plan et le meuble TV se rapproche. | Continuer à défiler mène à la scène de sélection. Le raccourci vers le catalogue reste disponible. |
-| Le meuble TV | Vue stabilisée sur l’écran plat et les espaces autour. Le buzzer orange est posé dans un coin du meuble. Le dossier bleu pétrole est sur l’étagère à côté. | Chaque objet affiche le nom du jeu et sert de lien au clic, au toucher ou au clavier. Le retour depuis une fiche rétablit le cadrage et le focus sur l’objet du jeu. |
+| Le salon | Logo sur la télé, table basse au premier plan. | Header avec Diffuser, drapeau de langue, FAQ, Paiement et Connexion. Défilement naturel sans boutons de raccourci. |
+| La table basse | Le premier plan se rapproche et sort du cadre. | Continuer à défiler mène au meuble TV. |
+| Le meuble TV | Buzzer physique à droite, dossier à gauche. | Les flèches orientent la caméra. Le toucher ou le clic sur l’objet ouvre sa fiche. Les noms accessibles restent disponibles au lecteur d’écran. |
 
 Le **buzzer** ouvre Quiz Sabotage. Le **dossier** ouvre Murder Party. La zone qui entoure l’écran reste assez aérée pour accueillir de futurs objets cliquables sur le meuble ou l’étagère. Si le catalogue dépasse les places lisibles dans le cadre, le lien **Tous les jeux** donne accès à une grille ou une liste compacte. La longueur du trajet reste fixe.
 
@@ -44,13 +44,13 @@ Les planches existantes documentent le cadrage, le trajet et les raccords. Le re
 | Typographie | Bricolage Grotesque pour les titres, Atkinson Hyperlegible Next pour l’interface et les codes. Prévoir des polices de repli adaptées à chaque langue. |
 | Texture et son | Velours côtelé, noyer, papier et reflets de lampe. Actions libellées en texte. Éventuel son de transition après interaction et avec réglage. |
 | Site public | Accueil immersif, fiches, mode d’emploi, aide et navigation de langue. Décors et objets extensibles au fil du catalogue. |
-| Téléphone | Rejoindre, choisir, piloter et jouer. Sur mobile, trajet raccourci du salon vers le meuble TV et catalogue compact accessible dès l’accueil. Les commandes de partie gardent une hiérarchie stable, de grandes cibles et les informations privées propres à chaque joueur. |
+| Téléphone | Rejoindre, choisir, piloter et jouer. Sur mobile, trajet raccourci du salon vers le meuble TV et orientation par flèches. Les commandes de partie gardent une hiérarchie stable, de grandes cibles et les informations privées propres à chaque joueur. |
 | Écran TV | Décors par jeu, mais priorité à la lecture à distance du QR, du code, des consignes et des phases. Ajouter une transition courte à la sélection en salon. |
 | Compte et administration | La palette, la typo et la navigation de la marque se prolongent sur des écrans denses avec une hiérarchie simple. |
 
 ## Principe de mise en œuvre à valider
 
-Commencer avec trois plans de décor distincts (salon, table basse et meuble TV) et des déplacements coordonnés au défilement. Vérifier avec deux puis dix jeux que le trajet caméra garde la même longueur, que le raccourci ouvre le catalogue et que chaque jeu demeure sélectionnable sans rejouer le trajet. Une transition sur les formes, le masquage et la lumière suffit à produire le raccord visuel. L’image d’accueil s’affiche immédiatement, les ressources d’un jeu se préchargent quand son choix devient visible ou reçoit le focus, et la version mobile utilise des plans et recadrages plus légers. Mesurer la fluidité avant d’envisager une scène 3D temps réel. Vérifier clavier, retour navigateur, mouvements réduits, textes localisés longs et rendu mobile. La planche illustre deux raccords. Leur durée et leur fluidité doivent être évaluées dans une maquette animée ultérieure.
+Commencer avec trois plans de décor distincts (salon, table basse et meuble TV) et des déplacements coordonnés au défilement. Vérifier avec deux puis dix jeux que le trajet caméra garde la même longueur, que  chaque jeu demeure sélectionnable sans rejouer le trajet. Une transition sur les formes, le masquage et la lumière suffit à produire le raccord visuel. L’image d’accueil s’affiche immédiatement, les ressources d’un jeu se préchargent quand son choix devient visible ou reçoit le focus, et la version mobile utilise des plans et recadrages plus légers. Mesurer la fluidité avant d’envisager une scène 3D temps réel. Vérifier clavier, retour navigateur, mouvements réduits, textes localisés longs et rendu mobile. La planche illustre deux raccords. Leur durée et leur fluidité doivent être évaluées dans une maquette animée ultérieure.
 
 ## Première planche et raccords
 
