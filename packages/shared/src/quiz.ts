@@ -81,7 +81,14 @@ export const quizItems = {
   shrink: {
     label: "Rétrécissement",
     category: "offense",
-    description: "Réduit le texte des réponses de l’adversaire.",
+    description:
+      "Le texte reste petit pendant la première moitié du temps, puis retrouve progressivement sa taille normale.",
+  },
+  blur: {
+    label: "Flou",
+    category: "offense",
+    description:
+      "Les réponses restent floues pendant la première moitié du temps, puis redeviennent progressivement nettes.",
   },
   flip: {
     label: "Renversement",

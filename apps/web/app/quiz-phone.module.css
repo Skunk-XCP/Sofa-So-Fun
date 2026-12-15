@@ -426,14 +426,23 @@
   }
 }
 
+/* Reserve the full label height so wrapping never shifts another touch target. */
+.quizOptions button[data-reserve]::after {
+  content: attr(data-reserve);
+  visibility: hidden;
+  grid-area: 1/1;
+}
 .shrink {
-  font-size: max(10px, 0.42em);
+  grid-area: 1/1;
+  font-size: calc(
+    1em + (var(--minimum-size, max(10px, 0.42em)) - 1em) * var(--intensity)
+  );
 }
 .controller[data-size="1"] .shrink {
-  font-size: max(12px, 0.54em);
+  --minimum-size: max(12px, 0.54em);
 }
-.controller[data-blur] .quizOptions button span {
-  filter: blur(var(--blur-strength));
+.blur {
+  filter: blur(calc(var(--blur-strength, 0.085em) * var(--intensity)));
 }
 .controller[data-blur="1"] {
   --blur-strength: 0.045em;
@@ -441,9 +450,7 @@
 .controller[data-blur="2"] {
   --blur-strength: 0.065em;
 }
-.controller[data-blur="3"] {
-  --blur-strength: 0.085em;
-}
+
 .controller[data-blur] .trial nav {
   grid-template-columns: repeat(4, 1fr);
 }

@@ -126,7 +126,7 @@ test("les lunettes ne floutent que les libellés, sur trois intensités", async 
   await expect(page.getByRole("img", { name: "Objet : Flou" })).toBeInViewport({
     ratio: 1,
   });
-  await expect(page.getByRole("button", { name: "Moyen" })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Fort" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -146,3 +146,43 @@ test("les lunettes ne floutent que les libellés, sur trois intensités", async 
     expect(await choice.boundingBox()).toEqual(box);
   }
 });
+
+for (const effect of ["blur", "shrink"]) {
+  test(
+    effect + " reste maximal à mi-parcours puis revient à la normale",
+    async ({ page }) => {
+      await page.clock.install();
+      await page.goto("/labo-sabotages?effet=" + effect);
+      await page.clock.pauseAt(
+        new Date(await page.evaluate(() => Date.now() + 250)),
+      );
+      const button = page.getByRole("group").getByRole("button").last();
+      const value = () =>
+        button.locator("span").evaluate((el, kind) => {
+          const css = getComputedStyle(el);
+          if (kind === "shrink") return parseFloat(css.fontSize);
+          return css.filter === "none" ? 0 : parseFloat(css.filter.slice(5));
+        }, effect);
+      const normal =
+        effect === "blur"
+          ? 0
+          : await button.evaluate((el) =>
+              parseFloat(getComputedStyle(el).fontSize),
+            );
+      const start = await value();
+      expect(start).not.toEqual(normal);
+      const box = await button.boundingBox();
+      await page.getByText("Démarrer").tap();
+      await page.clock.runFor(10000);
+      expect(await value()).toBeCloseTo(start, 2);
+      await page.clock.runFor(5000);
+      expect(await value()).toBeCloseTo((start + normal) / 2, 2);
+      expect(await button.boundingBox()).toEqual(box);
+      await page.clock.runFor(5000);
+      expect(await value()).toBeCloseTo(normal, 2);
+      expect(await button.boundingBox()).toEqual(box);
+      await page.getByText("Recommencer").tap();
+      expect(await value()).toBeCloseTo(start, 2);
+    },
+  );
+}

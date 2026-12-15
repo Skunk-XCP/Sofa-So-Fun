@@ -10,7 +10,7 @@ test("le guide simule une attaque sans créer de salon", async ({ page }) => {
   await page.getByText("Comment jouer ?").tap();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeInViewport({ ratio: 1 });
-  await expect(dialog.locator("option")).toHaveCount(17);
+  await expect(dialog.locator("option")).toHaveCount(18);
   const target = dialog.getByText("Player B", { exact: false });
   await page.clock.runFor(1500);
   await expect(target).toHaveAttribute("data-state", "selected");
@@ -24,7 +24,7 @@ test("le guide simule une attaque sans créer de salon", async ({ page }) => {
   await expect(target).toHaveAttribute("data-state", "idle");
   await dialog.getByRole("button", { name: "English" }).tap();
   await expect(dialog.getByRole("heading")).toHaveText("Attack");
-  for (let i = 1; i < 17; i++) {
+  for (let i = 1; i < 18; i++) {
     await dialog.locator("select").selectOption(String(i));
     await page.clock.runFor(1800);
     await expect(dialog).not.toContainText(/red planet|Mars|Jupiter/i);

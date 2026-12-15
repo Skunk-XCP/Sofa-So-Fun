@@ -3,11 +3,7 @@ import { quizItems, type QuizItem } from "@sofa/shared/quiz";
 import { createQuizGraphics } from "./quiz-sphere";
 import s from "./quiz-phone.module.css";
 
-type DisplayItem = QuizItem | "blur";
-function itemName(item: DisplayItem) {
-  return item === "blur" ? "Flou" : quizItems[item].label;
-}
-export function ItemIcon({ item }: { item: DisplayItem }) {
+export function ItemIcon({ item }: { item: QuizItem }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current?.getContext("2d");
@@ -20,7 +16,7 @@ export function ItemIcon({ item }: { item: DisplayItem }) {
   }, [item]);
   return <canvas aria-hidden="true" ref={ref} width={320} height={320} />;
 }
-export function ItemSlot({ item }: { item?: DisplayItem }) {
+export function ItemSlot({ item }: { item?: QuizItem }) {
   return (
     <footer className={s.inventory}>
       <div
@@ -28,7 +24,7 @@ export function ItemSlot({ item }: { item?: DisplayItem }) {
         data-filled={!!item}
         role="img"
         aria-label={
-          item ? "Objet : " + itemName(item) : "Emplacement d’objet vide"
+          item ? "Objet : " + quizItems[item].label : "Emplacement d’objet vide"
         }
       >
         {item ? (
@@ -46,7 +42,7 @@ export function ItemSlot({ item }: { item?: DisplayItem }) {
           </svg>
         )}
       </div>
-      <span>{item ? itemName(item) : "Objet"}</span>
+      <span>{item ? quizItems[item].label : "Objet"}</span>
     </footer>
   );
 }

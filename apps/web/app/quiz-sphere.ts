@@ -115,7 +115,7 @@ export function createQuizGraphics(c: CanvasRenderingContext2D) {
     pink = ["#ff9bdf", "#ff3184", "#ed0053", "#a50058"],
     blue = ["#abffff", "#00edfe", "#0999fb", "#1741d9"];
 
-  function icon(item: QuizItem | "blur") {
+  function icon(item: QuizItem) {
     c.save();
     if (item === "disrupt") {
       const arrow =

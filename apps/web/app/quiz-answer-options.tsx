@@ -1,5 +1,5 @@
-import { quizItems, type Sabotage } from "@sofa/shared/quiz";
-import { useRef, useState } from "react";
+import { quizStageMs, quizItems, type Sabotage } from "@sofa/shared/quiz";
+import { type CSSProperties, useRef, useState } from "react";
 import type { RoomReply } from "@sofa/shared/rooms";
 import { randomNumber } from "./mini-game-random";
 import styles from "./quiz-phone.module.css";
@@ -32,6 +32,7 @@ export function QuizAnswerOptions({
   options,
   selected,
   elapsed,
+  duration = quizStageMs.question,
   effect,
   disabled,
   locale,
@@ -40,6 +41,7 @@ export function QuizAnswerOptions({
   options: Choice[];
   selected: string | null;
   elapsed: number;
+  duration?: number;
   effect?: Sabotage;
   disabled: boolean;
   locale: string;
@@ -47,6 +49,9 @@ export function QuizAnswerOptions({
 }) {
   const pointer = useRef<{ slot: number; id: string } | null>(null);
   const [submittedStep, setSubmittedStep] = useState<number>();
+  // Derive recovery from the shared question clock, including after a resume.
+  const fading = effect === "shrink" || effect === "blur";
+  const intensity = Math.min(1, Math.max(0, 2 * (1 - elapsed / duration)));
   const perturbed = effect === "disrupt";
   const step = perturbed ? 1 + Math.floor(elapsed / 1000) : 0;
   const choices = rearrange(options, submittedStep ?? step);
@@ -55,6 +60,9 @@ export function QuizAnswerOptions({
   return (
     <div
       className={styles.quizOptions}
+      style={
+        fading ? ({ "--intensity": intensity } as CSSProperties) : undefined
+      }
       role="group"
       aria-label="Choix de réponse"
     >
@@ -82,6 +90,7 @@ export function QuizAnswerOptions({
           type="button"
           lang={locale}
           aria-label={label}
+          data-reserve={effect === "shrink" ? label : undefined}
           aria-disabled={!onAnswer || undefined}
           disabled={
             disabled || selected !== null || submittedStep !== undefined
@@ -109,15 +118,17 @@ export function QuizAnswerOptions({
           <span
             key={id}
             className={
-              effect === "shrink"
-                ? styles.shrink
-                : effect === "flip"
-                  ? styles.flip
-                  : effect === "mirror"
-                    ? styles.mirror
-                    : moving
-                      ? styles.quizShiftingChoice
-                      : undefined
+              effect === "blur" && intensity > 0
+                ? styles.blur
+                : effect === "shrink"
+                  ? styles.shrink
+                  : effect === "flip"
+                    ? styles.flip
+                    : effect === "mirror"
+                      ? styles.mirror
+                      : moving
+                        ? styles.quizShiftingChoice
+                        : undefined
             }
           >
             {effect === "reverse"

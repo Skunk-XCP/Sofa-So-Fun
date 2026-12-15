@@ -201,7 +201,8 @@ function Content({ id, t, en }: { id: DemoId; t: number; en: boolean }) {
         <QuizAnswerOptions
           options={id === "fifty" && active ? options.slice(0, 2) : options}
           selected={hit && active ? "1" : null}
-          elapsed={t}
+          elapsed={effect === "blur" || effect === "shrink" ? t - at : t}
+          duration={6000 - at}
           effect={active ? effect : undefined}
           disabled={false}
           locale={en ? "en" : "fr"}

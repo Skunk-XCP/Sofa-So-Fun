@@ -13,7 +13,14 @@ import s from "./quiz-guide.module.css";
 
 const englishItems: Record<QuizItem, [string, string]> = {
   disrupt: ["Shuffle", "Your opponent’s choices move every second."],
-  shrink: ["Shrink", "Shrinks the text of your opponent’s answers."],
+  shrink: [
+    "Shrink",
+    "Text stays small for the first half of the timer, then gradually returns to full size.",
+  ],
+  blur: [
+    "Blur",
+    "Answers stay blurry for the first half of the timer, then gradually come back into focus.",
+  ],
   flip: ["Upside down", "Rotates the text by 180 degrees."],
   mirror: ["Mirror writing", "Flips the answers horizontally."],
   reverse: ["Reverse reading", "Reverses the letters of each answer."],

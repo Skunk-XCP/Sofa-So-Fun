@@ -40,7 +40,7 @@ const samples = [
 function Comparison({ preview }: { preview: "chrono" | "shrink" | "blur" }) {
   const chrono = preview === "chrono";
   const blur = preview === "blur";
-  const [mode, setMode] = useState(2);
+  const [mode, setMode] = useState(blur ? 3 : 2);
   const [start, setStart] = useState<number>();
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -93,7 +93,11 @@ function Comparison({ preview }: { preview: "chrono" | "shrink" | "blur" }) {
                 <button
                   key={label}
                   aria-pressed={i === mode}
-                  onClick={() => setMode(i)}
+                  onClick={() => {
+                    setStart(undefined);
+                    setElapsed(0);
+                    setMode(i);
+                  }}
                 >
                   {label}
                 </button>
@@ -101,24 +105,53 @@ function Comparison({ preview }: { preview: "chrono" | "shrink" | "blur" }) {
             </nav>
           )}
         </div>
+        {!chrono && (
+          <div className={s.trial}>
+            <div className={s.timer}>
+              <button
+                disabled={mode === 0}
+                onClick={() => {
+                  setElapsed(0);
+                  setStart(performance.now());
+                }}
+              >
+                {start === undefined ? "Démarrer" : "Recommencer"}
+              </button>
+              <b>{Math.ceil(remaining / 1000)} s</b>
+              <progress
+                aria-label="Temps restant"
+                max={quizStageMs.question}
+                value={remaining}
+              />
+            </div>
+          </div>
+        )}
         <p role="status">
-          {chrono
-            ? timer.remaining === 0
-              ? "Temps écoulé"
-              : "7 secondes en moins"
-            : blur
-              ? ["Sans sabotage", "Flou léger", "Flou moyen", "Flou fort"][mode]
-              : [
-                  "Sans sabotage",
-                  "54 % · minimum 12 px",
-                  "42 % · minimum 10 px",
-                ][mode]}
+          {!chrono && start !== undefined
+            ? remaining === 0
+              ? "Retour à la normale"
+              : remaining < quizStageMs.question / 2
+                ? "Retour progressif"
+                : "Effet maximal"
+            : chrono
+              ? timer.remaining === 0
+                ? "Temps écoulé"
+                : "7 secondes en moins"
+              : blur
+                ? ["Sans sabotage", "Flou léger", "Flou moyen", "Flou fort"][
+                    mode
+                  ]
+                : [
+                    "Sans sabotage",
+                    "54 % · minimum 12 px",
+                    "42 % · minimum 10 px",
+                  ][mode]}
         </p>
         <QuizAnswerOptions
           options={samples}
           selected={null}
           elapsed={elapsed}
-          effect={chrono ? "chrono" : blur || mode === 0 ? undefined : "shrink"}
+          effect={chrono || mode > 0 ? preview : undefined}
           disabled={chrono && timer.remaining === 0}
           locale="fr"
         />
@@ -218,6 +251,7 @@ function Cycle() {
           options={effect === "fifty" ? options.slice(0, 2) : options}
           selected={effect === "double" ? "0" : null}
           elapsed={age}
+          duration={duration}
           effect={attack}
           disabled={timer.remaining === 0}
           locale="fr"
