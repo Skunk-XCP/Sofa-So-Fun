@@ -30,6 +30,7 @@ import {
 import {
   quizId,
   quizItems,
+  personalTime,
   quizStageMs,
   quizPrivateView,
   quizPublicView,
@@ -756,20 +757,25 @@ export default function RoomLab({ path }: { path: string }) {
         ),
       );
       const asking = quiz.stage === "question";
+      const timer = personalTime(privateQuiz.effect, remaining, duration);
       const effect =
         asking && privateQuiz.protected
           ? "Bouclier actif"
           : asking && privateQuiz.used === "fifty"
             ? "50/50 actif"
-            : null;
+            : asking && privateQuiz.used === "reflect"
+              ? "Miroir défensif actif"
+              : asking && privateQuiz.used === "double"
+                ? "Points ×2"
+                : null;
       return (
         <QuizPhone
           score={score ?? 0}
           number={quiz.number}
           total={quiz.total}
           item={privateQuiz.inventory}
-          remaining={remaining}
-          duration={duration}
+          remaining={timer.remaining}
+          duration={timer.duration}
           notice={notice || effect}
           onPause={
             ready
@@ -795,7 +801,7 @@ export default function RoomLab({ path }: { path: string }) {
               options={privateQuiz.options}
               selected={privateQuiz.selected}
               effect={privateQuiz.effect}
-              disabled={!ready}
+              disabled={!ready || timer.remaining <= 0}
               locale={quiz.locale}
               elapsed={duration - remaining}
               onAnswer={(id) =>

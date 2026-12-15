@@ -71,24 +71,81 @@ export const quizPublicView = z.object({
   ranking: z.array(z.object({ player: z.string(), score: z.number().int() })),
 });
 export const quizItems = {
-  disrupt: { label: "Perturbateur", target: "opponent" },
-  mirror: { label: "Miroir", target: "opponent" },
-  reverse: { label: "Lecture inversée", target: "opponent" },
-  shield: { label: "Bouclier", target: "self" },
-  fifty: { label: "50/50", target: "self" },
+  disrupt: {
+    label: "Perturbateur",
+    category: "offense",
+    description: "Mélange les réponses de l’adversaire chaque seconde.",
+  },
+  shrink: {
+    label: "Rétrécissement",
+    category: "offense",
+    description: "Réduit le texte des réponses de l’adversaire.",
+  },
+  flip: {
+    label: "Renversement",
+    category: "offense",
+    description: "Retourne les textes à 180°.",
+  },
+  mirror: {
+    label: "Miroir horizontal",
+    category: "offense",
+    description: "Reflète les réponses comme dans une glace.",
+  },
+  reverse: {
+    label: "Lecture inversée",
+    category: "offense",
+    description: "Inverse l’ordre des lettres de chaque réponse.",
+  },
+  chrono: {
+    label: "Chronophage",
+    category: "offense",
+    description: "Retire un quart du temps de réponse de l’adversaire.",
+  },
+  shield: {
+    label: "Bouclier",
+    category: "defense",
+    description: "Bloque une attaque contre toi.",
+  },
+  reflect: {
+    label: "Miroir défensif",
+    category: "defense",
+    description: "Renvoie une attaque à son auteur s’il n’est pas déjà ciblé.",
+  },
+  fifty: {
+    label: "50/50",
+    category: "bonus",
+    description: "Élimine deux mauvaises réponses pour toi.",
+  },
+  double: {
+    label: "Multiplicateur ×2",
+    category: "bonus",
+    description: "Double tes points si tu réponds juste.",
+  },
 } as const;
 const quizItem = z.enum(Object.keys(quizItems) as (keyof typeof quizItems)[]);
 export type Sabotage = {
   [
     K in keyof typeof quizItems
-  ]: (typeof quizItems)[K]["target"] extends "opponent" ? K : never;
+  ]: (typeof quizItems)[K]["category"] extends "offense" ? K : never;
 }[keyof typeof quizItems];
 export function isSabotage(item: QuizItem | undefined): item is Sabotage {
-  return item !== undefined && quizItems[item].target === "opponent";
+  return item !== undefined && quizItems[item].category === "offense";
 }
 export const sabotageIds = quizItem.options.filter(isSabotage);
 export type QuizItem = z.infer<typeof quizItem>;
 export const quizItemIds = quizItem.options;
+
+export function personalTime(
+  effect: Sabotage | undefined,
+  remaining: number,
+  duration: number,
+) {
+  const penalty = effect === "chrono" ? duration / 4 : 0;
+  return {
+    remaining: Math.max(0, remaining - penalty),
+    duration: duration - penalty,
+  };
+}
 
 export const quizPrivateView = z.object({
   options: z.array(option),

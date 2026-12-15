@@ -11,7 +11,7 @@ export type GameRecipe = {
 export type GameInstance = {
   initialDuration?: number;
   required: () => readonly string[];
-  action: (player: string, command: string) => boolean;
+  action: (player: string, command: string, remainingMs?: number) => boolean;
   sabotage?: (
     player: string,
     target: string,

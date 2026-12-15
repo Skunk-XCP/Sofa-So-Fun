@@ -126,6 +126,57 @@ export function createQuizGraphics(c: CanvasRenderingContext2D) {
       c.restore();
       candy(arrow, pink);
       oval(85, 51, 17, 5, "#ffffffbc", 0.55);
+    } else if (item === "shrink") {
+      for (let i = 0; i < 4; i++) {
+        c.rotate(Math.PI / 2);
+        candy(
+          "M-126 -95L-95 -126L-52 -83L-26 -108V-26H-108L-83 -52Z",
+          i % 2 ? pink : gold,
+          -125,
+          -25,
+        );
+      }
+    } else if (item === "flip") {
+      candy(
+        "M-128 -18A123 123 0 0 1 101 -65L135 -83L121 12L37 -31L68 -46A82 82 0 0 0 -87 -12Z",
+        gold,
+        -120,
+        12,
+      );
+      candy("M-76 -14H76V33H25V128H-25V33H-76Z", blue, -14, 128);
+    } else if (item === "chrono") {
+      candy(
+        "M-76 -104H76Q76 -34 22 0Q76 34 76 104H-76Q-76 34 -22 0Q-76 -34 -76 -104Z",
+        blue,
+      );
+      candy("M-48 -60H48L6 0V52L56 90H-56L-6 52V0Z", gold);
+      for (const y of [-109, 108]) {
+        c.save();
+        c.translate(0, y);
+        candy("M-98 -17H98V17H-98Z", pink, -17, 17);
+        c.restore();
+      }
+      star(77, -48, 32);
+    } else if (item === "double") {
+      c.save();
+      c.rotate(-0.16);
+      candy(
+        "M-138 -29L-108 -59L-77 -25L-47 -59L-19 -29L-49 3L-19 35L-47 65L-77 33L-108 65L-138 35L-106 3Z",
+        pink,
+      );
+      candy(
+        "M-1 -51Q6 -116 75 -104Q139 -99 123 -38Q116 -12 54 46H125V90H-4V47L69 -29Q94 -64 58 -62Q42 -62 39 -38Z",
+        gold,
+      );
+      c.restore();
+      star(109, -88, 27);
+    } else if (item === "reflect") {
+      candy(
+        "M0 -120Q46 -78 108 -73Q110 57 0 126Q-110 57 -108 -73Q-46 -78 0 -120",
+        ["#ffa5f6", "#7e25ff", "#471199"],
+      );
+      candy("M-122 -12L-33 -86V-43Q113 -54 65 78Q51 2 -33 7V53Z", gold);
+      star(84, -77, 30);
     } else if (item === "mirror") {
       c.save();
       c.rotate(0.35);

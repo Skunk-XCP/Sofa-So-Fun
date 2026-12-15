@@ -52,17 +52,7 @@ export function SabotagePanel({
         <p aria-label="Temps pour jouer">{seconds} s</p>
       </header>
       {held ? (
-        <p>
-          {item === "shield"
-            ? "Bloque tout sabotage à la prochaine question."
-            : item === "fifty"
-              ? "Élimine deux mauvaises réponses à la prochaine question."
-              : item === "mirror"
-                ? "Choisis un joueur pour refléter ses réponses dans un miroir."
-                : item === "reverse"
-                  ? "Choisis un joueur pour inverser l’ordre des lettres."
-                  : "Choisis un joueur pour mélanger ses réponses."}
-        </p>
+        <p>{quizItems[item].description}</p>
       ) : (
         <p>
           {used
@@ -112,7 +102,9 @@ export function SabotagePanel({
             ? "Activer mon bouclier"
             : item === "fifty"
               ? "Activer le 50/50"
-              : "Lancer"}
+              : offensive
+                ? "Lancer"
+                : "Activer " + quizItems[item].label}
         </button>
       )}
       {held && <p>Sans action, tu gardes ton objet.</p>}

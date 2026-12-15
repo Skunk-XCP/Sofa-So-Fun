@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { sabotageIds, quizItems } from "@sofa/shared/quiz";
+import { quizItemIds, quizItems } from "@sofa/shared/quiz";
 test.use({
   viewport: { width: 320, height: 568 },
   isMobile: true,
@@ -31,9 +31,31 @@ test("chaque sabotage dure cinq secondes sans vote et le labo boucle", async ({
     await page.getByRole("progressbar").getAttribute("value"),
   );
   await page.clock.runFor(Math.ceil(remaining) + 60);
-  for (const id of sabotageIds.slice(1)) {
+  for (const id of quizItemIds.slice(1)) {
     await expect(title).toHaveText(quizItems[id].label);
-    await expect(choices).toHaveCount(4);
+    await expect(choices).toHaveCount(id === "fifty" ? 2 : 4);
+    if (id === "shrink") {
+      expect(
+        await choices
+          .first()
+          .locator("span")
+          .evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+      ).toBeLessThan(18);
+      expect(
+        (await choices.first().boundingBox())!.height,
+      ).toBeGreaterThanOrEqual(44);
+    }
+    if (id === "flip")
+      await expect(choices.first().locator("span")).toHaveCSS(
+        "transform",
+        "matrix(-1, 0, 0, -1, 0, 0)",
+      );
+    if (id === "chrono") {
+      await page.clock.runFor(3800);
+      await expect(choices.first()).toBeDisabled();
+      await page.clock.runFor(1200);
+      continue;
+    }
     await expect(page.getByRole("img")).toBeInViewport({ ratio: 1 });
     if (id === "mirror")
       await expect(choices.first().locator("span")).toHaveCSS(
@@ -45,4 +67,8 @@ test("chaque sabotage dure cinq secondes sans vote et le labo boucle", async ({
     await page.clock.runFor(5000);
   }
   await expect(title).toHaveText("Perturbateur");
+  await page.getByRole("button", { name: "Défense" }).tap();
+  await expect(title).toHaveText("Bouclier");
+  await page.getByRole("button", { name: "Bonus" }).tap();
+  await expect(title).toHaveText("50/50");
 });

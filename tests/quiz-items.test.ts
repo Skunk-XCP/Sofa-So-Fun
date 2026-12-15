@@ -87,3 +87,48 @@ it.each(sabotageIds)("le bouclier bloque %s", (effect) => {
   g.onDeadline!();
   expect(g.privateView("1").effect).toBeUndefined();
 });
+
+it.each(sabotageIds)("renvoie %s à son auteur", (effect) => {
+  const g = interlude([effect, "reflect"]);
+  expect(g.sabotage!("1", "0")).toBe("objet_indisponible");
+  expect(g.sabotage!("1", "1")).toBe("ok");
+  expect(g.sabotage!("0", "1")).toBe("ok");
+  g.onDeadline!();
+  expect(g.privateView("0").effect).toBe(effect);
+  expect(g.privateView("1").effect).toBeUndefined();
+});
+it("privilégie une attaque directe au renvoi sans cumul", () => {
+  const g = interlude(["disrupt", "reflect", "shrink"]);
+  g.sabotage!("0", "1");
+  g.sabotage!("1", "1");
+  g.sabotage!("2", "0");
+  g.onDeadline!();
+  expect(g.privateView("0").effect).toBe("shrink");
+  expect(g.privateView("1").effect).toBeUndefined();
+});
+it("ferme à 15 s pour la cible uniquement", () => {
+  const g = interlude(["chrono", "shield", "chrono", "shield"]);
+  g.sabotage!("0", "1");
+  g.sabotage!("2", "3");
+  g.onDeadline!();
+  expect(g.action("1", "piano:0", 5001)).toBe(true);
+  expect(g.action("3", "piano:0", 5000)).toBe(false);
+  expect(g.action("0", "piano:0", 3000)).toBe(true);
+});
+it("double uniquement les points gagnés par le propriétaire", () => {
+  const g = interlude(["double", "double", "shield"]);
+  expect(g.sabotage!("0", "1")).toBe("objet_indisponible");
+  g.sabotage!("0", "0");
+  g.sabotage!("1", "1");
+  g.onDeadline!();
+  g.action("0", "piano:1");
+  g.action("1", "piano:0");
+  g.action("2", "piano:1");
+  g.onDeadline!();
+  g.onDeadline!();
+  expect(g.publicView().ranking).toEqual([
+    { player: "0", score: 2 },
+    { player: "2", score: 1 },
+    { player: "1", score: 0 },
+  ]);
+});

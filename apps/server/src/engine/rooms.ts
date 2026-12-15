@@ -551,7 +551,7 @@ export function createRoomEngine(
           match.epoch !== c.epoch ||
           match.phase !== "running" ||
           !available(p) ||
-          !match.game.action(p.id, c.action)
+          !match.game.action(p.id, c.action, (match.endsAt ?? now) - now)
         )
           return playerOnly;
         break;

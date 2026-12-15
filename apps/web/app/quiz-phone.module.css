@@ -425,3 +425,49 @@
     gap: 9px;
   }
 }
+
+.shrink {
+  font-size: max(12px, 0.54em);
+}
+.flip {
+  display: inline-block;
+  transform: rotate(180deg);
+}
+
+.trial nav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.trial nav button {
+  padding: 0 4px;
+  font-size: 14px;
+}
+.trial nav button[aria-pressed="true"] {
+  background: #194eaa;
+  border-color: #76deff;
+  box-shadow: 0 0 12px #0876ff77;
+}
+@media (max-height: 700px) {
+  .controller:has(.trial) {
+    gap: 7px;
+    padding-block: 8px;
+  }
+  .trial button {
+    min-height: 34px;
+    padding: 4px 10px;
+  }
+  .trial ~ p[role="status"] {
+    font-size: 13px;
+  }
+  .trial ~ .quizOptions button {
+    min-height: 44px;
+  }
+  .trial ~ .quizOptions {
+    gap: 8px;
+  }
+  .trial nav {
+    margin-bottom: 4px;
+  }
+}

@@ -4,6 +4,7 @@ import {
   quizId,
   quizItemIds,
   isSabotage,
+  personalTime,
   type Sabotage,
   quizPresenters,
   quizStageMs,
@@ -29,7 +30,7 @@ export const quizSabotage: GameDefinition = {
     );
     const outcomes = new Map<string, "win" | "loss">();
     const rewards = new Map<string, QuizItem>();
-    const reserved = new Map<string, Sabotage>();
+    const reserved = new Map<string, { effect: Sabotage; source: string }>();
     const used = new Map<string, QuizItem>();
     const half = new Map<string, string[]>();
     function choices(player: string) {
@@ -83,7 +84,7 @@ export const quizSabotage: GameDefinition = {
         ? quizStageMs.countdown
         : undefined,
       required: () => [...required],
-      action(player, choice) {
+      action(player, choice, remainingMs = quizStageMs.question) {
         if (recipe.miniRewards && required.has(player)) {
           if (
             stage === "mini" &&
@@ -105,6 +106,8 @@ export const quizSabotage: GameDefinition = {
         if (
           stage !== "question" ||
           !required.has(player) ||
+          personalTime(affected.get(player), remainingMs, quizStageMs.question)
+            .remaining <= 0 ||
           answers.has(player)
         )
           return false;
@@ -124,7 +127,7 @@ export const quizSabotage: GameDefinition = {
         if (isSabotage(item)) {
           if (player === target) return "objet_indisponible";
           if (reserved.has(target)) return "cible_prise";
-          reserved.set(target, item);
+          reserved.set(target, { effect: item, source: player });
         } else if (player !== target) return "objet_indisponible";
         used.set(player, item);
         items.delete(player);
@@ -151,7 +154,11 @@ export const quizSabotage: GameDefinition = {
           const { correct } = current();
           for (const [player, choice] of answers) {
             if (choice === correct.id)
-              scores.set(player, (scores.get(player) ?? 0) + 1);
+              scores.set(
+                player,
+                (scores.get(player) ?? 0) +
+                  (used.get(player) === "double" ? 2 : 1),
+              );
           }
           stage = "reveal";
           return quizStageMs.reveal;
@@ -197,8 +204,14 @@ export const quizSabotage: GameDefinition = {
           return quizStageMs.interlude;
         }
         if (stage === "interlude") {
-          for (const [id, effect] of reserved)
-            if (used.get(id) !== "shield") affected.set(id, effect);
+          for (const [id, { effect, source }] of reserved) {
+            if (used.get(id) === "shield") continue;
+            if (used.get(id) === "reflect") {
+              // Direct reservations take precedence. No stacks or reflection chains.
+              if (required.has(source) && !reserved.has(source))
+                affected.set(source, effect);
+            } else affected.set(id, effect);
+          }
           reserved.clear();
         }
         draw = undefined;

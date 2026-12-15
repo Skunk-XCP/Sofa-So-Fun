@@ -64,6 +64,13 @@ export function QuizAnswerOptions({
             {quizItems[effect].label}{" "}
             {effect === "reverse" ? "active" : "actif"}
           </strong>
+          {effect === "chrono" && (
+            <span>
+              {disabled && selected === null
+                ? "Temps écoulé"
+                : "Temps de réponse réduit de 25 %"}
+            </span>
+          )}
           {perturbed && (
             <span>Les réponses changent de place chaque seconde.</span>
           )}
@@ -102,11 +109,15 @@ export function QuizAnswerOptions({
           <span
             key={id}
             className={
-              effect === "mirror"
-                ? styles.mirror
-                : moving
-                  ? styles.quizShiftingChoice
-                  : undefined
+              effect === "shrink"
+                ? styles.shrink
+                : effect === "flip"
+                  ? styles.flip
+                  : effect === "mirror"
+                    ? styles.mirror
+                    : moving
+                      ? styles.quizShiftingChoice
+                      : undefined
             }
           >
             {effect === "reverse"
@@ -125,7 +136,9 @@ export function QuizAnswerOptions({
           )}
         </button>
       ))}
-      {selected !== null && <p role="status">Réponse enregistrée.</p>}
+      {onAnswer && selected !== null && (
+        <p role="status">Réponse enregistrée.</p>
+      )}
     </div>
   );
 }
