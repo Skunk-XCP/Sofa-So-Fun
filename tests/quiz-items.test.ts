@@ -10,6 +10,11 @@ import {
 const draw = vi.hoisted(() => vi.fn(() => 0));
 vi.mock("node:crypto", () => ({ randomInt: draw }));
 
+function openAnswers(game: ReturnType<typeof quizSabotage.create>) {
+  expect(game.onDeadline!()).toBe(quizStageMs.reading);
+  expect(game.privateView("0").options).toEqual([]);
+  expect(game.onDeadline!()).toBe(quizStageMs.question);
+}
 function interlude(items: QuizItem[]) {
   const ids = items.map((_, i) => String(i));
   const game = quizSabotage.create(ids, "fr", {
@@ -35,7 +40,7 @@ it.each([true, false])(
     expect(game.sabotage!("2", "1")).toBe("objet_indisponible");
     expect(game.sabotage!("2", "2")).toBe("ok");
     expect(game.publicView()).not.toHaveProperty("protected");
-    game.onDeadline!();
+    openAnswers(game);
     const view = game.privateView("2");
     expect(game.privateView("1").protected).toBe(true);
     expect(game.privateView("1").effect).toBeUndefined();
@@ -55,7 +60,7 @@ it("permet de se protéger et garde un objet non utilisé", () => {
   const game = interlude(["shield", "shield"]);
   expect(game.sabotage!("0", "0")).toBe("ok");
   expect(game.sabotage!("1", "0")).toBe("objet_indisponible");
-  game.onDeadline!();
+  openAnswers(game);
   expect(game.privateView("1").inventory).toBe("shield");
   expect(game.privateView("0").protected).toBe(true);
   expect(game.sabotage!("1", "1")).toBe("objet_indisponible");
@@ -71,7 +76,7 @@ it.each(sabotageIds)(
     expect(g.sabotage!("2", "1")).toBe("cible_prise");
     expect(g.privateView("2").inventory).toBe("mirror");
     expect(g.privateView("1").effect).toBeUndefined();
-    g.onDeadline!();
+    openAnswers(g);
     expect(g.privateView("1").effect).toBe(effect);
     expect(g.privateView("0").effect).toBeUndefined();
     expect(g.publicView()).not.toHaveProperty("effect");
@@ -84,7 +89,7 @@ it.each(sabotageIds)("le bouclier bloque %s", (effect) => {
   const g = interlude([effect, "shield"]);
   expect(g.sabotage!("1", "1")).toBe("ok");
   expect(g.sabotage!("0", "1")).toBe("ok");
-  g.onDeadline!();
+  openAnswers(g);
   expect(g.privateView("1").effect).toBeUndefined();
 });
 
@@ -93,7 +98,7 @@ it.each(sabotageIds)("renvoie %s à son auteur", (effect) => {
   expect(g.sabotage!("1", "0")).toBe("objet_indisponible");
   expect(g.sabotage!("1", "1")).toBe("ok");
   expect(g.sabotage!("0", "1")).toBe("ok");
-  g.onDeadline!();
+  openAnswers(g);
   expect(g.privateView("0").effect).toBe(effect);
   expect(g.privateView("1").effect).toBeUndefined();
 });
@@ -102,7 +107,7 @@ it("privilégie une attaque directe au renvoi sans cumul", () => {
   g.sabotage!("0", "1");
   g.sabotage!("1", "1");
   g.sabotage!("2", "0");
-  g.onDeadline!();
+  openAnswers(g);
   expect(g.privateView("0").effect).toBe("shrink");
   expect(g.privateView("1").effect).toBeUndefined();
 });
@@ -110,7 +115,7 @@ it("ferme à 13 s pour la cible uniquement", () => {
   const g = interlude(["chrono", "shield", "chrono", "shield"]);
   g.sabotage!("0", "1");
   g.sabotage!("2", "3");
-  g.onDeadline!();
+  openAnswers(g);
   expect(g.action("1", "piano:0", 7001)).toBe(true);
   expect(g.action("3", "piano:0", 7000)).toBe(false);
   expect(g.action("0", "piano:0", 3000)).toBe(true);
@@ -120,7 +125,7 @@ it("double uniquement les points gagnés par le propriétaire", () => {
   expect(g.sabotage!("0", "1")).toBe("objet_indisponible");
   g.sabotage!("0", "0");
   g.sabotage!("1", "1");
-  g.onDeadline!();
+  openAnswers(g);
   g.action("0", "piano:1", 18000);
   g.action("1", "piano:0");
   g.action("2", "piano:1", 17999);
@@ -137,7 +142,7 @@ it("réserve le bonus aux bonnes réponses avant 2 s et attend la révélation",
   const g = interlude(["double", "chrono", "shield", "shield", "shield"]);
   g.sabotage!("0", "0");
   g.sabotage!("1", "2");
-  g.onDeadline!();
+  openAnswers(g);
   expect(g.action("0", "piano:1", 18001)).toBe(true);
   g.action("1", "piano:0", 19999);
   g.action("2", "piano:1", 18001);

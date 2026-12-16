@@ -196,9 +196,10 @@
 }
 .quizOptions:not(:has(button[aria-pressed="true"]))::after {
   content: "";
-  height: 1.2rem;
+  flex: 0 0 1.2rem;
 }
 .quizOptions button ~ p {
+  flex: 0 0 1.2rem;
   line-height: 1.2rem;
 }
 .quizOptions button {

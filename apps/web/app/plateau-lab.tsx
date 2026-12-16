@@ -8,7 +8,7 @@ export const meta = () => [
   { title: "Test du plateau | Sofa So Fun" },
   { name: "robots", content: "noindex" },
 ];
-const scenes = ["intro", "question", "suspense", "reveal"] as const;
+const scenes = ["intro", "reading", "question", "suspense", "reveal"] as const;
 // Start directly on the host's line before the first question.
 const duration = (i: number) => (i === 0 ? 5500 : quizStageMs[scenes[i]]);
 export default function PlateauLab() {
@@ -58,7 +58,7 @@ export default function PlateauLab() {
         number: 1,
         total: 4,
         eligible: 2,
-        answered: index < 2 ? 0 : 2,
+        answered: index < 3 ? 0 : 2,
         wrong: 1,
         ranking: [],
         correct:

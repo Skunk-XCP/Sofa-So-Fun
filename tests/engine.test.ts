@@ -457,6 +457,7 @@ describe("moteur multijoueur", () => {
       }).ok,
     ).toBe(false);
     jump(quizStageMs.intro);
+    jump(quizStageMs.reading);
     const first = match();
     const presenter = first.view.presenter;
     expect(["Vince Volt", "Jojo Boom"]).toContain(presenter);
@@ -526,6 +527,7 @@ describe("moteur multijoueur", () => {
     expect(host.submit({ ...answer, epoch: match().epoch }).ok).toBe(false);
 
     jump(quizStageMs.reveal);
+    jump(quizStageMs.reading);
     expect(match().view.presenter).toBe(presenter);
     expect(match().view).toMatchObject({ stage: "question", number: 2 });
     expect(match().view).not.toHaveProperty("correct");
@@ -536,6 +538,7 @@ describe("moteur multijoueur", () => {
     jump(quizStageMs.suspense);
     expect(match().view).toMatchObject({ stage: "reveal", number: 2 });
     jump(quizStageMs.reveal);
+    jump(quizStageMs.reading);
     jump(20_000);
     jump(quizStageMs.suspense);
     expect(match().view).toMatchObject({ stage: "reveal", number: 3 });
@@ -574,6 +577,7 @@ describe("moteur multijoueur", () => {
     expect(match().view).toMatchObject({ stage: "interlude" });
     expect(host.self.view?.sabotage).toMatchObject({ held: false });
     jump(5_000);
+    jump(quizStageMs.reading);
     expect(match().view).toMatchObject({ stage: "question", number: 4 });
     expect(match().view).not.toHaveProperty("draw");
     jump(20_000);
@@ -611,7 +615,12 @@ describe("moteur multijoueur", () => {
     for (const ms of [
       quizStageMs.intro,
       ...Array(3)
-        .fill([quizStageMs.question, quizStageMs.suspense, quizStageMs.reveal])
+        .fill([
+          quizStageMs.reading,
+          quizStageMs.question,
+          quizStageMs.suspense,
+          quizStageMs.reveal,
+        ])
         .flat(),
       quizStageMs.wheel,
       3_000,
@@ -641,6 +650,10 @@ describe("moteur multijoueur", () => {
     const rejectedAtDeadline = { ...fire(), target: host.self.id };
     jump(5_000);
     expect(rival.submit(rejectedAtDeadline).ok).toBe(false);
+    expect(match().view.stage).toBe("reading");
+    expect(target.self.view?.options).toEqual([]);
+    expect(target.self.view?.effect).toBeUndefined();
+    jump(quizStageMs.reading);
     expect(match()).toMatchObject({
       remaining: 20_000,
       view: { stage: "question", number: 4 },
@@ -779,6 +792,10 @@ describe("moteur multijoueur", () => {
       }).ok,
     ).toBe(true);
     jump(5_000);
+    expect(match().view.stage).toBe("reading");
+    expect(target.self.view?.options).toEqual([]);
+    expect(target.self.view?.effect).toBeUndefined();
+    jump(quizStageMs.reading);
     expect(match()).toMatchObject({
       remaining: 20_000,
       view: { stage: "question", number: 4 },
@@ -793,4 +810,67 @@ describe("moteur multijoueur", () => {
     expect(target.self.view?.effect).toBe("disrupt");
     expect(tv.room.match?.view).not.toHaveProperty("effect");
   });
+});
+
+it("masque les choix pendant 4 s et mesure le bonus uniquement après ouverture", () => {
+  const { host, actor, join, pair, jump, match } = fixture();
+  const jo = actor(),
+    tv = actor();
+  join(jo, "Jo");
+  pair(tv);
+  host.submit({ type: "select", game: "quiz-sabotage" });
+  startTogether(host, [jo]);
+  jump(quizStageMs.intro);
+  expect(tv.room.match?.view).toMatchObject({
+    stage: "reading",
+    question: "Combien de bras a une pieuvre ?",
+  });
+  const send = (p: typeof host, epoch = match().epoch) =>
+    p.submit({ type: "action", match: match().id, epoch, action: "octopus:1" })
+      .ok;
+  const old = match().epoch;
+  jump(3999);
+  expect(jo.self.view?.options).toEqual([]);
+  expect(send(jo)).toBe(false);
+  jump(1);
+  expect(match().remaining).toBe(20000);
+  expect(host.self.view?.options).toHaveLength(4);
+  expect(send(jo, old)).toBe(false);
+  jump(1999);
+  expect(send(jo)).toBe(true);
+  jump(1);
+  expect(send(host)).toBe(true);
+  jump(18000);
+  jump(quizStageMs.suspense);
+  expect(jo.self.view?.gain).toMatchObject({ points: 2, rapid: true });
+  expect(host.self.view?.gain).toMatchObject({ points: 1, rapid: false });
+});
+
+it("suspend la lecture sans exposer les réponses pendant la reprise", () => {
+  const { host, actor, join, pair, jump, match } = fixture();
+  const jo = actor();
+  join(jo, "Jo");
+  pair(actor());
+  host.submit({ type: "select", game: "quiz-sabotage" });
+  startTogether(host, [jo]);
+  jump(quizStageMs.intro);
+  jump(1500);
+  host.submit({ type: "pause", match: match().id });
+  expect(match().remaining).toBe(2500);
+  jump(30000);
+  for (const player of [host, jo])
+    player.submit({
+      type: "ready",
+      match: match().id,
+      epoch: match().epoch,
+      ready: true,
+    });
+  jump(timings.resume);
+  jump(2499);
+  expect(match().view.stage).toBe("reading");
+  expect(jo.self.view?.options).toEqual([]);
+  jump(1);
+  expect(match().view.stage).toBe("question");
+  expect(match().remaining).toBe(20000);
+  expect(jo.self.view?.options).toHaveLength(4);
 });

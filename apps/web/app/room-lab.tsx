@@ -8,7 +8,7 @@ import { QuizGuide } from "./quiz-guide";
 import { QuizPhone } from "./quiz-phone";
 import { QuizStage } from "./quiz-stage";
 import { QuizReward } from "./quiz-reward";
-import { QuizAnswerOptions } from "./quiz-answer-options";
+import { ReadingSlots, QuizAnswerOptions } from "./quiz-answer-options";
 import { Exchange, SabotagePanel } from "./quiz-interlude";
 
 import { QuizMiniGame, QuizWheel } from "./quiz-mini-game";
@@ -42,6 +42,7 @@ import {
   quizItems,
   personalTime,
   quizStageMs,
+  questionDisplayMs,
   quizPrivateView,
   quizPublicView,
   type QuizLocale,
@@ -880,7 +881,8 @@ function ConnectedRoom({ path }: { path: string }) {
     if (
       match.phase === "running" &&
       privateQuiz &&
-      (quiz.stage === "question" ||
+      (quiz.stage === "reading" ||
+        quiz.stage === "question" ||
         quiz.stage === "intro" ||
         quiz.stage === "suspense" ||
         quiz.stage === "reveal")
@@ -896,6 +898,7 @@ function ConnectedRoom({ path }: { path: string }) {
         ),
       );
       const asking = quiz.stage === "question";
+      const reading = quiz.stage === "reading";
       const timer = personalTime(privateQuiz.effect, remaining, duration);
       const effect =
         asking && privateQuiz.protected
@@ -913,8 +916,16 @@ function ConnectedRoom({ path }: { path: string }) {
           number={quiz.number}
           total={quiz.total}
           item={privateQuiz.inventory}
-          remaining={timer.remaining}
-          duration={timer.duration}
+          remaining={
+            reading ? remaining + quizStageMs.question : timer.remaining
+          }
+          duration={
+            reading
+              ? questionDisplayMs
+              : asking
+                ? timer.duration + quizStageMs.reading
+                : timer.duration
+          }
           notice={notice || effect}
           onPause={
             ready
@@ -934,7 +945,9 @@ function ConnectedRoom({ path }: { path: string }) {
               : undefined
           }
         >
-          {asking ? (
+          {reading ? (
+            <ReadingSlots locale={quiz.locale} />
+          ) : asking ? (
             <QuizAnswerOptions
               key={`${match.id}:${quiz.number}`}
               options={privateQuiz.options}

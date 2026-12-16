@@ -8,6 +8,7 @@ import {
   type Sabotage,
   quizPresenters,
   quizStageMs,
+  rapidBonusMs,
 } from "@sofa/shared/quiz";
 import type { MiniGameId, QuizItem } from "@sofa/shared/quiz";
 import type { GameDefinition } from "./games";
@@ -143,7 +144,7 @@ export const quizSabotage: GameDefinition = {
         if (!choices(player).some(({ id }) => id === choice)) return false;
         answers.set(player, {
           choice,
-          rapid: quizStageMs.question - remainingMs < 2_000,
+          rapid: quizStageMs.question - remainingMs < rapidBonusMs,
         });
         return true;
       },
@@ -177,6 +178,10 @@ export const quizSabotage: GameDefinition = {
       },
       onDeadline() {
         if (stage === "intro") {
+          stage = "reading";
+          return quizStageMs.reading;
+        }
+        if (stage === "reading") {
           stage = "question";
           return quizStageMs.question;
         }
@@ -257,7 +262,7 @@ export const quizSabotage: GameDefinition = {
         }
         draw = undefined;
         index++;
-        stage = "question";
+        stage = "reading";
         answers.clear();
         const { options, correct } = current();
         const distractors = options.filter((o) => o.id !== correct.id);
@@ -267,7 +272,7 @@ export const quizSabotage: GameDefinition = {
               correct.id,
               distractors[randomInt(distractors.length)].id,
             ]);
-        return quizStageMs.question;
+        return quizStageMs.reading;
       },
       onResume: () => (stage === "mini" ? quizStageMs.mini : undefined),
       onLeave(player) {

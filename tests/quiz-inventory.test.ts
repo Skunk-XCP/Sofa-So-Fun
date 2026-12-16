@@ -21,6 +21,7 @@ it("conserve un objet inutilisé jusqu’au deuxième mini-jeu sans le révéler
   };
   function round() {
     for (let n = 0; n < 3; n++) {
+      advance("reading");
       advance("question");
       advance("suspense");
       advance("reveal");
@@ -47,6 +48,7 @@ it("conserve un objet inutilisé jusqu’au deuxième mini-jeu sans le révéler
   expect(game.publicView()).not.toHaveProperty("inventory");
   advance("interlude");
   expect(game.privateView("A").inventory).toBe(held);
+  advance("reading");
   advance("question");
   expect(game.privateView("A").inventory).toBe(held);
 });

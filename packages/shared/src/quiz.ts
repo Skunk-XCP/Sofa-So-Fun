@@ -12,6 +12,7 @@ export const wheelTiming = {
 export const rewardBrakeMs = 3_800;
 export const quizStageMs = {
   intro: 13500,
+  reading: 4_000,
   question: 20_000,
   suspense: 6800,
   reveal: 11400,
@@ -23,6 +24,9 @@ export const quizStageMs = {
   rewardReveal: rewardBrakeMs + 1_500,
   interlude: 5_000,
 } as const;
+// The TV shows one continuous timer. Scoring and items only use the answer phase.
+export const questionDisplayMs = quizStageMs.reading + quizStageMs.question;
+export const rapidBonusMs = 2000;
 export const miniGameIds = [
   "memory",
   "cups",
@@ -53,6 +57,7 @@ export const quizPublicView = z.object({
   stage: z.enum([
     "intro",
     "suspense",
+    "reading",
     "question",
     "reveal",
     "wheel",

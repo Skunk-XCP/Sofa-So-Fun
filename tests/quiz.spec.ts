@@ -10,7 +10,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
   browser,
   page,
 }) => {
-  test.setTimeout(270_000);
+  test.setTimeout(290_000);
   const shield =
     process.env.SOFA_SABOTAGE_TEST_SHIELD === "1" &&
     process.env.SOFA_SABOTAGE_FAST_TEST === "1";
@@ -180,7 +180,13 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       const timer = tv.getByRole("progressbar", { name: "Temps restant" });
       await expect(timer).toBeInViewport({ ratio: 1 });
       await expect(timer).toHaveCSS("direction", "rtl");
-      await expect(timer).toHaveAttribute("max", "20000");
+      await expect(timer).toHaveAttribute("max", "24000");
+      for (const phone of [page, guest]) {
+        const slots = phone.getByRole("group");
+        await expect(slots.locator("button:disabled")).toHaveCount(4);
+        await expect(slots).toHaveText("");
+        await expect(phone.getByText("Eight")).toHaveCount(0);
+      }
       const initial = Number(await timer.getAttribute("value"));
       await expect
         .poll(async () => Number(await timer.getAttribute("value")))
@@ -267,7 +273,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
         timeout: 10_000,
       });
       const wheel = tv.getByRole("heading", { name: "Roue des mini-jeux" });
-      await expect(wheel).toBeVisible({ timeout: 85_000 });
+      await expect(wheel).toBeVisible({ timeout: 95_000 });
       const disc = tv.locator("[data-spinning]");
       const box = await disc.boundingBox();
       if (!box) throw Error("Roue absente");

@@ -28,6 +28,25 @@ function rearrange(options: Choice[], steps: number) {
   return shuffled;
 }
 
+// Keep the answer grid in place without rendering hidden choices or answer IDs.
+export function ReadingSlots({ locale }: { locale: string }) {
+  const label =
+    locale === "en"
+      ? "Answers unlock after reading"
+      : "Réponses disponibles après la lecture";
+  return (
+    <div className={styles.quizOptions} role="group" aria-label={label}>
+      {[1, 2, 3, 4].map((n) => (
+        <button
+          type="button"
+          disabled
+          key={n}
+          aria-label={(locale === "en" ? "Answer " : "Réponse ") + n}
+        />
+      ))}
+    </div>
+  );
+}
 export function QuizAnswerOptions({
   options,
   selected,

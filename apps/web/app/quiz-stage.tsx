@@ -1,6 +1,10 @@
 import { useRef, memo, type CSSProperties } from "react";
 import { seating, type Players } from "./seating";
-import { quizStageMs, type quizPublicView } from "@sofa/shared/quiz";
+import {
+  questionDisplayMs,
+  quizStageMs,
+  type quizPublicView,
+} from "@sofa/shared/quiz";
 import { QuizScores } from "./quiz-scores";
 import { PresenterEntrance } from "./presenter-entrance";
 import { Presenter } from "./presenter";
@@ -95,10 +99,16 @@ export function QuizStage({
 }: Props) {
   const { stage, correct } = quiz;
   const intro = stage === "intro";
-  const question = stage === "question";
-  const elapsed = quizStageMs[stage] - remaining;
+  const reading = stage === "reading";
+  const question = reading || stage === "question";
+  const displayRemaining = reading
+    ? remaining + quizStageMs.question
+    : remaining;
+  const elapsed = question
+    ? questionDisplayMs - displayRemaining
+    : quizStageMs[stage] - remaining;
   const start = useRef(intro ? elapsed : 0);
-  const seconds = Math.ceil(remaining / 1000);
+  const seconds = Math.ceil(displayRemaining / 1000);
 
   const candidates = intro && elapsed >= 3500 && remaining > 5500;
   const handoff = stage === "reveal" && remaining <= 7000;
@@ -207,7 +217,7 @@ export function QuizStage({
       className={s.stage}
       data-exiting={buildUp && clearing}
       data-host-side={onRight ? "right" : "left"}
-      data-scene={finished ? "scores" : stage}
+      data-scene={finished ? "scores" : question ? "question" : stage}
       data-focus={
         candidates ? "players" : spotlight && !clearing ? "presenter" : "panel"
       }
@@ -280,8 +290,8 @@ export function QuizStage({
               <progress
                 aria-label="Temps restant"
                 aria-valuetext={seconds + " s"}
-                value={remaining}
-                max={quizStageMs.question}
+                value={displayRemaining}
+                max={questionDisplayMs}
               />
               <small>
                 Réponses reçues : {quiz.answered} / {quiz.eligible}

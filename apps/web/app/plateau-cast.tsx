@@ -1,8 +1,8 @@
 import { createElement, useEffect, useState } from "react";
-import { quizStageMs } from "@sofa/shared/quiz";
+import { quizStageMs, questionDisplayMs } from "@sofa/shared/quiz";
 import { QuizStage } from "./quiz-stage";
 import { QuizPhone } from "./quiz-phone";
-import { QuizAnswerOptions } from "./quiz-answer-options";
+import { ReadingSlots, QuizAnswerOptions } from "./quiz-answer-options";
 import {
   loadSender,
   observeLauncher,
@@ -12,7 +12,8 @@ import {
 import s from "./plateau-cast.module.css";
 
 const intro = 5500;
-const suspense = intro + quizStageMs.question;
+const openAnswers = intro + quizStageMs.reading;
+const suspense = intro + questionDisplayMs;
 const reveal = suspense + quizStageMs.suspense;
 // Hold the answer on screen instead of handing off to another question.
 const end = reveal + quizStageMs.reveal - 7001;
@@ -24,19 +25,23 @@ export function TrialTV({ sample }: { sample: Trial }) {
   const stage =
     t < intro
       ? "intro"
-      : t < suspense
-        ? "question"
-        : t < reveal
-          ? "suspense"
-          : "reveal";
+      : t < openAnswers
+        ? "reading"
+        : t < suspense
+          ? "question"
+          : t < reveal
+            ? "suspense"
+            : "reveal";
   const remaining =
     t < intro
       ? intro - t
-      : t < suspense
-        ? suspense - t
-        : t < reveal
-          ? reveal - t
-          : reveal + quizStageMs.reveal - t;
+      : t < openAnswers
+        ? openAnswers - t
+        : t < suspense
+          ? suspense - t
+          : t < reveal
+            ? reveal - t
+            : reveal + quizStageMs.reveal - t;
   return (
     <QuizStage
       finished={false}
@@ -130,19 +135,23 @@ export function TrialPhone() {
         number={1}
         total={1}
         remaining={suspense - elapsed}
-        duration={quizStageMs.question}
+        duration={questionDisplayMs}
       >
-        <QuizAnswerOptions
-          options={options}
-          selected={answer}
-          elapsed={elapsed - intro}
-          disabled={answer !== null}
-          locale="fr"
-          onAnswer={async (id) => {
-            setAnswer(id);
-            return { ok: true };
-          }}
-        />
+        {elapsed < openAnswers ? (
+          <ReadingSlots locale="fr" />
+        ) : (
+          <QuizAnswerOptions
+            options={options}
+            selected={answer}
+            elapsed={elapsed - openAnswers}
+            disabled={answer !== null}
+            locale="fr"
+            onAnswer={async (id) => {
+              setAnswer(id);
+              return { ok: true };
+            }}
+          />
+        )}
       </QuizPhone>
     );
   const done = start !== undefined && elapsed >= end;

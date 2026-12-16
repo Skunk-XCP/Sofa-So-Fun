@@ -26,7 +26,8 @@ export function defenseRound(defense: Defense) {
     attack(): DefenseResult {
       locked = true;
       const sent = game.sabotage!("pc", "phone") === "ok";
-      game.onDeadline!();
+      game.onDeadline!(); // interlude -> reading
+      game.onDeadline!(); // reading -> question
       const phone = quizPrivateView.parse(game.privateView("phone"));
       const pc = quizPrivateView.parse(game.privateView("pc"));
       return {
