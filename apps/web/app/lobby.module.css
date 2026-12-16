@@ -533,3 +533,34 @@
 .screen [data-size="crowd"] .name[data-long="true"] {
   font-size: 0.94em;
 }
+
+.vote {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0.08em solid #7d98d2;
+  background: #101f4a;
+}
+.vote[data-ready="true"] {
+  border-color: #69f5cb;
+  background: #69f5cb;
+  color: #072e39;
+  box-shadow: 0 0 0.45em #4ff5d140;
+}
+.vote svg {
+  width: 90%;
+  height: 90%;
+  stroke-width: 3;
+}
+.phone footer button[aria-pressed="true"] {
+  color: #87ffdb;
+  border-color: #50d9c2;
+  background: #123657;
+  box-shadow: 0 4px #062032;
+}
+.phone footer p {
+  overflow-wrap: anywhere;
+}

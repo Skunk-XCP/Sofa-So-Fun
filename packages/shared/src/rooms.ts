@@ -23,7 +23,12 @@ const privacy = z.discriminatedUnion("mode", [
   z.object({ mode: z.enum(["pin", "both"]), pin: z.string().regex(/^\d{4}$/) }),
 ]);
 export const roomCommand = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("create"), name, privacy }),
+  z.object({
+    type: z.literal("create"),
+    name,
+    privacy,
+    locale: quizLocale.optional(),
+  }),
   z
     .object({
       type: z.literal("join"),
@@ -44,10 +49,11 @@ export const roomCommand = z.discriminatedUnion("type", [
   z.object({ type: z.literal("unpair") }),
   z.object({ type: z.literal("select"), game: z.string().min(1).max(48) }),
   z.object({
-    type: z.literal("start"),
-    revision: z.number().int().nonnegative(),
-    locale: quizLocale.optional(),
+    type: z.literal("lobbyReady"),
+    epoch: z.number().int().nonnegative(),
+    ready: z.boolean(),
   }),
+  z.object({ type: z.literal("locale"), locale: quizLocale }),
   z.object({ type: z.literal("pause"), match: target }),
   z.object({
     type: z.literal("ready"),
@@ -93,6 +99,9 @@ export type PublicRoom = {
   code: string;
   invite: string;
   revision: number;
+  lobbyEpoch: number;
+  lobbyReady: string[];
+  locale: z.infer<typeof quizLocale>;
   serverNow: number;
   players: Array<{
     id: string;

@@ -59,6 +59,9 @@ export function createRoomEngine(
       code: room.code,
       invite: room.invite,
       revision: room.revision,
+      lobbyEpoch: room.lobbyEpoch,
+      lobbyReady: [...room.lobbyReady],
+      locale: room.locale,
       serverNow: now,
       players: members(room).map((p) => ({
         id: p.id,
@@ -238,7 +241,45 @@ export function createRoomEngine(
     room.warning = warning;
     return true;
   }
+  // One epoch per configuration, independent of concurrent players' votes.
+  function resetLobby(room: Room) {
+    room.lobbyReady.clear();
+    room.lobbyEpoch++;
+  }
+  function startIfReady(room: Room, now: number) {
+    if (!room.tv?.peer || ongoing(room) || !room.lobbyReady.has(room.host))
+      return;
+    const game = registry.get(room.game);
+    const players = members(room);
+    if (
+      !game ||
+      players.length < game.min ||
+      players.length > game.max ||
+      !players.every((p) => available(p) && room.lobbyReady.has(p.id))
+    )
+      return;
+    const instance = game.create(
+      players.map(({ id }) => id),
+      room.locale,
+      recipe,
+    );
+    const duration = instance.initialDuration ?? game.duration;
+    room.match = {
+      id: randomUUID(),
+      game: instance,
+      definition: { id: game.id, version: game.version },
+      phase: "running",
+      endsAt: now + duration,
+      remaining: duration,
+      epoch: 0,
+      resumeAt: null,
+      ready: new Set(),
+    };
+
+    resetLobby(room);
+  }
   function sync(room: Room, now: number) {
+    startIfReady(room, now);
     if (settle(room, now)) {
       room.warning =
         room.idleSince !== null && now >= room.idleSince + timings.idleWarning;
@@ -252,6 +293,7 @@ export function createRoomEngine(
     if (player) {
       if (old !== peer && room.match?.phase === "paused")
         room.match.ready.delete(player.id);
+      if (old !== peer) room.lobbyReady.delete(player.id);
       player.peer = peer;
       player.visible = true;
       if (player.id === room.host) {
@@ -306,6 +348,7 @@ export function createRoomEngine(
     retire(p.peer, reason);
     sessions.delete(p.token);
     room.players.delete(p.id);
+    room.lobbyReady.delete(p.id);
     if (p.id === room.host) {
       room.hostAt = now + timings.hostRecovery;
       room.offer = undefined;
@@ -421,6 +464,9 @@ export function createRoomEngine(
         game: "demo",
         match: null,
         revision: 0,
+        lobbyEpoch: 0,
+        lobbyReady: new Set(),
+        locale: c.locale ?? "fr",
         idleSince: null,
         offlineSince: null,
         warning: false,
@@ -496,9 +542,16 @@ export function createRoomEngine(
     const match = room.match;
     let reply: RoomReply = success;
     switch (c.type) {
+      case "lobbyReady":
+        if (!available(p) || c.epoch !== room.lobbyEpoch || ongoing(room))
+          return playerOnly;
+        if (c.ready) room.lobbyReady.add(p.id);
+        else room.lobbyReady.delete(p.id);
+        break;
       case "visible":
         p.visible = c.visible;
         if (!c.visible) {
+          room.lobbyReady.delete(p.id);
           match?.ready.delete(p.id);
           if (
             match?.phase === "running" &&
@@ -628,41 +681,14 @@ export function createRoomEngine(
               (ongoing(room) && !ongoing(room)?.game.lateEntry?.available())
             )
               return playerOnly;
+            if (room.game !== c.game) resetLobby(room);
             room.game = c.game;
             break;
-          case "start": {
-            const game = registry.get(room.game);
-            const players = members(room);
-            if (
-              !game ||
-              c.revision !== room.revision ||
-              !room.tv?.peer ||
-              (match &&
-                (match.phase === "running" || match.phase === "paused")) ||
-              players.length < game.min ||
-              players.length > game.max ||
-              !players.every(available)
-            )
-              return fail("conditions_lancement");
-            const instance = game.create(
-              players.map(({ id }) => id),
-              c.locale ?? "fr",
-              recipe,
-            );
-            const duration = instance.initialDuration ?? game.duration;
-            room.match = {
-              id: randomUUID(),
-              game: instance,
-              definition: { id: game.id, version: game.version },
-              phase: "running",
-              endsAt: now + duration,
-              remaining: duration,
-              epoch: 0,
-              resumeAt: null,
-              ready: new Set(),
-            };
+          case "locale":
+            if (ongoing(room)) return playerOnly;
+            if (room.locale !== c.locale) resetLobby(room);
+            room.locale = c.locale;
             break;
-          }
           case "remove": {
             const candidate = room.players.get(c.player);
             if (!candidate || candidate === p) return playerOnly;
@@ -689,6 +715,7 @@ export function createRoomEngine(
             )
               return playerOnly;
             room.match = null;
+            resetLobby(room);
             break;
           case "close":
             close(room);
@@ -709,6 +736,7 @@ export function createRoomEngine(
       const now = clock();
       if (p) {
         p.peer = undefined;
+        room.lobbyReady.delete(p.id);
         p.visible = false;
         room.match?.ready.delete(p.id);
         if (p.id === room.host) {

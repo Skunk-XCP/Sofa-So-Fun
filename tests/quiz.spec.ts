@@ -94,7 +94,11 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       .selectOption("en");
     await page.getByRole("button", { name: "Fermer", exact: true }).click();
     if (process.env.SOFA_SABOTAGE_FAST_TEST === "1") await page.clock.install();
-    await page.getByRole("button", { name: "Lancer la partie" }).click();
+    await Promise.all(
+      [guest, observer, page].map((p) =>
+        p.getByRole("button", { name: "Je suis prêt" }).click(),
+      ),
+    );
 
     if (process.env.SOFA_SABOTAGE_FAST_TEST === "1") {
       const start = page.getByLabel("Départ du mini-jeu");
@@ -449,8 +453,8 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       guest.getByRole("heading", { name: "Ton salon" }),
     ).toBeVisible();
     await guest.close();
-    const start = page.getByRole("button", { name: "Lancer la partie" });
-    await expect(start).toBeDisabled();
+    const start = page.getByRole("button", { name: "Je suis prêt" });
+    await expect(tv.getByText("0 / 3")).toBeVisible();
     await expect(start).toHaveAccessibleDescription(
       /Joueurs absents \(Jo Quiz\)/,
     );

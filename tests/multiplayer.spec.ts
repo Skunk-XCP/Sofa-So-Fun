@@ -75,7 +75,19 @@ test("hôte, deux joueurs et TV suivent les admissions et la partie", async ({
       await page.getByRole("button", { name: "Accepter " + name }).click();
     }
     await expect(tv.getByRole("listitem")).toHaveCount(3);
-    await page.getByRole("button", { name: "Lancer la partie" }).click();
+    const ready = { name: "Je suis prêt" };
+    await page.getByRole("button", ready).click();
+    await expect(tv.getByText("1 / 3")).toBeVisible();
+    await page.getByRole("button", { name: "Annuler", exact: true }).click();
+    await expect(tv.getByText("0 / 3")).toBeVisible();
+    await Promise.all(
+      [page, jo].map((p) => p.getByRole("button", ready).click()),
+    );
+    await expect(tv.getByText("2 / 3")).toBeVisible();
+    await expect(
+      tv.getByRole("img", { name: "Prêt", exact: true }),
+    ).toHaveCount(2);
+    await sam.getByRole("button", ready).click();
     await jo.getByRole("button", { name: "Envoyer un signal" }).click();
     await expect(tv.getByText("Signaux reçus : 1")).toBeVisible();
     await expect(
@@ -123,7 +135,7 @@ test("Salon complet sur petit mobile et téléviseur", async ({
   await page.goto("/hote?game=quiz-sabotage");
   await page.getByLabel("Pseudo").fill("Skunk");
   await page.getByRole("button", { name: "Créer un salon" }).click();
-  const launch = page.getByRole("button", { name: "Lancer la partie" });
+  const launch = page.getByRole("button", { name: "Je suis prêt" });
   await expect(launch).toBeDisabled();
   await expect(page.getByText("Demandes d’admission")).toHaveCount(0);
   await expect(page.getByText("Quitter le salon")).not.toBeVisible();
@@ -159,6 +171,12 @@ test("Salon complet sur petit mobile et téléviseur", async ({
         guest.getByRole("button", { name: "Lancer la partie" }),
       ).toHaveCount(0);
     }
+    await Promise.all(
+      guests.map((g) =>
+        g.getByRole("button", { name: "Je suis prêt" }).click(),
+      ),
+    );
+    await expect(tv.getByText("11 / 12")).toBeVisible();
     await expect(tv.getByRole("listitem")).toHaveCount(12);
     await expect(launch).toBeEnabled();
     await expect(launch).toBeInViewport({ ratio: 1 });
@@ -171,7 +189,9 @@ test("Salon complet sur petit mobile et téléviseur", async ({
       [1920, 1080],
     ]) {
       await tv.setViewportSize({ width, height });
-      await expect(tv.getByRole("img")).toBeInViewport({ ratio: 1 });
+      await expect(
+        tv.getByRole("img", { name: "QR code d’invitation" }),
+      ).toBeInViewport({ ratio: 1 });
       await expect(tv.getByRole("listitem").last()).toBeInViewport({
         ratio: 1,
       });

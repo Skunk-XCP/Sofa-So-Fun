@@ -8,6 +8,69 @@ import {
 import { quizItemIds, quizStageMs } from "@sofa/shared/quiz";
 import { createRoomEngine } from "../apps/server/src/engine/rooms";
 
+type Actor = ReturnType<ReturnType<typeof fixture>["actor"]>;
+function vote(player: Actor, ready = true, epoch = player.room.lobbyEpoch) {
+  return player.submit({ type: "lobbyReady", ready, epoch });
+}
+function startTogether(
+  host: Actor,
+  guests: Actor[],
+  locale: "fr" | "en" = "fr",
+) {
+  expect(host.submit({ type: "locale", locale }).ok).toBe(true);
+  for (const p of guests) expect(vote(p).ok).toBe(true);
+  return vote(host);
+}
+it("synchronise les votes, refuse les votes TV et obsolètes et démarre une seule fois", () => {
+  const { host, actor, join, pair, match } = fixture();
+  const jo = actor(),
+    tv = actor();
+  const token = join(jo, "Jo");
+  pair(tv);
+  const epoch = host.room.lobbyEpoch;
+  expect(vote(tv).ok).toBe(false);
+  expect(vote(jo).ok).toBe(true);
+  expect(vote(jo).ok).toBe(true);
+  expect(tv.room.lobbyReady).toEqual([jo.self.id]);
+  expect(vote(jo, false).ok).toBe(true);
+  expect(vote(host).ok).toBe(true);
+  expect(host.room.match).toBeNull();
+  expect(jo.submit({ type: "locale", locale: "en" }).ok).toBe(false);
+  host.submit({ type: "select", game: "quiz-sabotage" });
+  expect(tv.room.lobbyReady).toEqual([]);
+  expect(vote(jo, true, epoch).ok).toBe(false);
+  vote(jo);
+  jo.disconnect();
+  const back = actor();
+  back.submit({ type: "restore", token });
+  expect(tv.room.lobbyReady).toEqual([]);
+  vote(back);
+  back.submit({ type: "visible", visible: false });
+  back.submit({ type: "visible", visible: true });
+  expect(tv.room.lobbyReady).toEqual([]);
+  const current = host.room.lobbyEpoch;
+  vote(host, true, current);
+  vote(back, true, current);
+  const id = match().id;
+  expect(match().phase).toBe("running");
+  expect(vote(host, true, current).ok).toBe(false);
+  expect(match().id).toBe(id);
+  expect(tv.room.lobbyReady).toEqual([]);
+});
+it("attend la TV et tous les membres admis, même arrivés après le premier vote", () => {
+  const { host, actor, join, pair, match } = fixture();
+  const jo = actor(),
+    sam = actor();
+  join(jo, "Jo");
+  vote(host);
+  vote(jo);
+  expect(host.room.match).toBeNull();
+  join(sam, "Sam");
+  pair(actor());
+  expect(host.room.match).toBeNull();
+  vote(sam);
+  expect(match().phase).toBe("running");
+});
 function fixture(
   testItems = false,
   directMiniGame = false,
@@ -180,9 +243,7 @@ describe("moteur multijoueur", () => {
     const session = join(p, "Jo");
     const id = p.self.id;
     const { token: tvToken } = pair(tv);
-    expect(
-      host.submit({ type: "start", revision: host.room.revision }).ok,
-    ).toBe(true);
+    expect(startTogether(host, [p]).ok).toBe(true);
     const original = match();
     expect(
       p.submit({
@@ -237,9 +298,7 @@ describe("moteur multijoueur", () => {
     expect(match().phase).toBe("running");
     jump(1);
     expect(match().phase).toBe("finished");
-    expect(
-      host.submit({ type: "start", revision: host.room.revision }).ok,
-    ).toBe(true);
+    expect(startTogether(host, [next]).ok).toBe(true);
     expect(match().id).not.toBe(original.id);
   });
 
@@ -294,7 +353,7 @@ describe("moteur multijoueur", () => {
       tv = actor();
     join(p, "Jo");
     pair(tv);
-    host.submit({ type: "start", revision: host.room.revision });
+    startTogether(host, [p]);
     p.submit({ type: "pause", match: match().id });
     jump(timings.idleClose * 2);
     expect(match().phase).toBe("paused");
@@ -384,10 +443,7 @@ describe("moteur multijoueur", () => {
     expect(host.submit({ type: "select", game: "quiz-sabotage" }).ok).toBe(
       true,
     );
-    expect(
-      host.submit({ type: "start", revision: host.room.revision, locale: "en" })
-        .ok,
-    ).toBe(true);
+    expect(startTogether(host, [player], "en").ok).toBe(true);
 
     const introduction = match();
     expect(introduction.view).toMatchObject({ stage: "intro", question: "" });
@@ -543,10 +599,7 @@ describe("moteur multijoueur", () => {
     join(rival, "Concurrent");
     pair(tv);
     host.submit({ type: "select", game: "quiz-sabotage" });
-    expect(
-      host.submit({ type: "start", revision: host.room.revision, locale: "en" })
-        .ok,
-    ).toBe(true);
+    expect(startTogether(host, [target, rival], "en").ok).toBe(true);
     const fire = () =>
       ({
         type: "sabotage",
@@ -614,9 +667,7 @@ describe("moteur multijoueur", () => {
     join(loser, "Échec");
     pair(tv);
     host.submit({ type: "select", game: "quiz-sabotage" });
-    expect(
-      host.submit({ type: "start", revision: host.room.revision }).ok,
-    ).toBe(true);
+    expect(startTogether(host, [auto, loser]).ok).toBe(true);
     function play(player: ReturnType<typeof actor>, action: string) {
       return player.submit({
         type: "action",
@@ -679,7 +730,7 @@ describe("moteur multijoueur", () => {
       join(other, "Autre");
       pair(actor());
       host.submit({ type: "select", game: "quiz-sabotage" });
-      host.submit({ type: "start", revision: host.room.revision });
+      startTogether(host, [other]);
       jump(quizStageMs.countdown);
       const play = (p: typeof host, action: string) =>
         p.submit({
@@ -707,10 +758,7 @@ describe("moteur multijoueur", () => {
     join(target, "Cible");
     pair(tv);
     host.submit({ type: "select", game: "quiz-sabotage" });
-    expect(
-      host.submit({ type: "start", revision: host.room.revision, locale: "en" })
-        .ok,
-    ).toBe(true);
+    expect(startTogether(host, [target], "en").ok).toBe(true);
     expect(match()).toMatchObject({
       remaining: 3000,
       view: { stage: "countdown", number: 3 },

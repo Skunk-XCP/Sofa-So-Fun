@@ -162,9 +162,7 @@ function ConnectedRoom({ path }: { path: string }) {
   }
   const castContext = useRef<Awaited<ReturnType<typeof loadSender>>>(undefined);
   const [castReady, setCastReady] = useState(false);
-  const [questionLocale, setQuestionLocale] = useState<QuizLocale>(
-    en ? "en" : "fr",
-  );
+
   const [dismissedQuiz, setDismissedQuiz] = useState<string>();
 
   function call(command: RoomCommand): Promise<RoomReply> {
@@ -332,7 +330,12 @@ function ConnectedRoom({ path }: { path: string }) {
     );
   }, [launchName, ready, state]);
   async function createQuizRoom(name: string, privacy: Privacy) {
-    const reply = await send({ type: "create", name, privacy });
+    const reply = await send({
+      type: "create",
+      name,
+      privacy,
+      locale: en ? "en" : "fr",
+    });
     if (reply.ok && query.get("game") === quizId)
       await send({ type: "select", game: quizId });
   }
@@ -1131,10 +1134,13 @@ function ConnectedRoom({ path }: { path: string }) {
         <label>
           {en ? "Question language" : "Langue des questions"}
           <select
-            value={questionLocale}
+            value={room.locale}
             disabled={active}
             onChange={(event) =>
-              setQuestionLocale(event.target.value as QuizLocale)
+              void send({
+                type: "locale",
+                locale: event.target.value as QuizLocale,
+              })
             }
           >
             <option value="fr">Français</option>
@@ -1246,40 +1252,6 @@ function ConnectedRoom({ path }: { path: string }) {
       )}
     </>
   );
-  const launch = me?.host && room && (
-    <>
-      {!active && startBlockedByAbsence && (
-        <p id="start-blocked" role="status">
-          Joueurs absents ({absentPlayers.map(({ name }) => name).join(", ")}).
-          Attends leur retour ou retire-les de la liste des participants.
-        </p>
-      )}
-      <button
-        type="button"
-        aria-describedby={
-          !active && startBlockedByAbsence ? "start-blocked" : undefined
-        }
-        disabled={
-          active ||
-          room.players.length < 2 ||
-          room.players.length > 12 ||
-          !room.tv ||
-          !ready ||
-          startBlockedByAbsence
-        }
-        onClick={() =>
-          void send({
-            type: "start",
-            revision: room.revision,
-            locale: questionLocale,
-          })
-        }
-      >
-        <Icon name="play" />
-        {en ? "Start game" : "Lancer la partie"}
-      </button>
-    </>
-  );
   const requests = me?.host && me.host.pending.length > 0 && (
     <section
       className={l.requests}
@@ -1321,23 +1293,27 @@ function ConnectedRoom({ path }: { path: string }) {
   );
 
   if (room && me && !active) {
-    const hint = !me.host
+    const confirmed = room.lobbyReady.includes(me.id);
+    const hint = quiz
       ? en
         ? "Waiting for the host"
-        : "En attente du lancement"
-      : !room.tv
+        : "En attente du retour de l’hôte"
+      : room.players.length < 2
         ? en
-          ? "Pair a TV to start"
-          : "Associe un écran pour démarrer"
-        : room.players.length < 2
+          ? "Waiting for a second player"
+          : "En attente d’un deuxième joueur"
+        : !room.tv
           ? en
-            ? "Waiting for a second player"
-            : "En attente d’un deuxième joueur"
-          : room.players.length > 12
-            ? en
-              ? "12 players maximum"
-              : "12 joueurs maximum"
-            : "";
+            ? "Waiting for the TV"
+            : "En attente de la TV"
+          : startBlockedByAbsence
+            ? (en ? "Away" : "Joueurs absents") +
+              " (" +
+              absentPlayers.map((p) => p.name).join(", ") +
+              ")"
+            : en
+              ? "Everyone ready? The game starts automatically."
+              : "Départ automatique dès que tout le monde est prêt.";
     return (
       <main className={l.phone}>
         <div className={l.stack}>
@@ -1421,8 +1397,33 @@ function ConnectedRoom({ path }: { path: string }) {
           />
           {!quiz && matchPanel}
           <footer>
-            {hint && <p>{hint}</p>}
-            {launch}
+            <p id="lobby-hint" role="status">
+              {hint}
+            </p>
+            {!quiz && (
+              <button
+                type="button"
+                aria-describedby="lobby-hint"
+                aria-pressed={confirmed}
+                disabled={!ready || (!confirmed && room.players.length < 2)}
+                onClick={() =>
+                  void send({
+                    type: "lobbyReady",
+                    epoch: room.lobbyEpoch,
+                    ready: !confirmed,
+                  })
+                }
+              >
+                <Icon name={confirmed ? "close" : "check"} />
+                {confirmed
+                  ? en
+                    ? "Cancel"
+                    : "Annuler"
+                  : en
+                    ? "I'm ready"
+                    : "Je suis prêt"}
+              </button>
+            )}
           </footer>
           <dialog
             ref={settings}
@@ -1611,7 +1612,6 @@ function ConnectedRoom({ path }: { path: string }) {
             )}
             {me?.host && (
               <>
-                {launch}
                 {match && active && (
                   <button
                     type="button"
