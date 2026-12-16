@@ -8,7 +8,9 @@ it("vérifie les identifiants et les choix de la banque bilingue", () => {
     );
     for (const q of bank) {
       const { options } = q.localized[locale];
-      expect(new Set(options).size).toBe(4);
+      expect([2, 4]).toContain(options.length);
+      expect(new Set(options).size).toBe(options.length);
+      expect(options.length).toBe(q.localized.en.options.length);
       expect(options[q.correct]).toBeTruthy();
     }
   }

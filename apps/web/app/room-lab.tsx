@@ -529,7 +529,7 @@ function ConnectedRoom({ path }: { path: string }) {
             <p>Bouclier actif</p>
           )}
           {quiz.stage === "question" && privateQuiz?.used === "fifty" && (
-            <p>50/50 actif</p>
+            <p>{fiftyMessage(quiz.locale, privateQuiz.fiftyMissed)}</p>
           )}
           {privateQuiz?.inventory && (
             <p>Objet : {quizItems[privateQuiz.inventory].label}</p>
@@ -883,7 +883,7 @@ function ConnectedRoom({ path }: { path: string }) {
         asking && privateQuiz.protected
           ? "Bouclier actif"
           : asking && privateQuiz.used === "fifty"
-            ? "50/50 actif"
+            ? fiftyMessage(quiz.locale, privateQuiz.fiftyMissed)
             : asking && privateQuiz.used === "reflect"
               ? "Miroir défensif actif"
               : asking && privateQuiz.used === "double"
@@ -1700,4 +1700,12 @@ function ConnectedRoom({ path }: { path: string }) {
       </section>
     </main>
   );
+}
+
+function fiftyMessage(locale: string, missed?: boolean) {
+  if (locale === "en")
+    return missed ? "50/50 spent · No effect on true or false" : "50/50 active";
+  return missed
+    ? "50/50 consommé · Sans effet sur un vrai ou faux"
+    : "50/50 actif";
 }

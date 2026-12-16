@@ -1,6 +1,8 @@
 import { it, expect, vi } from "vitest";
+import * as questions from "../apps/server/src/engine/quiz-questions";
 import { quizSabotage } from "../apps/server/src/engine/quiz";
 import {
+  quizPrivateView,
   sabotageIds,
   quizItemIds,
   quizStageMs,
@@ -223,4 +225,34 @@ it("saute la sphère si tous les gagnants conservent leur objet", () => {
   expect(g.stageComplete!()).toBe(true);
   expect(g.onDeadline!()).toBe(quizStageMs.interlude);
   expect(g.privateView("A").inventory).toBe("disrupt");
+});
+
+it("consomme le 50/50 sans dévoiler ni éliminer de choix sur un vrai ou faux", () => {
+  const binary = questions.bank.find((q) => q.id === "ssf-vf-BR")!;
+  const spy = vi
+    .spyOn(questions, "drawQuestions")
+    .mockReturnValueOnce([...questions.bank.slice(0, 3), binary]);
+  try {
+    const game = interlude(["fifty", "disrupt"]);
+    expect(game.privateView("0").options).toEqual([]);
+    expect(game.sabotage!("0", "0")).toBe("ok");
+    expect(game.sabotage!("0", "0")).toBe("objet_indisponible");
+    expect(game.sabotage!("1", "0")).toBe("ok");
+    expect(game.privateView("0").fiftyMissed).toBeUndefined();
+    openAnswers(game);
+    const me = quizPrivateView.parse(game.privateView("0"));
+    expect(me.inventory).toBeUndefined();
+    expect(me.fiftyMissed).toBe(true);
+    expect(me.effect).toBe("disrupt");
+    expect(me.options).toEqual(game.privateView("1").options);
+    expect(me.options.map((o) => o.label).sort()).toEqual(["Faux", "Vrai"]);
+    expect(game.privateView("1").fiftyMissed).toBeUndefined();
+    expect(game.action("0", binary.id + ":1")).toBe(true);
+    expect(game.action("1", binary.id + ":0")).toBe(true);
+    game.onDeadline!();
+    game.onDeadline!();
+    expect(game.publicView().wrong).toBe(1);
+  } finally {
+    spy.mockRestore();
+  }
 });

@@ -136,7 +136,8 @@ export const quizItems = {
   fifty: {
     label: "50/50",
     category: "bonus",
-    description: "Élimine deux mauvaises réponses pour toi.",
+    description:
+      "Élimine deux mauvaises réponses. Sur un vrai ou faux, le 50/50 est consommé sans effet.",
   },
   double: {
     label: "Multiplicateur ×2",
@@ -184,6 +185,7 @@ export const quizPrivateView = z.object({
     .object({ held: z.boolean(), reserved: z.array(z.string()) })
     .optional(),
   used: quizItem.optional(),
+  fiftyMissed: z.literal(true).optional(),
   protected: z.boolean().optional(),
   effect: z.enum(sabotageIds).optional(),
   miniOutcome: z.enum(["win", "loss"]).optional(),

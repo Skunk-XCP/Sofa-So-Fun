@@ -13,7 +13,10 @@ export type Question = {
   source: string;
   localized: Record<
     QuizLocale,
-    { prompt: string; options: [string, string, string, string] }
+    {
+      prompt: string;
+      options: [string, string] | [string, string, string, string];
+    }
   >;
   correct: number;
 };
@@ -1015,6 +1018,78 @@ export const bank: readonly Question[] = [
           "Ethan Coen",
           "Harry d'Abbadie d'Arrast",
         ],
+      },
+    },
+    correct: 0,
+  },
+  {
+    id: "ssf-vf-Si",
+    theme: "chimie",
+    source: "https://pubchem.ncbi.nlm.nih.gov/periodic-table/",
+    review: "approved",
+    audience: "international",
+    localized: {
+      fr: {
+        prompt: "Si est le symbole chimique du silicium.",
+        options: ["Vrai", "Faux"],
+      },
+      en: {
+        prompt: "Si is the chemical symbol for silicon.",
+        options: ["True", "False"],
+      },
+    },
+    correct: 0,
+  },
+  {
+    id: "ssf-vf-Hg",
+    theme: "chimie",
+    source: "https://pubchem.ncbi.nlm.nih.gov/periodic-table/",
+    review: "approved",
+    audience: "international",
+    localized: {
+      fr: {
+        prompt: "Hg est le symbole chimique de l’argent.",
+        options: ["Vrai", "Faux"],
+      },
+      en: {
+        prompt: "Hg is the chemical symbol for silver.",
+        options: ["True", "False"],
+      },
+    },
+    correct: 1,
+  },
+  {
+    id: "ssf-vf-BR",
+    theme: "geo",
+    source: "https://github.com/mledoze/countries",
+    review: "approved",
+    audience: "international",
+    localized: {
+      fr: {
+        prompt: "Rio de Janeiro est la capitale du Brésil.",
+        options: ["Vrai", "Faux"],
+      },
+      en: {
+        prompt: "Rio de Janeiro is the capital of Brazil.",
+        options: ["True", "False"],
+      },
+    },
+    correct: 1,
+  },
+  {
+    id: "ssf-vf-IN",
+    theme: "geo",
+    source: "https://github.com/mledoze/countries",
+    review: "approved",
+    audience: "international",
+    localized: {
+      fr: {
+        prompt: "New Delhi est la capitale de l’Inde.",
+        options: ["Vrai", "Faux"],
+      },
+      en: {
+        prompt: "New Delhi is the capital of India.",
+        options: ["True", "False"],
       },
     },
     correct: 0,

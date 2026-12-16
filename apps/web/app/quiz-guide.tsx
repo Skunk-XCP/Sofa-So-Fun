@@ -33,7 +33,10 @@ const englishItems: Record<QuizItem, [string, string]> = {
     "Defensive mirror",
     "Sends the attack back unless the attacker is already targeted.",
   ],
-  fifty: ["50/50", "Removes two wrong answers from your phone."],
+  fifty: [
+    "50/50",
+    "Removes two wrong answers. On a true or false question, the item is spent without effect.",
+  ],
   double: [
     "Double points",
     "Doubles your points, including your speed bonus, for a correct answer.",

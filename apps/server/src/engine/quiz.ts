@@ -12,6 +12,7 @@ import {
 } from "@sofa/shared/quiz";
 import type { MiniGameId, QuizItem } from "@sofa/shared/quiz";
 import type { GameDefinition } from "./games";
+import { formatAnswer } from "./format-answer";
 import { drawQuestions } from "./quiz-questions";
 
 export const quizSabotage: GameDefinition = {
@@ -96,7 +97,12 @@ export const quizSabotage: GameDefinition = {
       const localized = question.localized[locale];
       const options = localized.options.map((label, number) => ({
         id: question.id + ":" + number,
-        label,
+        label: formatAnswer(
+          label,
+          localized.prompt,
+          locale,
+          question.localized.en.options[number],
+        ),
       }));
       return {
         prompt: localized.prompt,
@@ -272,7 +278,7 @@ export const quizSabotage: GameDefinition = {
         const { options, correct } = current();
         const distractors = options.filter((o) => o.id !== correct.id);
         for (const [id, item] of used)
-          if (item === "fifty")
+          if (item === "fifty" && options.length === 4)
             half.set(id, [
               correct.id,
               distractors[randomInt(distractors.length)].id,
@@ -324,6 +330,11 @@ export const quizSabotage: GameDefinition = {
         options: stage === "question" ? choices(player) : [],
         ...((stage === "interlude" || stage === "question") && used.has(player)
           ? { used: used.get(player)! }
+          : {}),
+        ...(stage === "question" &&
+        used.get(player) === "fifty" &&
+        !half.has(player)
+          ? { fiftyMissed: true }
           : {}),
         ...(stage === "question" && used.get(player) === "shield"
           ? { protected: true }
