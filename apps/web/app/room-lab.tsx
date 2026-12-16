@@ -309,22 +309,25 @@ function ConnectedRoom({ path }: { path: string }) {
     };
   }, [castId, tv]);
 
+  const [launchName] = useState(() =>
+    hostPage && query.get("game") === quizId
+      ? sessionStorage.getItem("sofa.start")
+      : null,
+  );
+  const [launchPending, setLaunchPending] = useState(Boolean(launchName));
   const autoStarted = useRef(false);
   useEffect(() => {
-    if (
-      !hostPage ||
-      !ready ||
-      autoStarted.current ||
-      query.get("game") !== quizId
-    )
-      return;
-    const name = sessionStorage.getItem("sofa.start");
-    if (!name) return;
+    if (!launchName || !ready || autoStarted.current) return;
     autoStarted.current = true;
     sessionStorage.removeItem("sofa.start");
-    if (!credential.current && !state)
-      void createQuizRoom(name, { mode: "approval" });
-  }, [hostPage, ready, state]);
+    if (credential.current || state) {
+      setLaunchPending(false);
+      return;
+    }
+    void createQuizRoom(launchName, { mode: "approval" }).finally(() =>
+      setLaunchPending(false),
+    );
+  }, [launchName, ready, state]);
   async function createQuizRoom(name: string, privacy: Privacy) {
     const reply = await send({ type: "create", name, privacy });
     if (reply.ok && query.get("game") === quizId)
@@ -988,6 +991,22 @@ function ConnectedRoom({ path }: { path: string }) {
     );
   }
 
+  if (launchPending && !state) {
+    return (
+      <main className={skin.entry}>
+        <section className={lab.roomPanel}>
+          <p role="status">
+            {notice || (en ? "Creating your room…" : "Création du salon…")}
+          </p>
+          {notice && (
+            <a href={en ? "/en" : "/fr"}>
+              {en ? "Back to home" : "Retour à l’accueil"}
+            </a>
+          )}
+        </section>
+      </main>
+    );
+  }
   return (
     <main className={tv || active ? styles.shell : skin.entry}>
       {!castReceiver && (
@@ -1049,7 +1068,12 @@ function ConnectedRoom({ path }: { path: string }) {
             <form onSubmit={submit}>
               <label>
                 {en ? "Nickname" : "Pseudo"}
-                <input name="name" required maxLength={24} />
+                <input
+                  name="name"
+                  required
+                  maxLength={24}
+                  defaultValue={launchName ?? ""}
+                />
               </label>
               {hostPage ? (
                 <PrivacyFields />

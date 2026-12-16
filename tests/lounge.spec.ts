@@ -247,3 +247,32 @@ test("Le mobile prépare seulement le prochain plan du salon", async ({
   ).toBeLessThan(images.findIndex((path) => path.includes("/phone023-")));
   expect(images.some((path) => /phone(File|Quiz)/.test(path))).toBe(false);
 });
+
+test("Jouer conserve le pseudo pendant une connexion lente sans second formulaire", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/fr/jeux/quiz-sabotage");
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/socket.io/**", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.getByLabel("Pseudo").fill("Skunk");
+  await page.getByRole("button", { name: "Jouer", exact: true }).click();
+  try {
+    await expect(page).toHaveURL(/\/hote\?/);
+    await expect(
+      page.getByRole("status").filter({ hasText: "Création du salon" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Pseudo")).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(page.getByText("Salle d’attente")).toBeVisible();
+  await expect(page.getByText(/Skunk/).first()).toBeVisible();
+  await expect(page.getByLabel("Pseudo")).toHaveCount(0);
+});
