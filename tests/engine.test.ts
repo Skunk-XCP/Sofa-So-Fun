@@ -453,7 +453,7 @@ describe("moteur multijoueur", () => {
         type: "action",
         match: introduction.id,
         epoch: introduction.epoch,
-        action: "octopus:1",
+        action: "wd-geo-Q1490:1",
       }).ok,
     ).toBe(false);
     jump(quizStageMs.intro);
@@ -468,7 +468,7 @@ describe("moteur multijoueur", () => {
       type: "action",
       match: first.id,
       epoch: first.epoch,
-      action: "octopus:1",
+      action: "wd-geo-Q1490:1",
     } as const;
     expect(first.view).toMatchObject({
       locale: "en",
@@ -478,11 +478,15 @@ describe("moteur multijoueur", () => {
     expect(tv.room.match?.view).not.toHaveProperty("correct");
     expect(tv.room.match?.view).not.toHaveProperty("options");
     expect(host.self.view?.selected).toBeNull();
-    expect(player.submit({ ...answer, action: "octopus:99" }).ok).toBe(false);
+    expect(player.submit({ ...answer, action: "wd-geo-Q1490:99" }).ok).toBe(
+      false,
+    );
     expect(player.submit(answer).ok).toBe(true);
-    expect(player.submit({ ...answer, action: "octopus:0" }).ok).toBe(false);
+    expect(player.submit({ ...answer, action: "wd-geo-Q1490:0" }).ok).toBe(
+      false,
+    );
     expect(host.self.view?.selected).toBeNull();
-    expect(player.self.view?.selected).toBe("octopus:1");
+    expect(player.self.view?.selected).toBe("wd-geo-Q1490:1");
     expect(tv.submit(answer).ok).toBe(false);
 
     jump(5_000);
@@ -494,7 +498,7 @@ describe("moteur multijoueur", () => {
       true,
     );
     expect(returning.room.match?.view.presenter).toBe(presenter);
-    expect(returning.self.view?.selected).toBe("octopus:1");
+    expect(returning.self.view?.selected).toBe("wd-geo-Q1490:1");
     const ready = {
       type: "ready",
       match: first.id,
@@ -511,7 +515,7 @@ describe("moteur multijoueur", () => {
     jump(quizStageMs.suspense);
     expect(match().view).toMatchObject({
       stage: "reveal",
-      correct: { label: "Eight" },
+      correct: { label: "Japan" },
       ranking: [
         { player: returning.self.id, score: 2 },
         { player: host.self.id, score: 0 },
@@ -667,7 +671,7 @@ describe("moteur multijoueur", () => {
         type: "action",
         match: match().id,
         epoch: match().epoch,
-        action: "piano:1",
+        action: "wd-geo-Q1930:1",
       }).ok,
     ).toBe(true);
   });
@@ -802,7 +806,7 @@ describe("moteur multijoueur", () => {
     });
     expect(target.self.view?.options).toEqual(
       expect.arrayContaining(
-        ["Violin", "Piano", "Trumpet", "Harp"].map((label) =>
+        ["Armenia", "Canada", "Algeria", "North Korea"].map((label) =>
           expect.objectContaining({ label }),
         ),
       ),
@@ -823,11 +827,15 @@ it("masque les choix pendant 4 s et mesure le bonus uniquement après ouverture"
   jump(quizStageMs.intro);
   expect(tv.room.match?.view).toMatchObject({
     stage: "reading",
-    question: "Combien de bras a une pieuvre ?",
+    question: "Quel pays a pour capitale Tokyo ?",
   });
   const send = (p: typeof host, epoch = match().epoch) =>
-    p.submit({ type: "action", match: match().id, epoch, action: "octopus:1" })
-      .ok;
+    p.submit({
+      type: "action",
+      match: match().id,
+      epoch,
+      action: "wd-geo-Q1490:1",
+    }).ok;
   const old = match().epoch;
   jump(3999);
   expect(jo.self.view?.options).toEqual([]);

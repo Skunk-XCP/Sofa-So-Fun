@@ -12,7 +12,7 @@ import {
 } from "@sofa/shared/quiz";
 import type { MiniGameId, QuizItem } from "@sofa/shared/quiz";
 import type { GameDefinition } from "./games";
-import { quizQuestions } from "./quiz-questions";
+import { drawQuestions } from "./quiz-questions";
 
 export const quizSabotage: GameDefinition = {
   id: quizId,
@@ -22,6 +22,9 @@ export const quizSabotage: GameDefinition = {
   max: 12,
   duration: quizStageMs.intro,
   create(players, locale, recipe = {}) {
+    const quizQuestions = drawQuestions(
+      process.env.NODE_ENV === "test" ? () => 0 : undefined,
+    );
     const presenter = quizPresenters[randomInt(quizPresenters.length)];
     const required = new Set(players);
     const scores = new Map(players.map((player) => [player, 0]));

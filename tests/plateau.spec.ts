@@ -3,17 +3,19 @@ test("Le plateau se rejoue sans salon ni manette", async ({ page }) => {
   await page.goto("/labo-plateau");
   await expect(page.getByLabel("Vince Volt · Parole")).toBeVisible();
   await page.mouse.click(100, 100);
-  await expect(page.getByRole("heading", { name: /Aux échecs/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /capitale Lisbonne/ }),
+  ).toBeVisible();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("heading", { name: /Aux échecs/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /capitale Lisbonne/ }),
+  ).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText("La réponse est…")).toBeVisible({
     timeout: 7000,
   });
-  await expect(page.getByText("Le cavalier")).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: "Le cavalier" }),
-  ).toBeVisible();
+  await expect(page.getByText("Portugal")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Portugal" })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   await page.mouse.click(100, 100);
   await expect(page.getByLabel("Vince Volt · Parole")).toBeVisible();
@@ -60,30 +62,28 @@ test("Une seule question sur la TV Cast, choix privés et arrêt sur la réponse
     await expect(tv.getByLabel("Vince Volt · Parole")).toBeVisible();
     await expect(page.getByRole("group")).toHaveCount(0);
     await page.clock.fastForward(5600);
-    await expect(tv.getByRole("heading", { name: /Aux échecs/ })).toBeVisible();
-    await expect(tv.getByText("Le cavalier")).toHaveCount(0);
+    await expect(
+      tv.getByRole("heading", { name: /capitale Lisbonne/ }),
+    ).toBeVisible();
+    await expect(tv.getByText("Portugal")).toHaveCount(0);
     await expect(page.getByRole("group").getByRole("button")).toHaveCount(4);
     await expect(
       page.getByRole("group").locator("button:disabled"),
     ).toHaveCount(4);
     await expect(page.getByRole("group")).toHaveText("");
-    await expect(page.getByText("Le cavalier")).toHaveCount(0);
+    await expect(page.getByText("Portugal")).toHaveCount(0);
     await expect(tv.getByRole("progressbar")).toHaveAttribute("max", "24000");
     await page.clock.fastForward(4100);
-    await page.getByRole("button", { name: "Le cavalier" }).click();
+    await page.getByRole("button", { name: "Portugal" }).click();
     await expect(tv.getByText(/Réponses reçues : 1/)).toBeVisible();
     await page.clock.fastForward(20000);
     await expect(page.getByRole("group")).toHaveCount(0);
     await expect(tv.getByLabel("Vince Volt · Surprise")).toBeVisible();
     await page.clock.fastForward(7200);
-    await expect(
-      tv.getByRole("heading", { name: "Le cavalier" }),
-    ).toBeVisible();
+    await expect(tv.getByRole("heading", { name: "Portugal" })).toBeVisible();
     await page.clock.fastForward(20000);
     await expect(page.getByText("Bonne réponse !")).toBeVisible();
-    await expect(
-      tv.getByRole("heading", { name: "Le cavalier" }),
-    ).toBeVisible();
+    await expect(tv.getByRole("heading", { name: "Portugal" })).toBeVisible();
     await page.getByText("Rejouer").click();
     await expect(tv.getByLabel("Vince Volt · Parole")).toBeVisible();
   } finally {

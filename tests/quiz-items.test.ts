@@ -47,9 +47,9 @@ it.each([true, false])(
     expect(view.protected).toBeUndefined();
     expect(view.options).toHaveLength(2);
     expect(game.privateView("0").options).toHaveLength(4);
-    expect(game.action("2", "piano:3")).toBe(false);
-    expect(game.action("2", "piano:1")).toBe(true);
-    expect(game.action("1", "piano:0")).toBe(true);
+    expect(game.action("2", "wd-geo-Q1930:3")).toBe(false);
+    expect(game.action("2", "wd-geo-Q1930:1")).toBe(true);
+    expect(game.action("1", "wd-geo-Q1930:0")).toBe(true);
     game.onDeadline!();
     expect(game.publicView()).not.toHaveProperty("wrong");
     game.onDeadline!();
@@ -80,7 +80,7 @@ it.each(sabotageIds)(
     expect(g.privateView("1").effect).toBe(effect);
     expect(g.privateView("0").effect).toBeUndefined();
     expect(g.publicView()).not.toHaveProperty("effect");
-    expect(g.action("1", "piano:0")).toBe(true);
+    expect(g.action("1", "wd-geo-Q1930:0")).toBe(true);
     g.onDeadline!();
     expect(g.privateView("1").effect).toBeUndefined();
   },
@@ -116,9 +116,9 @@ it("ferme à 13 s pour la cible uniquement", () => {
   g.sabotage!("0", "1");
   g.sabotage!("2", "3");
   openAnswers(g);
-  expect(g.action("1", "piano:0", 7001)).toBe(true);
-  expect(g.action("3", "piano:0", 7000)).toBe(false);
-  expect(g.action("0", "piano:0", 3000)).toBe(true);
+  expect(g.action("1", "wd-geo-Q1930:0", 7001)).toBe(true);
+  expect(g.action("3", "wd-geo-Q1930:0", 7000)).toBe(false);
+  expect(g.action("0", "wd-geo-Q1930:0", 3000)).toBe(true);
 });
 it("double uniquement les points gagnés par le propriétaire", () => {
   const g = interlude(["double", "double", "shield"]);
@@ -126,9 +126,9 @@ it("double uniquement les points gagnés par le propriétaire", () => {
   g.sabotage!("0", "0");
   g.sabotage!("1", "1");
   openAnswers(g);
-  g.action("0", "piano:1", 18000);
-  g.action("1", "piano:0");
-  g.action("2", "piano:1", 17999);
+  g.action("0", "wd-geo-Q1930:1", 18000);
+  g.action("1", "wd-geo-Q1930:0");
+  g.action("2", "wd-geo-Q1930:1", 17999);
   g.onDeadline!();
   g.onDeadline!();
   expect(g.publicView().ranking).toEqual([
@@ -143,10 +143,10 @@ it("réserve le bonus aux bonnes réponses avant 2 s et attend la révélation",
   g.sabotage!("0", "0");
   g.sabotage!("1", "2");
   openAnswers(g);
-  expect(g.action("0", "piano:1", 18001)).toBe(true);
-  g.action("1", "piano:0", 19999);
-  g.action("2", "piano:1", 18001);
-  g.action("3", "piano:1", 18000);
+  expect(g.action("0", "wd-geo-Q1930:1", 18001)).toBe(true);
+  g.action("1", "wd-geo-Q1930:0", 19999);
+  g.action("2", "wd-geo-Q1930:1", 18001);
+  g.action("3", "wd-geo-Q1930:1", 18000);
   expect(g.privateView("0")).not.toHaveProperty("gain");
   g.onDeadline!();
   expect(g.privateView("0")).not.toHaveProperty("gain");

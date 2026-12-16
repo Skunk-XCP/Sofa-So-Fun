@@ -7,10 +7,7 @@ vi.mock("../apps/server/src/engine/quiz-questions", async (importOriginal) => {
       typeof import("../apps/server/src/engine/quiz-questions")
     >();
   return {
-    quizQuestions: [
-      ...original.quizQuestions,
-      ...original.quizQuestions.slice(0, 3),
-    ],
+    drawQuestions: () => original.bank.slice(0, 7),
   };
 });
 it("conserve un objet inutilisé jusqu’au deuxième mini-jeu sans le révéler aux adversaires", () => {

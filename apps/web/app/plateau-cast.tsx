@@ -17,9 +17,10 @@ const suspense = intro + questionDisplayMs;
 const reveal = suspense + quizStageMs.suspense;
 // Hold the answer on screen instead of handing off to another question.
 const end = reveal + quizStageMs.reveal - 7001;
-const options = ["Le cavalier", "Le fou", "Le roi", "La tour"].map(
-  (label, i) => ({ label, id: String(i) }),
-);
+const options = ["Portugal", "Italie", "Espagne", "Grèce"].map((label, i) => ({
+  label,
+  id: String(i),
+}));
 export function TrialTV({ sample }: { sample: Trial }) {
   const t = Math.min(sample.elapsed, end);
   const stage =
@@ -54,7 +55,7 @@ export function TrialTV({ sample }: { sample: Trial }) {
         stage,
         presenter: sample.jojo ? "Jojo Boom" : "Vince Volt",
         locale: "fr",
-        question: "Aux échecs, quelle pièce se déplace en L ?",
+        question: "Quel pays a pour capitale Lisbonne ?",
         number: 1,
         total: 1,
         eligible: 1,

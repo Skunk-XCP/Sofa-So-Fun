@@ -54,7 +54,7 @@ export default function PlateauLab() {
         stage,
         presenter: quizPresenters[params.get("animateur") === "jojo" ? 1 : 0],
         locale: "fr",
-        question: "Aux échecs, quelle pièce se déplace en L ?",
+        question: "Quel pays a pour capitale Lisbonne ?",
         number: 1,
         total: 4,
         eligible: 2,
@@ -63,7 +63,7 @@ export default function PlateauLab() {
         ranking: [],
         correct:
           stage === "reveal"
-            ? { id: "knight", label: "Le cavalier" }
+            ? { id: "portugal", label: "Portugal" }
             : undefined,
       }}
     />
