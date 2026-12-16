@@ -38,6 +38,7 @@ export type Room = {
   revision: number;
   lobbyEpoch: number;
   lobbyReady: Set<string>;
+  market?: import("@sofa/shared/quiz").QuizMarket;
   locale: import("@sofa/shared/quiz").QuizLocale;
   idleSince: number | null;
   offlineSince: number | null;

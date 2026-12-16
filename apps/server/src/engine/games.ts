@@ -1,5 +1,5 @@
 import type { GameData } from "@sofa/shared/rooms";
-import type { Defense, QuizLocale } from "@sofa/shared/quiz";
+import type { Defense, QuizLocale, QuizMarket } from "@sofa/shared/quiz";
 import { quizSabotage } from "./quiz";
 
 export type GameRecipe = {
@@ -38,6 +38,7 @@ export type GameDefinition = {
     players: string[],
     locale: QuizLocale,
     recipe?: GameRecipe,
+    market?: QuizMarket,
   ) => GameInstance;
 };
 

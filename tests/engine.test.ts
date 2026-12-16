@@ -908,3 +908,20 @@ it("réserve le changement de pseudo au joueur avant son vote et le synchronise 
   expect(vote(jo).ok).toBe(true);
   expect(jo.submit({ type: "rename", name: "En jeu" }).ok).toBe(false);
 });
+
+it("réserve à l’hôte le choix du public et réinitialise les votes quand il change", () => {
+  const { host, actor, join } = fixture();
+  const jo = actor();
+  join(jo, "Jo");
+  const us = { type: "locale", locale: "en", market: "US" } as const;
+  expect(jo.submit(us).ok).toBe(false);
+  expect(host.submit({ ...us, locale: "fr" }).ok).toBe(false);
+  expect(host.submit(us).ok).toBe(true);
+  expect(jo.room.market).toBe("US");
+  vote(jo);
+  expect(host.submit({ ...us, market: "GB" }).ok).toBe(true);
+  expect(jo.room.lobbyReady).toEqual([]);
+  expect(jo.room.market).toBe("GB");
+  expect(host.submit({ type: "locale", locale: "en" }).ok).toBe(true);
+  expect(jo.room.market).toBeUndefined();
+});

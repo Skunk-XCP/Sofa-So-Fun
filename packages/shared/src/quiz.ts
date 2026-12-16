@@ -45,6 +45,13 @@ export const miniGameLabels: Record<MiniGameId, string> = {
 };
 export const quizLocale = z.enum(["fr", "en"]);
 export type QuizLocale = z.infer<typeof quizLocale>;
+export const quizMarket = z.enum(["FR", "US", "GB"]);
+export type QuizMarket = z.infer<typeof quizMarket>;
+export const marketLanguage: Record<QuizMarket, QuizLocale> = {
+  FR: "fr",
+  US: "en",
+  GB: "en",
+};
 const option = z.object({ id: z.string(), label: z.string() });
 export const quizPresenters = ["Vince Volt", "Jojo Boom"] as const;
 

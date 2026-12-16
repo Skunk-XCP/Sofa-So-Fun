@@ -21,8 +21,10 @@ export const quizSabotage: GameDefinition = {
   min: 2,
   max: 12,
   duration: quizStageMs.intro,
-  create(players, locale, recipe = {}) {
+  create(players, locale, recipe = {}, market) {
     const quizQuestions = drawQuestions(
+      locale,
+      market,
       process.env.NODE_ENV === "test" ? () => 0 : undefined,
     );
     const presenter = quizPresenters[randomInt(quizPresenters.length)];

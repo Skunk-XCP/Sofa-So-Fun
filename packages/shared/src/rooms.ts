@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { quizLocale } from "./quiz";
+import { quizLocale, quizMarket } from "./quiz";
 
 export const timings = {
   pinBlock: 30_000,
@@ -54,7 +54,11 @@ export const roomCommand = z.discriminatedUnion("type", [
     epoch: z.number().int().nonnegative(),
     ready: z.boolean(),
   }),
-  z.object({ type: z.literal("locale"), locale: quizLocale }),
+  z.object({
+    type: z.literal("locale"),
+    locale: quizLocale,
+    market: quizMarket.optional(),
+  }),
   z.object({ type: z.literal("pause"), match: target }),
   z.object({
     type: z.literal("ready"),
@@ -103,6 +107,7 @@ export type PublicRoom = {
   lobbyEpoch: number;
   lobbyReady: string[];
   locale: z.infer<typeof quizLocale>;
+  market?: z.infer<typeof quizMarket>;
   serverNow: number;
   players: Array<{
     id: string;

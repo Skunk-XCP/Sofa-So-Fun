@@ -1,3 +1,4 @@
+import { marketLanguage } from "@sofa/shared/quiz";
 import {
   randomBytes,
   randomInt,
@@ -62,6 +63,7 @@ export function createRoomEngine(
       lobbyEpoch: room.lobbyEpoch,
       lobbyReady: [...room.lobbyReady],
       locale: room.locale,
+      market: room.market,
       serverNow: now,
       players: members(room).map((p) => ({
         id: p.id,
@@ -262,6 +264,7 @@ export function createRoomEngine(
       players.map(({ id }) => id),
       room.locale,
       recipe,
+      room.market,
     );
     const duration = instance.initialDuration ?? game.duration;
     room.match = {
@@ -698,7 +701,11 @@ export function createRoomEngine(
             break;
           case "locale":
             if (ongoing(room)) return playerOnly;
-            if (room.locale !== c.locale) resetLobby(room);
+            if (c.market && marketLanguage[c.market] !== c.locale)
+              return playerOnly;
+            if (room.locale !== c.locale || room.market !== c.market)
+              resetLobby(room);
+            room.market = c.market;
             room.locale = c.locale;
             break;
           case "remove": {

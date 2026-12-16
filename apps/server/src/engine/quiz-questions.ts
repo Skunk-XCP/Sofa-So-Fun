@@ -1,7 +1,13 @@
 import { randomInt } from "node:crypto";
-import type { QuizLocale } from "@sofa/shared/quiz";
+import {
+  marketLanguage,
+  type QuizMarket,
+  type QuizLocale,
+} from "@sofa/shared/quiz";
 
-type Question = {
+export type Question = {
+  audience: "international" | QuizMarket | null;
+  review: "approved" | "pending";
   id: string;
   theme: "geo" | "cinema" | "chimie";
   source: string;
@@ -15,6 +21,8 @@ type Question = {
 // Wikidata structured facts (CC0), original prompts. P36, P57 and P246.
 export const bank: readonly Question[] = [
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q1490",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q1490",
@@ -31,6 +39,8 @@ export const bank: readonly Question[] = [
     correct: 1,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-cinema-Q61448040",
     theme: "cinema",
     source: "http://www.wikidata.org/entity/Q61448040",
@@ -57,6 +67,8 @@ export const bank: readonly Question[] = [
     correct: 2,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-Fe",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q677",
@@ -73,6 +85,8 @@ export const bank: readonly Question[] = [
     correct: 1,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q1930",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q1930",
@@ -89,6 +103,8 @@ export const bank: readonly Question[] = [
     correct: 1,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q220",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q220",
@@ -105,6 +121,8 @@ export const bank: readonly Question[] = [
     correct: 2,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q2807",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q2807",
@@ -121,6 +139,8 @@ export const bank: readonly Question[] = [
     correct: 3,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q597",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q597",
@@ -142,6 +162,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q64",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q64",
@@ -168,6 +190,8 @@ export const bank: readonly Question[] = [
     correct: 2,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q1524",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q1524",
@@ -194,6 +218,8 @@ export const bank: readonly Question[] = [
     correct: 1,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q84",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q84",
@@ -210,6 +236,8 @@ export const bank: readonly Question[] = [
     correct: 1,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q3640",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q3640",
@@ -226,6 +254,8 @@ export const bank: readonly Question[] = [
     correct: 2,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q1754",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q1754",
@@ -242,6 +272,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q3114",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q3114",
@@ -258,6 +290,8 @@ export const bank: readonly Question[] = [
     correct: 1,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q1486",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q1486",
@@ -284,6 +318,8 @@ export const bank: readonly Question[] = [
     correct: 2,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q3551",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q3551",
@@ -300,6 +336,8 @@ export const bank: readonly Question[] = [
     correct: 3,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q2868",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q2868",
@@ -316,6 +354,8 @@ export const bank: readonly Question[] = [
     correct: 3,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q1761",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q1761",
@@ -332,6 +372,8 @@ export const bank: readonly Question[] = [
     correct: 2,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q1757",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q1757",
@@ -348,6 +390,8 @@ export const bank: readonly Question[] = [
     correct: 1,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q3870",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q3870",
@@ -364,6 +408,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q1861",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q1861",
@@ -390,6 +436,8 @@ export const bank: readonly Question[] = [
     correct: 1,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q270",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q270",
@@ -406,6 +454,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q8684",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q8684",
@@ -422,6 +472,8 @@ export const bank: readonly Question[] = [
     correct: 2,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q1764",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q1764",
@@ -438,6 +490,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q1748",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q1748",
@@ -464,6 +518,8 @@ export const bank: readonly Question[] = [
     correct: 3,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-geo-Q23661",
     theme: "geo",
     source: "http://www.wikidata.org/entity/Q23661",
@@ -480,6 +536,8 @@ export const bank: readonly Question[] = [
     correct: 1,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-Au",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q897",
@@ -496,6 +554,8 @@ export const bank: readonly Question[] = [
     correct: 2,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-Ag",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q1090",
@@ -512,6 +572,8 @@ export const bank: readonly Question[] = [
     correct: 2,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-O",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q629",
@@ -528,6 +590,8 @@ export const bank: readonly Question[] = [
     correct: 1,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-N",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q627",
@@ -544,6 +608,8 @@ export const bank: readonly Question[] = [
     correct: 2,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-H",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q556",
@@ -560,6 +626,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-C",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q623",
@@ -576,6 +644,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-He",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q560",
@@ -592,6 +662,8 @@ export const bank: readonly Question[] = [
     correct: 1,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-Cu",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q753",
@@ -608,6 +680,8 @@ export const bank: readonly Question[] = [
     correct: 2,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-Ca",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q706",
@@ -624,6 +698,8 @@ export const bank: readonly Question[] = [
     correct: 3,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-Na",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q658",
@@ -640,6 +716,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-K",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q703",
@@ -656,6 +734,8 @@ export const bank: readonly Question[] = [
     correct: 2,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-Zn",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q758",
@@ -672,6 +752,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-Pb",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q708",
@@ -688,6 +770,8 @@ export const bank: readonly Question[] = [
     correct: 3,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-Cl",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q688",
@@ -704,6 +788,8 @@ export const bank: readonly Question[] = [
     correct: 1,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-Mg",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q660",
@@ -720,6 +806,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-chimie-Al",
     theme: "chimie",
     source: "http://www.wikidata.org/entity/Q663",
@@ -736,6 +824,8 @@ export const bank: readonly Question[] = [
     correct: 1,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-cinema-Q132689",
     theme: "cinema",
     source: "http://www.wikidata.org/entity/Q132689",
@@ -762,6 +852,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-cinema-Q483941",
     theme: "cinema",
     source: "http://www.wikidata.org/entity/Q483941",
@@ -788,6 +880,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-cinema-Q60072",
     theme: "cinema",
     source: "http://www.wikidata.org/entity/Q60072",
@@ -814,6 +908,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-cinema-Q188718",
     theme: "cinema",
     source: "http://www.wikidata.org/entity/Q188718",
@@ -840,6 +936,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-cinema-Q212775",
     theme: "cinema",
     source: "http://www.wikidata.org/entity/Q212775",
@@ -866,6 +964,8 @@ export const bank: readonly Question[] = [
     correct: 3,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-cinema-Q201215",
     theme: "cinema",
     source: "http://www.wikidata.org/entity/Q201215",
@@ -892,6 +992,8 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
   {
+    audience: "international",
+    review: "approved",
     id: "wd-cinema-Q747570",
     theme: "cinema",
     source: "http://www.wikidata.org/entity/Q747570",
@@ -918,8 +1020,22 @@ export const bank: readonly Question[] = [
     correct: 0,
   },
 ];
-export function drawQuestions(draw: (limit: number) => number = randomInt) {
-  const pool = [...bank];
+export function drawQuestions(
+  locale: QuizLocale,
+  market?: QuizMarket,
+  draw: (limit: number) => number = randomInt,
+  source: readonly Question[] = bank,
+) {
+  const pool = source.filter(
+    (q) =>
+      q.review === "approved" &&
+      q.localized[locale] &&
+      (q.audience === "international" ||
+        (market !== undefined &&
+          q.audience === market &&
+          marketLanguage[market] === locale)),
+  );
+  if (pool.length < 4) throw new Error("Insufficient eligible quiz questions");
   const themes = new Set<Question["theme"]>();
   const result: Question[] = [];
   while (result.length < 4) {
