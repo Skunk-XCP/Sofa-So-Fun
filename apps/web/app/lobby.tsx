@@ -55,15 +55,17 @@ export function Roster({
   actions?: (p: PublicRoom["players"][number]) => ReactNode;
 }) {
   const count = room.players.length;
+  const playing =
+    room.match?.phase === "running" || room.match?.phase === "paused";
   return (
     <section
       className={s.roster}
       data-size={count > 8 ? "crowd" : count > 4 ? "group" : "party"}
     >
       <h2>
-        {en ? "Ready" : "Prêts"}{" "}
+        {playing ? (en ? "Players" : "Joueurs") : en ? "Ready" : "Prêts"}{" "}
         <span aria-live="polite">
-          {room.lobbyReady.length} / {count}
+          {playing ? count : room.lobbyReady.length + " / " + count}
         </span>
       </h2>
       <ul>
@@ -86,7 +88,7 @@ export function Roster({
                 {en ? "Host" : "Hôte"}
               </small>
             )}
-            {p.available && (
+            {!playing && p.available && (
               <span
                 className={s.vote}
                 data-ready={room.lobbyReady.includes(p.id)}

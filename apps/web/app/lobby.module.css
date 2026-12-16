@@ -127,8 +127,13 @@
     400 4.1vh/1 "Lilita One",
     system-ui;
 }
-.ticket img {
+.qr {
   width: min(37vh, 26vw);
+  aspect-ratio: 1;
+}
+.qr img {
+  display: block;
+  width: 100%;
   height: auto;
   border-radius: 2vh;
 }
@@ -563,4 +568,25 @@
 }
 .phone footer p {
   overflow-wrap: anywhere;
+}
+
+.screen .pairStatus[role="status"] {
+  font-size: 4vh;
+}
+.demoScore {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 1vh 3vw;
+  font-size: 3vh;
+}
+.demoScore h2 {
+  flex-basis: 100%;
+  font:
+    400 5vh "Lilita One",
+    system-ui;
+}
+.demoScore p:first-of-type {
+  color: #ffdc42;
 }

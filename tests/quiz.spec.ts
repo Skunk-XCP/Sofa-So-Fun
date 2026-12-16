@@ -438,6 +438,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
             el.querySelector("ol")!.getBoundingClientRect().left,
         ),
     ).toBe(true);
+    await Promise.all([tv, page, guest].map(watchReturn));
     await guest.getByRole("button", { name: "Quitter mon classement" }).click();
     await expect(
       tv.getByRole("heading", { name: "Classement final" }),
@@ -458,6 +459,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     await expect(
       guest.getByRole("heading", { name: "Ton salon" }),
     ).toBeVisible();
+    await Promise.all([tv, page, guest].map(expectCleanReturn));
     await guest.close();
     const start = page.getByRole("button", { name: "Je suis prêt" });
     await expect(tv.getByText("0 / 3")).toBeVisible();
@@ -474,5 +476,84 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       guestContext.close(),
       observerContext.close(),
     ]);
+  }
+});
+
+async function watchReturn(page: import("@playwright/test").Page) {
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    const observer = new MutationObserver(() => {
+      if (
+        document.querySelector("main h1")?.textContent === "Écran TV" ||
+        document.querySelector("main nav")
+      )
+        root.dataset.legacyFlash = "true";
+      if (
+        document.querySelector("main h2")?.textContent ===
+          "Scanne pour rejoindre" &&
+        !document.querySelector("main img")
+      )
+        root.dataset.missingQr = "true";
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+}
+async function expectCleanReturn(page: import("@playwright/test").Page) {
+  await expect(page.locator("html")).not.toHaveAttribute(
+    "data-legacy-flash",
+    "true",
+    { timeout: 300 },
+  );
+  await expect(page.locator("html")).not.toHaveAttribute(
+    "data-missing-qr",
+    "true",
+    { timeout: 300 },
+  );
+}
+test("Retour direct au salon après interruption du quiz", async ({
+  page,
+  browser,
+}) => {
+  const tv = await browser.newPage({ viewport: { width: 854, height: 480 } });
+  const guest = await browser.newPage();
+  try {
+    await page.goto("/hote?game=quiz-sabotage");
+    await page.getByLabel("Pseudo").fill("Alice");
+    await page.getByRole("button", { name: "Créer un salon" }).click();
+    await page.getByText("Connecter la TV").click();
+    await page.getByText("Associer l’écran TV").click();
+    const link = await page
+      .getByRole("link", { name: "Ouvrir l’écran associé" })
+      .getAttribute("href");
+    await tv.goto(link!);
+    await page.getByRole("button", { name: "Fermer", exact: true }).click();
+    const code = await page.locator("strong").first().innerText();
+    await guest.goto("/jouer");
+    await guest.getByLabel("Pseudo").fill("Jo");
+    await guest.getByLabel("Code du salon").fill(code);
+    await guest.getByRole("button", { name: "Rejoindre" }).click();
+    await page.getByRole("button", { name: "Accepter Jo" }).click();
+    const qr = tv.getByRole("img", { name: "QR code d’invitation" });
+    await expect(qr).toBeVisible();
+    const src = await qr.getAttribute("src");
+    await Promise.all(
+      [page, guest].map((p) => p.getByText("Je suis prêt").click()),
+    );
+    await expect(qr).toHaveCount(0);
+    if (process.env.SOFA_SABOTAGE_FAST_TEST === "1") {
+      await page.getByRole("button", { name: "Mettre en pause" }).click();
+    } else await expect(tv.locator('[data-scene="intro"]')).toBeVisible();
+    await Promise.all([tv, page, guest].map(watchReturn));
+    page.once("dialog", (d) => void d.accept());
+    await page.getByRole("button", { name: "Interrompre la partie" }).click();
+    await page.getByRole("button", { name: "Retour au salon" }).click();
+    await expect(qr).toHaveAttribute("src", src!);
+    await expect(tv.getByText("0 / 2")).toBeVisible();
+    await expect(page.getByText("Je suis prêt")).toBeEnabled();
+    await expect(guest.getByText("Je suis prêt")).toBeEnabled();
+    await Promise.all([tv, page, guest].map(expectCleanReturn));
+  } finally {
+    await tv.close();
+    await guest.close();
   }
 });

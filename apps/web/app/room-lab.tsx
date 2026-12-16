@@ -17,7 +17,6 @@ import {
   useEffect,
   useRef,
   useState,
-  type CSSProperties,
   type FormEvent,
 } from "react";
 import { io, type Socket } from "socket.io-client";
@@ -65,26 +64,19 @@ const messages: Record<string, string> = {
   association_invalide: "Ce lien TV est expiré ou a déjà été utilisé.",
 };
 
-function Invite({ link }: { link: string }) {
-  const [qr, setQR] = useState("");
+function useInviteQr(link: string) {
+  const [qr, setQR] = useState<{ link: string; src: string }>();
   useEffect(() => {
     let current = true;
+    if (!link) return;
     void QRCode.toDataURL(link, { width: 400 }).then((data) => {
-      if (current) setQR(data);
+      if (current) setQR({ link, src: data });
     });
     return () => {
       current = false;
     };
   }, [link]);
-  return qr ? (
-    <img
-      className={lab.tvQr}
-      src={qr}
-      width={400}
-      height={400}
-      alt="QR code d’invitation"
-    />
-  ) : null;
+  return qr?.link === link ? qr.src : undefined;
 }
 function formPrivacy(data: FormData): Privacy {
   const mode = data.get("privacy");
@@ -478,13 +470,14 @@ function ConnectedRoom({ path }: { path: string }) {
       if (lock) void lock.release().catch(() => {});
     };
   }, [tv, active, Boolean(room)]);
+  const invite = room
+    ? new URL("/jouer?invite=" + room.invite, location.origin).href
+    : "";
+  const qr = useInviteQr(tv ? invite : "");
   if (castReceiver && preview?.scene === "trial")
     return <TrialTV sample={preview} />;
   if (castReceiver && preview && preview.scene !== "trial")
     return <Lounge preview={preview} display />;
-  const invite = room
-    ? new URL("/jouer?invite=" + room.invite, location.origin).href
-    : "";
   const seconds = (deadline: number) =>
     Math.max(0, Math.ceil((deadline - (clock + offset.current)) / 1000));
 
@@ -497,7 +490,7 @@ function ConnectedRoom({ path }: { path: string }) {
     quiz?.ranking.map(({ player, score }) => [player, score]),
   );
   const matchPanel = match && (
-    <div className={tv ? lab.tvScore : undefined}>
+    <div className={tv ? l.demoScore : undefined}>
       <h2>
         {
           {
@@ -784,12 +777,16 @@ function ConnectedRoom({ path }: { path: string }) {
     );
   }
 
-  if (tv && room && !match) {
+  if (tv && room) {
     return (
       <main className={l.screen}>
-        <h1>
-          <ShowTitle game={room.game} />
-        </h1>
+        {match?.game.id === "demo" ? (
+          matchPanel
+        ) : (
+          <h1>
+            <ShowTitle game={room.game} />
+          </h1>
+        )}
         <div className={l.stage}>
           <section className={l.ticket}>
             <h2>
@@ -801,7 +798,18 @@ function ConnectedRoom({ path }: { path: string }) {
                   ? "Scan to join"
                   : "Scanne pour rejoindre"}
             </h2>
-            {!room.locked && <Invite link={invite} />}
+            {!room.locked && (
+              <div className={l.qr}>
+                {qr && (
+                  <img
+                    src={qr}
+                    width={400}
+                    height={400}
+                    alt="QR code d’invitation"
+                  />
+                )}
+              </div>
+            )}
             <p>
               {en ? "Room code" : "Code du salon"} <strong>{room.code}</strong>
             </p>
@@ -810,6 +818,11 @@ function ConnectedRoom({ path }: { path: string }) {
         </div>
         <div role="status">
           {notice ||
+            (isQuiz && match.phase === "interrupted"
+              ? en
+                ? "Game interrupted"
+                : "Partie interrompue"
+              : null) ||
             (room.idleAt !== null
               ? (en ? "Closing in " : "Fermeture dans ") +
                 seconds(room.idleAt) +
@@ -819,63 +832,21 @@ function ConnectedRoom({ path }: { path: string }) {
       </main>
     );
   }
-  if (tv) {
+  if (tv)
     return (
-      <main key="tv-lobby" className={lab.tvScreen}>
-        <header className={lab.tvHeader}>
-          <div>
-            <h1>Écran TV</h1>
-            {room && <p>{room.tv ? "Écran associé" : "Écran en attente"}</p>}
-          </div>
-        </header>
-        {(notice || endedMessage) && (
-          <p className={lab.tvNotice} role="status">
-            {notice || endedMessage}
-          </p>
-        )}
-        {room ? (
-          <div className={lab.tvGrid}>
-            <div className={lab.tvMain}>
-              {matchPanel ?? <h2>En attente du lancement</h2>}
-              {room.idleAt !== null && (
-                <p>Salon inactif. Fermeture dans {seconds(room.idleAt)} s.</p>
-              )}
-              <div className={lab.tvInvite}>
-                <Invite link={invite} />
-                <p className={lab.tvCode}>
-                  Code du salon <strong>{room.code}</strong>
-                </p>
-              </div>
-            </div>
-            <aside className={lab.tvSide}>
-              <h2>Participants ({room.players.length})</h2>
-              <ul
-                className={lab.tvPlayers}
-                style={
-                  {
-                    "--tv-player-count": Math.max(room.players.length, 1),
-                  } as CSSProperties
-                }
-              >
-                {room.players.map((player) => (
-                  <li key={player.id}>
-                    <span className={lab.tvName}>{player.name}</span>
-                    {player.host && <span className={lab.tvRole}>Hôte</span>}
-                    {!player.available && (
-                      <span className={lab.tvRole}>Absent</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </aside>
-          </div>
-        ) : (
-          !endedMessage && <p>En attente d’association par l’hôte.</p>
-        )}
+      <main className={l.screen}>
+        <h1>
+          <ShowTitle game="demo" />
+        </h1>
+        <p className={l.pairStatus} role="status">
+          {notice ||
+            endedMessage ||
+            (en
+              ? "Waiting for the host to pair the screen."
+              : "En attente d’association par l’hôte.")}
+        </p>
       </main>
     );
-  }
-
   if (me && match && quiz && (me.host || dismissedQuiz !== match.id)) {
     const score = scores.get(me.id);
     if (
