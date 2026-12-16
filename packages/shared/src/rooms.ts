@@ -45,6 +45,7 @@ export const roomCommand = z.discriminatedUnion("type", [
   z.object({ type: z.literal("admit"), player: target, approve: z.boolean() }),
   z.object({ type: z.literal("offer"), player: target }),
   z.object({ type: z.literal("acceptHost"), offer: target }),
+  z.object({ type: z.literal("rename"), name }).strict(),
   z.object({ type: z.literal("pairing") }),
   z.object({ type: z.literal("unpair") }),
   z.object({ type: z.literal("select"), game: z.string().min(1).max(48) }),

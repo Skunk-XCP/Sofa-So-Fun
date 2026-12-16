@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import s from "./lobby.module.css";
 
 const paths = {
+  edit: "M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4",
   share: "M12 16V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2",
   menu: "M4 6h16M4 12h16M4 18h16",
   tv: "M2 4h20v14H2zM8 21h8",

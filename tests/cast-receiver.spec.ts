@@ -145,7 +145,7 @@ window.__onGCastApiAvailable(true);
     .poll(() => page.evaluate(() => Reflect.get(window, "sent").at(-1)?.scene))
     .toBe("quiz");
 
-  await page.getByLabel("Pseudo").fill("Pseudo confidentiel");
+  await expect(page.getByLabel("Pseudo")).toHaveCount(0);
   await page.getByRole("button", { name: "Jouer", exact: true }).click();
   await expect
     .poll(() =>
@@ -157,6 +157,14 @@ window.__onGCastApiAvailable(true);
       ),
     )
     .toBe(1);
+  await page.getByRole("button", { name: "Modifier mon pseudo" }).click();
+  await page
+    .getByRole("textbox", { name: "Mon pseudo" })
+    .fill("Pseudo confidentiel");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(
+    page.getByText("Pseudo confidentiel", { exact: true }),
+  ).toBeVisible();
   expect(
     await page.evaluate(() =>
       JSON.stringify(Reflect.get(window, "sent")).includes(

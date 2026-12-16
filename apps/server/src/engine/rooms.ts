@@ -542,6 +542,18 @@ export function createRoomEngine(
     const match = room.match;
     let reply: RoomReply = success;
     switch (c.type) {
+      case "rename":
+        if (!available(p) || ongoing(room) || room.lobbyReady.has(p.id))
+          return playerOnly;
+        if (
+          [...room.players.values()].some(
+            (other) =>
+              other.id !== p.id && normalize(other.name) === normalize(c.name),
+          )
+        )
+          return fail("pseudo_pris");
+        p.name = c.name;
+        break;
       case "lobbyReady":
         if (!available(p) || c.epoch !== room.lobbyEpoch || ongoing(room))
           return playerOnly;

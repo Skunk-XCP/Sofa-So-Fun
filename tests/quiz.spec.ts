@@ -41,7 +41,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     await expect(
       page.getByRole("heading", { name: "Salle d’attente" }),
     ).toBeVisible();
-    await expect(page.getByLabel("Pseudo")).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "Pseudo" })).toHaveCount(0);
     await page.evaluate(() => {
       Object.defineProperty(navigator, "share", {
         value: async ({ url }: ShareData) =>

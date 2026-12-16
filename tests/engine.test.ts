@@ -874,3 +874,29 @@ it("suspend la lecture sans exposer les réponses pendant la reprise", () => {
   expect(match().remaining).toBe(20000);
   expect(jo.self.view?.options).toHaveLength(4);
 });
+
+it("réserve le changement de pseudo au joueur avant son vote et le synchronise sans changer son identité", () => {
+  const { host, actor, join, pair } = fixture();
+  const jo = actor(),
+    tv = actor();
+  join(jo, "Jo");
+  pair(tv);
+  const id = host.self.id;
+  expect(tv.submit({ type: "rename", name: "TV" }).ok).toBe(false);
+  expect(host.submit({ type: "rename", name: "ＪＯ" })).toMatchObject({
+    ok: false,
+    error: "pseudo_pris",
+  });
+  expect(host.submit({ type: "rename", name: "Skunk" }).ok).toBe(true);
+  expect(host.self.id).toBe(id);
+  expect(host.self.host).toBeDefined();
+  for (const peer of [jo, tv])
+    expect(peer.room.players.find((p) => p.id === id)).toMatchObject({
+      name: "Skunk",
+      host: true,
+    });
+  expect(vote(host).ok).toBe(true);
+  expect(host.submit({ type: "rename", name: "Autre" }).ok).toBe(false);
+  expect(vote(jo).ok).toBe(true);
+  expect(jo.submit({ type: "rename", name: "En jeu" }).ok).toBe(false);
+});

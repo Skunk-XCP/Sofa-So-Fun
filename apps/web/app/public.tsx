@@ -43,7 +43,7 @@ const copy = {
     ],
     login: [
       "Connexion",
-      "Les comptes personnels arrivent plus tard. En attendant, créez un salon avec votre pseudo ou retrouvez votre partie sur le même navigateur.",
+      "Les comptes personnels arrivent plus tard. En attendant, choisissez votre pseudo dans la salle d’attente ou retrouvez votre partie sur le même navigateur.",
     ],
     qa: [
       [
@@ -123,7 +123,7 @@ const copy = {
     ],
     login: [
       "Sign in",
-      "Personal accounts are coming later. For now, start a room with your nickname or resume a session in the same browser.",
+      "Personal accounts are coming later. For now, choose your nickname in the waiting room or resume a session in the same browser.",
     ],
     qa: [
       [
@@ -413,7 +413,7 @@ function PublicScene() {
     navigate = useNavigate();
   const { lang, w, other, page, paths } = pageFor(pathname);
   const [side, turn] = useState<-1 | 0 | 1>(0);
-  const [launch, setLaunch] = useState("");
+  const [launch, setLaunch] = useState(false);
   const detail = page === "quiz" || page === "murder";
   const [theme, setTheme] = useState<Theme>();
   useEffect(() => {
@@ -439,7 +439,7 @@ function PublicScene() {
     window.scrollTo(0, 0);
     const timer = setTimeout(
       () => {
-        sessionStorage.setItem("sofa.start", launch);
+        sessionStorage.setItem("sofa.launch", "quiz-sabotage");
         void navigate(host);
       },
       matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1650,
@@ -714,29 +714,13 @@ function PublicScene() {
                 )}
                 {page === "quiz" ? (
                   <>
-                    <form
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        setLaunch(
-                          String(
-                            new FormData(event.currentTarget).get("name"),
-                          ).trim() || (fr ? "Hôte" : "Host"),
-                        );
-                      }}
+                    <button
+                      type="button"
+                      className={s.primary}
+                      onClick={() => setLaunch(true)}
                     >
-                      <label>
-                        {fr ? "Pseudo" : "Nickname"}
-                        <input
-                          name="name"
-                          autoComplete="nickname"
-                          maxLength={24}
-                          placeholder={fr ? "Hôte" : "Host"}
-                        />
-                      </label>
-                      <button className={s.primary}>
-                        {fr ? "Jouer" : "Play"}
-                      </button>
-                    </form>
+                      {fr ? "Jouer" : "Play"}
+                    </button>
                     <div className={s.actions}>
                       <Link to={guide}>{w.rules}</Link>
                       <Link to={paths.cast}>{w.cast[0]}</Link>

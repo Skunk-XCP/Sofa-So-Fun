@@ -319,6 +319,14 @@
 .phone button:active:not(:disabled) {
   transform: translateY(2px);
 }
+.phone .editName {
+  padding: 0;
+  width: 44px;
+  flex-shrink: 0;
+  background: transparent;
+  color: #9eeaff;
+  border: 0;
+}
 .phone header button {
   width: 44px;
   padding: 0;

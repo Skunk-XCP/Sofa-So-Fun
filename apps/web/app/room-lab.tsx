@@ -133,6 +133,10 @@ export default function RoomLab({ path }: { path: string }) {
   return <ConnectedRoom path={path} />;
 }
 function ConnectedRoom({ path }: { path: string }) {
+  const editor = useRef<HTMLDialogElement>(null);
+  const nickname = useRef<HTMLInputElement>(null);
+  const [nameError, setNameError] = useState("");
+  const [savingName, setSavingName] = useState(false);
   const settings = useRef<HTMLDialogElement>(null);
   const [preview, setPreview] = useState<Preview | Trial>();
   const query = new URLSearchParams(location.search);
@@ -312,7 +316,11 @@ function ConnectedRoom({ path }: { path: string }) {
 
   const [launchName] = useState(() =>
     hostPage && query.get("game") === quizId
-      ? sessionStorage.getItem("sofa.start")
+      ? sessionStorage.getItem("sofa.launch") === quizId
+        ? en
+          ? "Player 1"
+          : "Joueur 1"
+        : null
       : null,
   );
   const [launchPending, setLaunchPending] = useState(Boolean(launchName));
@@ -320,7 +328,7 @@ function ConnectedRoom({ path }: { path: string }) {
   useEffect(() => {
     if (!launchName || !ready || autoStarted.current) return;
     autoStarted.current = true;
-    sessionStorage.removeItem("sofa.start");
+    sessionStorage.removeItem("sofa.launch");
     if (credential.current || state) {
       setLaunchPending(false);
       return;
@@ -1373,22 +1381,85 @@ function ConnectedRoom({ path }: { path: string }) {
             room={room}
             self={me.id}
             en={en}
-            actions={
-              me.host
-                ? (p) =>
-                    p.id !== me.id && (
-                      <details className={l.manage}>
-                        <summary
-                          aria-label={(en ? "Manage " : "Gérer ") + p.name}
-                        >
-                          •••
-                        </summary>
-                        <div>{managePlayer(p)}</div>
-                      </details>
-                    )
-                : undefined
+            actions={(p) =>
+              p.id === me.id
+                ? !quiz &&
+                  !confirmed && (
+                    <button
+                      type="button"
+                      className={l.editName}
+                      aria-label={
+                        en ? "Edit my nickname" : "Modifier mon pseudo"
+                      }
+                      onClick={() => {
+                        if (!nickname.current) return;
+                        setNameError("");
+                        nickname.current.value = p.name;
+                        editor.current?.showModal();
+                        nickname.current.select();
+                      }}
+                    >
+                      <Icon name="edit" />
+                    </button>
+                  )
+                : me.host && (
+                    <details className={l.manage}>
+                      <summary
+                        aria-label={(en ? "Manage " : "Gérer ") + p.name}
+                      >
+                        •••
+                      </summary>
+                      <div>{managePlayer(p)}</div>
+                    </details>
+                  )
             }
           />
+          <dialog ref={editor} className={l.sheet} aria-labelledby="edit-name">
+            <header>
+              <h2 id="edit-name">{en ? "My nickname" : "Mon pseudo"}</h2>
+              <button
+                type="button"
+                aria-label={en ? "Close" : "Fermer"}
+                onClick={() => editor.current?.close()}
+              >
+                <Icon name="close" />
+              </button>
+            </header>
+            <form
+              onSubmit={async (event) => {
+                event.preventDefault();
+                const name = nickname.current?.value.trim();
+                if (!name || savingName) return;
+                setSavingName(true);
+                const reply = await call({ type: "rename", name });
+                setSavingName(false);
+                if (reply.ok) editor.current?.close();
+                else
+                  setNameError(
+                    reply.error === "pseudo_pris"
+                      ? en
+                        ? "Nickname already taken."
+                        : messages.pseudo_pris
+                      : en
+                        ? "Cannot change nickname. Try again."
+                        : "Modification impossible. Réessaie.",
+                  );
+              }}
+            >
+              <input
+                ref={nickname}
+                aria-labelledby="edit-name"
+                autoComplete="nickname"
+                required
+                maxLength={24}
+                pattern=".*\S.*"
+              />
+              {nameError && <p role="alert">{nameError}</p>}
+              <button disabled={savingName || !ready}>
+                {en ? "Save" : "Enregistrer"}
+              </button>
+            </form>
+          </dialog>
           {!quiz && matchPanel}
           <footer>
             <p id="lobby-hint" role="status">

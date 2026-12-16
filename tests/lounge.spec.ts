@@ -37,7 +37,7 @@ for (const [width, height] of [
     await page.getByRole("button", { name: "Vers le buzzer" }).click();
     await checkView(mobile ? "mobile-quiz" : "quiz");
     await page.getByRole("link", { name: "Quiz Sabotage" }).click();
-    await page.getByLabel("Pseudo").fill("Alice");
+    await expect(page.getByLabel("Pseudo")).toHaveCount(0);
     await page.getByRole("button", { name: "Jouer", exact: true }).click();
     await expect(page.getByLabel("Langue des questions")).toHaveValue("fr");
     await expect(page.getByText("Salle d’attente")).toBeVisible();
@@ -56,9 +56,10 @@ test("Navigation mobile et préférence de langue", async ({ page }) => {
   await expect(page).toHaveURL(/\/en$/);
   await page.goto("/en/games/quiz-sabotage");
 
-  await page.getByLabel("Nickname").fill("Bob");
+  await expect(page.getByLabel("Nickname")).toHaveCount(0);
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect(page.getByLabel("Question language")).toHaveValue("en");
+  await expect(page.getByText("Player 1", { exact: true })).toBeVisible();
 });
 test("Navigation sans JavaScript", async ({ browser }) => {
   const page = await browser.newPage({ javaScriptEnabled: false });
@@ -248,7 +249,7 @@ test("Le mobile prépare seulement le prochain plan du salon", async ({
   expect(images.some((path) => /phone(File|Quiz)/.test(path))).toBe(false);
 });
 
-test("Jouer conserve le pseudo pendant une connexion lente sans second formulaire", async ({
+test("Jouer ouvre le salon sans pseudo même sur connexion lente", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -261,7 +262,7 @@ test("Jouer conserve le pseudo pendant une connexion lente sans second formulair
     await gate;
     await route.continue();
   });
-  await page.getByLabel("Pseudo").fill("Skunk");
+  await expect(page.getByLabel("Pseudo")).toHaveCount(0);
   await page.getByRole("button", { name: "Jouer", exact: true }).click();
   try {
     await expect(page).toHaveURL(/\/hote\?/);
@@ -273,6 +274,15 @@ test("Jouer conserve le pseudo pendant une connexion lente sans second formulair
     release();
   }
   await expect(page.getByText("Salle d’attente")).toBeVisible();
-  await expect(page.getByText(/Skunk/).first()).toBeVisible();
-  await expect(page.getByLabel("Pseudo")).toHaveCount(0);
+  await expect(page.getByText("Joueur 1", { exact: true })).toBeVisible();
+  for (const name of ["Skunk", "Skunk 2"]) {
+    await page.getByRole("button", { name: "Modifier mon pseudo" }).click();
+    await page.getByRole("textbox", { name: "Mon pseudo" }).fill(name);
+    await page
+      .getByRole("button", { name: "Enregistrer", exact: true })
+      .click();
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
+  }
+  await page.reload();
+  await expect(page.getByText("Skunk 2", { exact: true })).toBeVisible();
 });
