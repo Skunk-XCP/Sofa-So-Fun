@@ -1,3 +1,5 @@
+import l from "./lobby.module.css";
+import { Icon, Roster, ShowTitle } from "./lobby";
 import { Lounge } from "./lounge";
 import skin from "./lounge.module.css";
 
@@ -131,6 +133,7 @@ export default function RoomLab({ path }: { path: string }) {
   return <ConnectedRoom path={path} />;
 }
 function ConnectedRoom({ path }: { path: string }) {
+  const settings = useRef<HTMLDialogElement>(null);
   const [preview, setPreview] = useState<Preview>();
   const query = new URLSearchParams(location.search);
   const en =
@@ -767,6 +770,41 @@ function ConnectedRoom({ path }: { path: string }) {
     );
   }
 
+  if (tv && room && !match) {
+    return (
+      <main className={l.screen}>
+        <h1>
+          <ShowTitle game={room.game} />
+        </h1>
+        <div className={l.stage}>
+          <section className={l.ticket}>
+            <h2>
+              {room.locked
+                ? en
+                  ? "Admissions locked"
+                  : "Entrées fermées"
+                : en
+                  ? "Scan to join"
+                  : "Scanne pour rejoindre"}
+            </h2>
+            {!room.locked && <Invite link={invite} />}
+            <p>
+              {en ? "Room code" : "Code du salon"} <strong>{room.code}</strong>
+            </p>
+          </section>
+          <Roster room={room} en={en} />
+        </div>
+        <div role="status">
+          {notice ||
+            (room.idleAt !== null
+              ? (en ? "Closing in " : "Fermeture dans ") +
+                seconds(room.idleAt) +
+                " s"
+              : "")}
+        </div>
+      </main>
+    );
+  }
   if (tv) {
     return (
       <main key="tv-lobby" className={lab.tvScreen}>
@@ -991,6 +1029,424 @@ function ConnectedRoom({ path }: { path: string }) {
     );
   }
 
+  const screenControls = room && (
+    <div className={lab.tvPanel}>
+      <h2>{en ? "TV screen" : "Écran TV"}</h2>
+      <p>
+        {room.tv
+          ? en
+            ? "Screen paired"
+            : "Écran associé"
+          : en
+            ? "Waiting for screen"
+            : "Écran en attente"}
+      </p>
+      {me?.host && (
+        <div className={lab.tvControls}>
+          {!room.tv && (
+            <button
+              type="button"
+              onClick={() =>
+                void pairing().then(
+                  (token) =>
+                    setTVLink(
+                      new URL("/tv#pair=" + token, location.origin).href,
+                    ),
+                  () => {},
+                )
+              }
+            >
+              {en ? "Pair TV screen" : "Associer l’écran TV"}
+            </button>
+          )}
+          {tvLink && !room.tv && (
+            <div className={lab.tvLink}>
+              <button type="button" onClick={() => void shareLink(tvLink)}>
+                {en ? "Share TV link" : "Partager le lien TV"}
+              </button>
+              <a href={tvLink} target="_blank" rel="noreferrer">
+                {en ? "Open paired screen" : "Ouvrir l’écran associé"}
+              </a>
+            </div>
+          )}
+          {!room.tv && castReady && androidCast && (
+            <div className={lab.castLauncher}>
+              {createElement("google-cast-launcher", {
+                className: lab.castIcon,
+                "aria-label": "Diffuser sur Google Cast",
+              })}
+              <span>{en ? "Cast to TV" : "Diffuser sur Google Cast"}</span>
+            </div>
+          )}
+          {!room.tv && castReady && !androidCast && (
+            <button
+              type="button"
+              onClick={() => {
+                if (castContext.current)
+                  void connectCast(castContext.current, pairing).catch(
+                    (error: unknown) =>
+                      setNotice(
+                        error instanceof Error
+                          ? error.message
+                          : "Association Cast impossible.",
+                      ),
+                  );
+              }}
+            >
+              {en ? "Cast to TV" : "Diffuser sur Google Cast"}
+            </button>
+          )}
+          {room.tv && (
+            <button
+              type="button"
+              onClick={() => {
+                setTVLink("");
+                void send({ type: "unpair" });
+              }}
+            >
+              {en ? "Unpair TV" : "Dissocier la TV"}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+  const administration = me?.host && room && (
+    <>
+      <label>
+        {en ? "Game" : "Jeu"}
+        <select
+          value={room.game}
+          disabled={active}
+          onChange={(e) => void send({ type: "select", game: e.target.value })}
+        >
+          {me.host.games.map((game) => (
+            <option key={game.id} value={game.id}>
+              {game.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {room.game === quizId && (
+        <label>
+          {en ? "Question language" : "Langue des questions"}
+          <select
+            value={questionLocale}
+            disabled={active}
+            onChange={(event) =>
+              setQuestionLocale(event.target.value as QuizLocale)
+            }
+          >
+            <option value="fr">Français</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+      )}
+      {active && (
+        <h2 className={lab.admin}>
+          {en ? "Room settings" : "Administration du salon"}
+        </h2>
+      )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send({
+            type: "settings",
+            privacy: formPrivacy(new FormData(e.currentTarget)),
+          });
+        }}
+      >
+        <PrivacyFields key={room.privacy} initial={room.privacy} />
+        <button>
+          {en ? "Save privacy settings" : "Appliquer la confidentialité"}
+        </button>
+      </form>
+      <button
+        type="button"
+        onClick={() => void send({ type: "lock", locked: !room.locked })}
+      >
+        {en
+          ? room.locked
+            ? "Unlock admissions"
+            : "Lock admissions"
+          : room.locked
+            ? "Déverrouiller les admissions"
+            : "Verrouiller les admissions"}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          if (
+            confirm(
+              en
+                ? "Close this room permanently?"
+                : "Fermer définitivement ce salon ?",
+            )
+          )
+            void send({ type: "close", confirmed: true });
+        }}
+      >
+        {en ? "Close room" : "Fermer le salon"}
+      </button>
+    </>
+  );
+  const leaveButton = (
+    <button
+      type="button"
+      onClick={() => {
+        if (confirm("Ton départ peut interrompre la partie. Quitter ?"))
+          void send({ type: "leave", confirmed: true });
+      }}
+    >
+      {en ? "Leave room" : "Quitter le salon"}
+    </button>
+  );
+  const transferAndIdle = room && (
+    <>
+      {room.idleAt !== null && (
+        <p role="status">
+          Salon inactif. Fermeture dans {seconds(room.idleAt)} s.
+        </p>
+      )}
+      {me?.offer && (
+        <button
+          type="button"
+          onClick={() => void send({ type: "acceptHost", offer: me.offer! })}
+        >
+          {en ? "Become host" : "Devenir hôte"}
+        </button>
+      )}
+    </>
+  );
+  const managePlayer = (p: NonNullable<typeof room>["players"][number]) => (
+    <>
+      {me?.host && p.id !== me.id && (
+        <>
+          <button
+            type="button"
+            disabled={!p.available || !ready}
+            onClick={() => void send({ type: "offer", player: p.id })}
+          >
+            {en ? "Offer host role to" : "Proposer le rôle à"} {p.name}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (confirm("Ce retrait peut interrompre la partie. Continuer ?"))
+                void send({
+                  type: "remove",
+                  player: p.id,
+                  confirmed: true,
+                });
+            }}
+          >
+            {en ? "Remove" : "Retirer"} {p.name}
+          </button>
+        </>
+      )}
+    </>
+  );
+  const launch = me?.host && room && (
+    <>
+      {!active && startBlockedByAbsence && (
+        <p id="start-blocked" role="status">
+          Joueurs absents ({absentPlayers.map(({ name }) => name).join(", ")}).
+          Attends leur retour ou retire-les de la liste des participants.
+        </p>
+      )}
+      <button
+        type="button"
+        aria-describedby={
+          !active && startBlockedByAbsence ? "start-blocked" : undefined
+        }
+        disabled={
+          active ||
+          room.players.length < 2 ||
+          room.players.length > 12 ||
+          !room.tv ||
+          !ready ||
+          startBlockedByAbsence
+        }
+        onClick={() =>
+          void send({
+            type: "start",
+            revision: room.revision,
+            locale: questionLocale,
+          })
+        }
+      >
+        <Icon name="play" />
+        {en ? "Start game" : "Lancer la partie"}
+      </button>
+    </>
+  );
+  const requests = me?.host && me.host.pending.length > 0 && (
+    <section
+      className={l.requests}
+      aria-label={en ? "Join requests" : "Demandes d’admission"}
+    >
+      <h2>{en ? "Join requests" : "Demandes d’admission"}</h2>
+      {me.host.pending.map((p) => (
+        <div key={p.id}>
+          <strong>{p.name}</strong>
+          <button
+            type="button"
+            onClick={() =>
+              void send({
+                type: "admit",
+                player: p.id,
+                approve: true,
+              })
+            }
+          >
+            {en ? "Accept" : "Accepter"}
+            <span className={l.sr}> {p.name}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              void send({
+                type: "admit",
+                player: p.id,
+                approve: false,
+              })
+            }
+          >
+            {en ? "Decline" : "Refuser"}
+            <span className={l.sr}> {p.name}</span>
+          </button>
+        </div>
+      ))}
+    </section>
+  );
+
+  if (room && me && !active) {
+    const hint = !me.host
+      ? en
+        ? "Waiting for the host"
+        : "En attente du lancement"
+      : !room.tv
+        ? en
+          ? "Pair a TV to start"
+          : "Associe un écran pour démarrer"
+        : room.players.length < 2
+          ? en
+            ? "Waiting for a second player"
+            : "En attente d’un deuxième joueur"
+          : room.players.length > 12
+            ? en
+              ? "12 players maximum"
+              : "12 joueurs maximum"
+            : "";
+    return (
+      <main className={l.phone}>
+        <div className={l.stack}>
+          <header>
+            <h1>
+              {me.host
+                ? en
+                  ? "Waiting room"
+                  : "Salle d’attente"
+                : en
+                  ? "Your room"
+                  : "Ton salon"}
+            </h1>
+            <button
+              aria-label={en ? "Room settings" : "Réglages du salon"}
+              onClick={() => settings.current?.showModal()}
+            >
+              <Icon name="menu" />
+            </button>
+          </header>
+          <ShowTitle game={room.game} />
+          <section className={l.code}>
+            <div>
+              {en ? "Room code" : "Code du salon"}
+              <strong>{room.code}</strong>
+            </div>
+            {me.host && !room.locked && (
+              <button
+                aria-label={
+                  en ? "Share invite link" : "Partager le lien d’invitation"
+                }
+                onClick={() => void shareLink(invite)}
+              >
+                <Icon name="share" />
+                {en ? "Invite" : "Inviter"}
+              </button>
+            )}
+            {room.locked && <small>{en ? "Locked" : "Accès fermé"}</small>}
+          </section>
+          <div className={l.tools}>
+            {room.tv ? (
+              <span>
+                <Icon name="tv" />
+                {en ? "TV connected" : "TV connectée"}
+              </span>
+            ) : me.host ? (
+              <button onClick={() => settings.current?.showModal()}>
+                <Icon name="tv" />
+                {en ? "Connect TV" : "Connecter la TV"}
+              </button>
+            ) : null}
+            {room.game === quizId && <QuizGuide />}
+          </div>
+          {notice && <p role="status">{notice}</p>}
+          {transferAndIdle}
+          {room.idleAt !== null && (
+            <button onClick={() => void send({ type: "touch" })}>
+              {en ? "Keep room open" : "Maintenir le salon ouvert"}
+            </button>
+          )}
+          {requests}
+          <Roster
+            room={room}
+            self={me.id}
+            en={en}
+            actions={
+              me.host
+                ? (p) =>
+                    p.id !== me.id && (
+                      <details className={l.manage}>
+                        <summary
+                          aria-label={(en ? "Manage " : "Gérer ") + p.name}
+                        >
+                          •••
+                        </summary>
+                        <div>{managePlayer(p)}</div>
+                      </details>
+                    )
+                : undefined
+            }
+          />
+          {!quiz && matchPanel}
+          <footer>
+            {hint && <p>{hint}</p>}
+            {launch}
+          </footer>
+          <dialog
+            ref={settings}
+            className={l.sheet}
+            aria-label={en ? "Room settings" : "Réglages du salon"}
+          >
+            <header>
+              <h2>{en ? "Room settings" : "Réglages du salon"}</h2>
+              <button
+                aria-label={en ? "Close" : "Fermer"}
+                onClick={() => settings.current?.close()}
+              >
+                <Icon name="close" />
+              </button>
+            </header>
+            {notice && <p role="status">{notice}</p>}
+            {me.host && screenControls}
+            {administration}
+            {leaveButton}
+          </dialog>
+        </div>
+      </main>
+    );
+  }
   if (launchPending && !state) {
     return (
       <main className={skin.entry}>
@@ -1120,59 +1576,17 @@ function ConnectedRoom({ path }: { path: string }) {
                 Ⅱ
               </button>
             )}
+
             <p>
               {en ? "Room code" : "Code du salon"}{" "}
               <strong className={styles.code}>{room.code}</strong>
             </p>
             {me?.host && (
-              <button type="button" onClick={() => void shareLink(invite)}>
+              <button onClick={() => void shareLink(invite)}>
                 {en ? "Share invite link" : "Partager le lien d’invitation"}
               </button>
             )}
-            {me?.host && (
-              <section
-                className={lab.admissions}
-                aria-label={en ? "Join requests" : "Demandes d’admission"}
-              >
-                <h2>{en ? "Join requests" : "Demandes d’admission"}</h2>
-                {me.host.pending.length === 0 && (
-                  <p>
-                    {en
-                      ? "No pending requests."
-                      : "Aucune demande pour le moment."}
-                  </p>
-                )}
-                {me.host.pending.map((p) => (
-                  <div className={lab.admission} key={p.id}>
-                    <strong>{p.name}</strong>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void send({
-                          type: "admit",
-                          player: p.id,
-                          approve: true,
-                        })
-                      }
-                    >
-                      {en ? "Accept" : "Accepter"} {p.name}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void send({
-                          type: "admit",
-                          player: p.id,
-                          approve: false,
-                        })
-                      }
-                    >
-                      {en ? "Decline" : "Refuser"} {p.name}
-                    </button>
-                  </div>
-                ))}
-              </section>
-            )}
+            {requests}
             <h2>Participants</h2>
             <ul>
               {room.players.map((p) => (
@@ -1180,222 +1594,24 @@ function ConnectedRoom({ path }: { path: string }) {
                   {p.name}
                   {p.host ? (en ? " · Host" : " · Hôte") : ""}
                   {!p.available ? " · Absent" : ""}
-                  {me?.host && p.id !== me.id && (
-                    <>
-                      <button
-                        type="button"
-                        disabled={!p.available || !ready}
-                        onClick={() =>
-                          void send({ type: "offer", player: p.id })
-                        }
-                      >
-                        {en ? "Offer host role to" : "Proposer le rôle à"}{" "}
-                        {p.name}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (
-                            confirm(
-                              "Ce retrait peut interrompre la partie. Continuer ?",
-                            )
-                          )
-                            void send({
-                              type: "remove",
-                              player: p.id,
-                              confirmed: true,
-                            });
-                        }}
-                      >
-                        {en ? "Remove" : "Retirer"} {p.name}
-                      </button>
-                    </>
-                  )}
+                  {managePlayer(p)}
                 </li>
               ))}
             </ul>
-            <div className={lab.tvPanel}>
-              <h2>{en ? "TV screen" : "Écran TV"}</h2>
-              <p>
-                {room.tv
-                  ? en
-                    ? "Screen paired"
-                    : "Écran associé"
-                  : en
-                    ? "Waiting for screen"
-                    : "Écran en attente"}
-              </p>
-              {me?.host && (
-                <div className={lab.tvControls}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void pairing().then(
-                        (token) =>
-                          setTVLink(
-                            new URL("/tv#pair=" + token, location.origin).href,
-                          ),
-                        () => {},
-                      )
-                    }
-                  >
-                    {en ? "Pair TV screen" : "Associer l’écran TV"}
-                  </button>
-                  {tvLink && !room.tv && (
-                    <div className={lab.tvLink}>
-                      <button
-                        type="button"
-                        onClick={() => void shareLink(tvLink)}
-                      >
-                        {en ? "Share TV link" : "Partager le lien TV"}
-                      </button>
-                      <a href={tvLink} target="_blank" rel="noreferrer">
-                        {en ? "Open paired screen" : "Ouvrir l’écran associé"}
-                      </a>
-                    </div>
-                  )}
-                  {castReady && androidCast && (
-                    <div className={lab.castLauncher}>
-                      {createElement("google-cast-launcher", {
-                        className: lab.castIcon,
-                        "aria-label": "Diffuser sur Google Cast",
-                      })}
-                      <span>
-                        {en ? "Cast to TV" : "Diffuser sur Google Cast"}
-                      </span>
-                    </div>
-                  )}
-                  {castReady && !androidCast && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (castContext.current)
-                          void connectCast(castContext.current, pairing).catch(
-                            (error: unknown) =>
-                              setNotice(
-                                error instanceof Error
-                                  ? error.message
-                                  : "Association Cast impossible.",
-                              ),
-                          );
-                      }}
-                    >
-                      {en ? "Cast to TV" : "Diffuser sur Google Cast"}
-                    </button>
-                  )}
-                  {room.tv && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTVLink("");
-                        void send({ type: "unpair" });
-                      }}
-                    >
-                      {en ? "Unpair TV" : "Dissocier la TV"}
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-            {room.idleAt !== null && (
-              <p role="status">
-                Salon inactif. Fermeture dans {seconds(room.idleAt)} s.
-              </p>
-            )}
-            {me?.offer && (
-              <button
-                type="button"
-                onClick={() =>
-                  void send({ type: "acceptHost", offer: me.offer! })
-                }
-              >
-                {en ? "Become host" : "Devenir hôte"}
-              </button>
-            )}
+            {screenControls}
+            {transferAndIdle}
             {!quiz && matchPanel}
             {me && (
               <>
-                <button
-                  type="button"
-                  onClick={() => void send({ type: "touch" })}
-                >
+                <button onClick={() => void send({ type: "touch" })}>
                   {en ? "Keep room open" : "Maintenir le salon ouvert"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (
-                      confirm(
-                        "Ton départ peut interrompre la partie. Quitter ?",
-                      )
-                    )
-                      void send({ type: "leave", confirmed: true });
-                  }}
-                >
-                  {en ? "Leave room" : "Quitter le salon"}
-                </button>
+                {leaveButton}
               </>
             )}
             {me?.host && (
               <>
-                <label>
-                  {en ? "Game" : "Jeu"}
-                  <select
-                    value={room.game}
-                    disabled={active}
-                    onChange={(e) =>
-                      void send({ type: "select", game: e.target.value })
-                    }
-                  >
-                    {me.host.games.map((game) => (
-                      <option key={game.id} value={game.id}>
-                        {game.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {room.game === quizId && (
-                  <label>
-                    {en ? "Question language" : "Langue des questions"}
-                    <select
-                      value={questionLocale}
-                      disabled={active}
-                      onChange={(event) =>
-                        setQuestionLocale(event.target.value as QuizLocale)
-                      }
-                    >
-                      <option value="fr">Français</option>
-                      <option value="en">English</option>
-                    </select>
-                  </label>
-                )}
-                {!active && startBlockedByAbsence && (
-                  <p id="start-blocked" role="status">
-                    Joueurs absents (
-                    {absentPlayers.map(({ name }) => name).join(", ")}). Attends
-                    leur retour ou retire-les de la liste des participants.
-                  </p>
-                )}
-                <button
-                  type="button"
-                  aria-describedby={
-                    !active && startBlockedByAbsence
-                      ? "start-blocked"
-                      : undefined
-                  }
-                  disabled={
-                    active || !room.tv || !ready || startBlockedByAbsence
-                  }
-                  onClick={() =>
-                    void send({
-                      type: "start",
-                      revision: room.revision,
-                      locale: questionLocale,
-                    })
-                  }
-                >
-                  {en ? "Start game" : "Lancer la partie"}
-                </button>
+                {launch}
                 {match && active && (
                   <button
                     type="button"
@@ -1411,54 +1627,7 @@ function ConnectedRoom({ path }: { path: string }) {
                     Interrompre la partie
                   </button>
                 )}
-                <h2 className={lab.admin}>
-                  {en ? "Room settings" : "Administration du salon"}
-                </h2>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void send({
-                      type: "settings",
-                      privacy: formPrivacy(new FormData(e.currentTarget)),
-                    });
-                  }}
-                >
-                  <PrivacyFields key={room.privacy} initial={room.privacy} />
-                  <button>
-                    {en
-                      ? "Save privacy settings"
-                      : "Appliquer la confidentialité"}
-                  </button>
-                </form>
-                <button
-                  type="button"
-                  onClick={() =>
-                    void send({ type: "lock", locked: !room.locked })
-                  }
-                >
-                  {en
-                    ? room.locked
-                      ? "Unlock admissions"
-                      : "Lock admissions"
-                    : room.locked
-                      ? "Déverrouiller les admissions"
-                      : "Verrouiller les admissions"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (
-                      confirm(
-                        en
-                          ? "Close this room permanently?"
-                          : "Fermer définitivement ce salon ?",
-                      )
-                    )
-                      void send({ type: "close", confirmed: true });
-                  }}
-                >
-                  {en ? "Close room" : "Fermer le salon"}
-                </button>
+                {administration}
               </>
             )}
           </>

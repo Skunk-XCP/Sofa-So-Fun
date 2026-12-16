@@ -54,16 +54,20 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     const invite = await page.evaluate(() =>
       sessionStorage.getItem("shared-invitation")!,
     );
+    await page.getByRole("button", { name: "Connecter la TV" }).click();
     await page.getByRole("button", { name: "Associer l’écran TV" }).click();
     const tvLink = await page
       .getByRole("link", { name: "Ouvrir l’écran associé" })
       .getAttribute("href");
     await tv.goto(tvLink!);
-    await expect(tv.getByText("Écran associé")).toBeVisible();
+    await expect(
+      tv.getByRole("heading", { name: "Scanne pour rejoindre" }),
+    ).toBeVisible();
     await expect(
       tv.getByRole("img", { name: "QR code d’invitation" }),
     ).toBeInViewport({ ratio: 1 });
 
+    await page.getByRole("button", { name: "Fermer", exact: true }).click();
     await guest.goto(invite);
     await guest.getByLabel("Pseudo").fill("Jo Quiz");
     await guest.getByRole("button", { name: "Rejoindre" }).click();
@@ -81,12 +85,14 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     await observer.getByLabel("Pseudo").fill("Témoin");
     await observer.getByRole("button", { name: "Rejoindre" }).click();
     await admissions.getByRole("button", { name: "Accepter Témoin" }).click();
+    await page.getByRole("button", { name: "Réglages du salon" }).click();
     await page
       .getByRole("combobox", { name: "Jeu", exact: true })
       .selectOption("quiz-sabotage");
     await page
       .getByRole("combobox", { name: "Langue des questions" })
       .selectOption("en");
+    await page.getByRole("button", { name: "Fermer", exact: true }).click();
     if (process.env.SOFA_SABOTAGE_FAST_TEST === "1") await page.clock.install();
     await page.getByRole("button", { name: "Lancer la partie" }).click();
 
@@ -175,7 +181,9 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       await expect
         .poll(async () => Number(await timer.getAttribute("value")))
         .toBeLessThan(initial);
-      await expect(tv.getByText("Écran associé")).toHaveCount(0);
+      await expect(
+        tv.getByRole("heading", { name: "Scanne pour rejoindre" }),
+      ).toHaveCount(0);
       await expect(tv.getByText("Code du salon")).toHaveCount(0);
       await expect(tv.getByRole("list")).toHaveCount(0);
       await expect(tv.getByText("Eight", { exact: true })).toHaveCount(0);
@@ -431,7 +439,9 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
     await expect(
       tv.getByRole("heading", { name: "Classement final" }),
     ).toHaveCount(0);
-    await expect(tv.getByText("En attente du lancement")).toBeVisible();
+    await expect(
+      tv.getByRole("heading", { name: "Scanne pour rejoindre" }),
+    ).toBeVisible();
     await expect(
       tv.getByRole("img", { name: "QR code d’invitation" }),
     ).toBeVisible();
@@ -445,6 +455,7 @@ test("Quiz Sabotage synchronise la roue, le mini-jeu et le retour au salon", asy
       /Joueurs absents \(Jo Quiz\)/,
     );
     page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByLabel("Gérer Jo Quiz").click();
     await page.getByRole("button", { name: "Retirer Jo Quiz" }).click();
     await expect(start).toBeEnabled();
   } finally {

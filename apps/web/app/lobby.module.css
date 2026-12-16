@@ -1,0 +1,535 @@
+.screen,
+.phone {
+  color: #fff9ed;
+  font:
+    800 1rem/1.25 "Nunito Variable",
+    system-ui,
+    sans-serif;
+  background:
+    radial-gradient(ellipse at 50% 0%, #224da6 0%, transparent 52%),
+    radial-gradient(ellipse at 5% 90%, #27166b, transparent 55%), #060926;
+  position: relative;
+  isolation: isolate;
+}
+.screen:before,
+.phone:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    conic-gradient(
+      from 139deg at 8% 0%,
+      transparent,
+      #3b9eff61 12deg,
+      transparent 21deg
+    ),
+    conic-gradient(
+      from 196deg at 92% 0%,
+      transparent,
+      #3b9eff61 12deg,
+      transparent 21deg
+    ),
+    radial-gradient(ellipse at 8% 0%, #98faff 0%, #008cff99 2%, transparent 8%),
+    radial-gradient(ellipse at 92% 0%, #98faff 0%, #008cff99 2%, transparent 8%);
+  mask-image: linear-gradient(black, transparent 83%);
+}
+.screen {
+  height: 100vh;
+  overflow: hidden;
+  padding: 5vh 6vw;
+  display: grid;
+  grid-template-rows: 17vh 69vh 4vh;
+  text-align: center;
+}
+.screen:after {
+  content: "";
+  position: absolute;
+  bottom: -27vh;
+  left: -20%;
+  width: 140%;
+  height: 34vh;
+  border-radius: 50%;
+  border: 0.23vh solid #71eeff;
+  box-shadow:
+    0 0 2vh #0274ff,
+    inset 0 1.4vh 3vh #096eff,
+    inset 0 1.6vh #67ceff;
+  background: #152977;
+  z-index: -1;
+}
+.screen h1,
+.phone h1,
+.screen h2,
+.phone h2,
+.screen p,
+.phone p {
+  margin: 0;
+}
+.title {
+  font:
+    400 11vh/0.96 "Lilita One",
+    system-ui;
+  text-align: center;
+  transform: rotate(-3deg);
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
+  text-shadow:
+    0 0.055em #5946bc,
+    0 0.095em #100944,
+    0 0.115em 0.15em #070123;
+  white-space: nowrap;
+}
+.title span {
+  color: #ffdc42;
+  text-shadow:
+    0 0.05em #e67022,
+    0 0.095em #351150,
+    0 0.115em 0.15em #070123;
+}
+.title:before,
+.title:after {
+  content: "✦";
+  display: inline-block;
+  font-size: 0.44em;
+  vertical-align: middle;
+  color: #80eeff;
+  margin: 0 0.42em;
+  transform: translateY(-28%);
+}
+.title:after {
+  color: #ffda4c;
+  transform: translateY(17%);
+}
+.stage {
+  display: grid;
+  grid-template-columns: 37% 1fr;
+  gap: 4vw;
+  align-items: center;
+}
+.ticket {
+  display: grid;
+  justify-items: center;
+  gap: 1.55vh;
+  background: linear-gradient(150deg, #284eab, #11174a 58%);
+  border: 0.34vh solid #70ebff;
+  box-shadow:
+    0 0 2vh #008cff99,
+    inset 0 0 2vh #008cff75,
+    0 0.85vh #102776;
+  border-radius: 4vh;
+  padding: 3vh 1vw;
+}
+.ticket h2,
+.roster h2 {
+  font:
+    400 4.1vh/1 "Lilita One",
+    system-ui;
+}
+.ticket img {
+  width: min(37vh, 26vw);
+  height: auto;
+  border-radius: 2vh;
+}
+.ticket p,
+.code > div {
+  color: #b4d7ff;
+  font-size: 2.55vh;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.ticket strong,
+.code strong {
+  display: block;
+  color: #ffdd49;
+  font:
+    400 8vh/1 "Lilita One",
+    system-ui;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0.05em #9c461a;
+}
+.screen [role="status"] {
+  font-size: 2.7vh;
+  align-self: center;
+  z-index: 1;
+}
+.roster {
+  min-width: 0;
+}
+.roster h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  font-size: 5.5vh;
+}
+.roster h2 span {
+  background: #3660c0;
+  color: #d9faff;
+  font-size: 0.67em;
+  border-radius: 2em;
+  padding: 0.1em 0.45em;
+}
+.roster ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 2.7vh 0 0;
+  gap: 1.4vh;
+  padding: 0;
+  list-style: none;
+}
+.roster li {
+  display: flex;
+  align-items: center;
+  gap: 0.44em;
+  background: linear-gradient(100deg, #254ca4, #172862 88%);
+  border: 1px solid #4774d5;
+  border-radius: 0.55em;
+  padding: 0.22em 0.55em 0.22em 0.28em;
+  min-width: 0;
+  font-size: 4.7vh;
+  box-shadow: 0 0.11em #080728;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.6em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-family: "Lilita One", system-ui;
+  font-weight: 400;
+  text-transform: uppercase;
+  background: linear-gradient(#fe85a0, #da2e70);
+  box-shadow:
+    inset 0 0.08em #ffffff66,
+    inset 0 -0.13em #0904413d;
+  text-shadow: 0 0.06em #24154366;
+}
+.avatar[data-tone="1"] {
+  background: linear-gradient(#46e3cc, #008d99);
+}
+.avatar[data-tone="2"] {
+  background: linear-gradient(#c091ff, #7341df);
+}
+.avatar[data-tone="3"] {
+  background: linear-gradient(#ffbd53, #f26427);
+}
+.avatar[data-tone="4"] {
+  background: linear-gradient(#70d6ff, #2866ff);
+}
+.name {
+  font-weight: 1000;
+  overflow-wrap: anywhere;
+  line-height: 1.05;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+}
+.name[data-long="true"] {
+  font-size: 0.68em;
+}
+.roster small {
+  font-size: 0.54em;
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+}
+.host {
+  color: #ffe067;
+}
+.host svg {
+  width: 1.25em;
+  height: 1.25em;
+}
+.roster li[data-away="true"] {
+  background: #171d48;
+  color: #b1bbdc;
+  border-color: #404c80;
+}
+.screen [data-size="group"] li {
+  font-size: 2.9vh;
+  padding-block: 0.16em;
+}
+.screen [data-size="group"] ul,
+.screen [data-size="crowd"] ul {
+  gap: 0.65vh;
+}
+.screen [data-size="crowd"] li {
+  font-size: 1.95vh;
+  padding-block: 0.14em;
+}
+.screen [data-size="crowd"] ul {
+  margin-top: 1.3vh;
+}
+
+.phone {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  max-width: 31rem;
+  margin: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 14px clamp(14px, 5vw, 24px) 0;
+  gap: 16px;
+}
+.phone header,
+.code,
+.tools,
+.requests > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.phone h1,
+.phone h2 {
+  font:
+    400 1.45rem/1.1 "Lilita One",
+    system-ui;
+}
+.phone button,
+.phone summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  background: #263f88;
+  color: white;
+  font:
+    900 0.95rem "Nunito Variable",
+    system-ui;
+  padding: 9px 14px;
+  cursor: pointer;
+  border-radius: 14px;
+  border: 1px solid #526dc1;
+  margin: 0;
+}
+.phone button:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.phone header button {
+  width: 44px;
+  padding: 0;
+}
+.phone .title {
+  font-size: min(10vw, 3rem);
+  margin: 1.6vh 0 2vh;
+}
+.code {
+  background: linear-gradient(120deg, #1d418d, #161f59);
+  padding: 16px;
+  border: 2px solid #5ccfff;
+  box-shadow:
+    0 0 18px #097cff55,
+    inset 0 0 18px #008cff33;
+  border-radius: 22px;
+}
+.code > div {
+  font-size: 0.76rem;
+}
+.code strong {
+  font-size: min(10vw, 2.7rem);
+  margin-top: 5px;
+}
+.code button,
+.requests button:first-of-type {
+  background: #92ecff;
+  color: #081953;
+  box-shadow: 0 3px #3489cc;
+  border: 0;
+}
+.tools {
+  margin-top: -10px;
+  flex-wrap: wrap;
+}
+.tools span,
+.tools button {
+  background: none;
+  border: none;
+  color: #b9daff;
+  font-size: 0.94rem;
+  padding: 0 2px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  text-decoration: none;
+  box-shadow: none;
+}
+.tools span {
+  color: #7df3db;
+}
+.phone .tools button:last-child {
+  margin: 0;
+  background: none;
+  padding: 0;
+  box-shadow: none;
+  border: 0;
+  color: #ffe28c;
+}
+.phone .roster h2 {
+  justify-content: flex-start;
+}
+.phone .roster ul {
+  gap: 9px;
+  margin: 14px 0;
+}
+.phone .roster li {
+  font-size: 1.18rem;
+  min-height: 60px;
+  padding: 7px 12px;
+  gap: 10px;
+  border-radius: 17px;
+}
+.phone .avatar {
+  width: 2em;
+}
+.phone .roster small {
+  font-size: 0.75rem;
+}
+.phone summary {
+  min-width: 44px;
+  background: none;
+  border: none;
+  list-style: none;
+  padding: 0;
+}
+.manage[open] {
+  display: contents;
+}
+.phone li:has(.manage[open]) {
+  flex-wrap: wrap;
+}
+.manage > div {
+  flex-basis: 100%;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.manage button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  min-width: 0;
+}
+.requests {
+  background: #201c53;
+  border: 1px solid #af89fc;
+  border-radius: 18px;
+  padding: 14px;
+}
+.requests > div {
+  margin-top: 10px;
+}
+.requests strong {
+  flex: 1;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.requests button {
+  padding: 8px;
+  font-size: 0.87rem;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.phone footer {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  margin-inline: calc(-1 * clamp(14px, 5vw, 24px));
+  text-align: center;
+  padding: 18px clamp(14px, 5vw, 24px) max(22px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #090d32 24%);
+  color: #ccdcff;
+  font-size: 0.94rem;
+}
+.phone footer button {
+  display: flex;
+  width: 100%;
+  background: linear-gradient(#ffe97d, #ffbc30);
+  color: #281459;
+  box-shadow:
+    0 5px #c46b24,
+    0 8px 14px #02032688;
+  border: 1px solid #fff29b;
+  font:
+    400 1.5rem "Lilita One",
+    system-ui;
+  min-height: 58px;
+  border-radius: 20px;
+  margin-top: 10px;
+}
+.phone footer button:disabled {
+  opacity: 1;
+  background: #29365f;
+  border-color: #485985;
+  color: #b4c4e7;
+  box-shadow: none;
+}
+.sheet {
+  width: min(94vw, 28rem);
+  border-radius: 24px;
+  padding: 0 18px 18px;
+  border: 1px solid #537fd9;
+  color: white;
+  background: #101941;
+  max-height: 88dvh;
+}
+.sheet::backdrop {
+  background: #02041bba;
+}
+.sheet header {
+  position: sticky;
+  top: 0;
+  background: #101941;
+  padding: 14px 0;
+  z-index: 1;
+}
+.sheet > div {
+  background: #172d64;
+  border-color: #3755a2;
+}
+.sheet button,
+.sheet label,
+.sheet select,
+.sheet input {
+  width: 100%;
+  margin-top: 8px;
+}
+.sheet label {
+  display: block;
+}
+.sheet > button:last-child,
+.sheet > button:nth-last-child(2) {
+  color: #ffabb9;
+  background: #331c43;
+  border-color: #653f64;
+}
+.sheet header button {
+  margin: 0;
+}
+@media (max-height: 700px) {
+  .stack {
+    gap: 10px;
+  }
+  .phone .title {
+    margin: 6px 0 12px;
+  }
+  .code {
+    padding: 10px 14px;
+  }
+}
+
+.screen [data-size="crowd"] .name[data-long="true"] {
+  font-size: 0.94em;
+}

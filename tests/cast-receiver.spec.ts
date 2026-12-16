@@ -65,6 +65,7 @@ test("le récepteur personnalisé simulé s’associe et reçoit une projection 
     await page.goto("/hote");
     await page.getByLabel("Pseudo").fill("Alice Cast");
     await page.getByRole("button", { name: "Créer un salon" }).click();
+    await page.getByRole("button", { name: "Connecter la TV" }).click();
     await page.getByRole("button", { name: "Associer l’écran TV" }).click();
     const href = await page
       .getByRole("link", { name: "Ouvrir l’écran associé" })
@@ -76,7 +77,9 @@ test("le récepteur personnalisé simulé s’associe et reçoit une projection 
       (token) => Reflect.get(window, "receivePairing")({ pairing: token }),
       pairing,
     );
-    await expect(tv.getByText("Écran associé")).toBeVisible();
+    await expect(
+      tv.getByRole("heading", { name: "Scanne pour rejoindre" }),
+    ).toBeVisible();
     await page
       .getByRole("button", { name: "Verrouiller les admissions", exact: true })
       .click();
