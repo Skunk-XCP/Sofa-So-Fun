@@ -1,0 +1,50 @@
+.root {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 22px;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 50% 0%, #1d46a5, transparent 65%), #070d2f;
+  color: white;
+  text-align: center;
+  padding: 20px;
+  font:
+    800 19px "Nunito Variable",
+    sans-serif;
+}
+.root h1 {
+  font:
+    400 12vw/1 "Lilita One",
+    sans-serif;
+  transform: rotate(-3deg);
+  margin: 0;
+  text-shadow: 0 4px #432d9d;
+}
+.root span {
+  color: #ffdc42;
+}
+.root button,
+.launch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  width: min(90%, 340px);
+  background: #ffda4a;
+  color: #161446;
+  box-shadow: 0 5px #c46b24;
+  border-radius: 20px;
+  font:
+    400 24px "Lilita One",
+    sans-serif;
+}
+.icon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 14px calc(100% - 60px) 14px 18px;
+  --disconnected-color: #161446;
+  --connected-color: #161446;
+}

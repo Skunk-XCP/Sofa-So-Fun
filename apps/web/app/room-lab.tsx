@@ -1,3 +1,4 @@
+import { TrialTV, TrialPhone } from "./plateau-cast";
 import l from "./lobby.module.css";
 import { Icon, Roster, ShowTitle } from "./lobby";
 import { Lounge } from "./lounge";
@@ -34,6 +35,7 @@ import {
   receiveCast,
   sendPairing,
   type Preview,
+  type Trial,
 } from "./room-cast";
 import {
   quizId,
@@ -130,11 +132,16 @@ export default function RoomLab({ path }: { path: string }) {
     new URLSearchParams(location.search).get("guide") === "quiz"
   )
     return <QuizGuide standalone />;
+  if (
+    path === "/hote" &&
+    new URLSearchParams(location.search).get("test") === "plateau"
+  )
+    return <TrialPhone />;
   return <ConnectedRoom path={path} />;
 }
 function ConnectedRoom({ path }: { path: string }) {
   const settings = useRef<HTMLDialogElement>(null);
-  const [preview, setPreview] = useState<Preview>();
+  const [preview, setPreview] = useState<Preview | Trial>();
   const query = new URLSearchParams(location.search);
   const en =
     (query.get("lang") ?? localStorage.getItem("sofa-language")) === "en";
@@ -470,7 +477,10 @@ function ConnectedRoom({ path }: { path: string }) {
       if (lock) void lock.release().catch(() => {});
     };
   }, [tv, active, Boolean(room)]);
-  if (castReceiver && preview) return <Lounge preview={preview} display />;
+  if (castReceiver && preview?.scene === "trial")
+    return <TrialTV sample={preview} />;
+  if (castReceiver && preview && preview.scene !== "trial")
+    return <Lounge preview={preview} display />;
   const invite = room
     ? new URL("/jouer?invite=" + room.invite, location.origin).href
     : "";

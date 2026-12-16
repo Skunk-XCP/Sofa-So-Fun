@@ -151,10 +151,38 @@ function isPreview(data: unknown): data is Preview {
     data.progress <= 1
   );
 }
+export type Trial = {
+  scene: "trial";
+  elapsed: number;
+  answered: boolean;
+  jojo: boolean;
+};
+export async function sendTrial(context: Sender, sample: Trial) {
+  const session = context.getCurrentSession();
+  if (!session) throw Error("Session Cast absente");
+  await session.sendMessage(namespace, sample);
+}
+function isTrial(data: unknown): data is Trial {
+  return (
+    !!data &&
+    typeof data === "object" &&
+    "scene" in data &&
+    data.scene === "trial" &&
+    "elapsed" in data &&
+    typeof data.elapsed === "number" &&
+    Number.isFinite(data.elapsed) &&
+    data.elapsed >= 0 &&
+    data.elapsed <= 60000 &&
+    "answered" in data &&
+    typeof data.answered === "boolean" &&
+    "jojo" in data &&
+    typeof data.jojo === "boolean"
+  );
+}
 export function receiveCast(
   onPair: (token: string) => void,
   onError: () => void,
-  onPreview: (data: Preview) => void,
+  onPreview: (data: Preview | Trial) => void,
 ) {
   const script = document.createElement("script");
   script.src =
@@ -175,7 +203,7 @@ export function receiveCast(
           /^[A-Za-z0-9_-]{43}$/.test(data.pairing)
         )
           onPair(data.pairing);
-        else if (isPreview(data)) onPreview(data);
+        else if (isPreview(data) || isTrial(data)) onPreview(data);
       });
       context.start({ disableIdleTimeout: true });
     } catch {
@@ -195,7 +223,11 @@ export function observeLauncher(
   if (!framework) return;
   const type = framework.CastContextEventType.SESSION_STATE_CHANGED;
   const onChange = ({ sessionState }: SessionEvent) => {
-    if (sessionState === framework.SessionState.SESSION_STARTED) change(true);
+    if (
+      sessionState === framework.SessionState.SESSION_STARTED ||
+      sessionState === framework.SessionState.SESSION_RESUMED
+    )
+      change(true);
     if (sessionState === "SESSION_ENDED") change(false);
   };
   context.addEventListener(type, onChange);
